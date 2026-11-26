@@ -1,0 +1,49 @@
+# Bilingual-pair consistency record for redesigning-ui.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/cookbook/redesigning-ui.md
+/:
+  en: eec872b8401d9a45
+  zh: c3b69f34b6960193
+/cookbook-redesign-a-ui:
+  en: 59a9889221e5980d
+  zh: b9a65f403bb468ec
+/cookbook-redesign-a-ui/summary:
+  en: dd0b6b9760969c9e
+  zh: 8bc0c21879216cb1
+/cookbook-redesign-a-ui/table-of-contents:
+  en: 5140f90e35b1df03
+  zh: a7223d0511f2f3ff
+/cookbook-redesign-a-ui/1-decide-whether-this-is-a-redesign:
+  en: 0d07524b8d86253b
+  zh: eaa345f82205024e
+/cookbook-redesign-a-ui/2-stage-0-inventory-the-surfaces:
+  en: 4d2615ef0e867109
+  zh: 4be257a9c7bfbaf6
+/cookbook-redesign-a-ui/3-stage-1-draw-the-graybox-ia:
+  en: a24fd579733870b4
+  zh: 20e75dddd1e88a6d
+/cookbook-redesign-a-ui/4-stage-2-choose-a-direction:
+  en: 74f4f3889bc4c511
+  zh: e2f06aaaab2ea725
+/cookbook-redesign-a-ui/5-stage-3-cover-archetypes-and-states:
+  en: 84a5797eb0346ded
+  zh: 499fc8492987fd37
+/cookbook-redesign-a-ui/6-stage-4-build-the-live-shell:
+  en: 0282b81975bca475
+  zh: 00a16b49e780531b
+/cookbook-redesign-a-ui/7-stage-5-migrate-and-accept:
+  en: 8a790cd3448f09d2
+  zh: 287128994fb2bece
+/cookbook-redesign-a-ui/what-to-record-and-where:
+  en: 72920b6ae0ba1bba
+  zh: e0491f26a0a84fa1
+/cookbook-redesign-a-ui/common-failure-modes:
+  en: 696c9c9f78b92f50
+  zh: e87c6f166a8e4ced
+/cookbook-redesign-a-ui/further-exploration:
+  en: a3550d8e326b25ea
+  zh: 57e0f841e207cba9
+/cookbook-redesign-a-ui/dev-note:
+  en: b75c8458928b72b9
+  zh: 003ba4e17b4b5269

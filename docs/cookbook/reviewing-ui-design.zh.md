@@ -159,6 +159,7 @@ description: "把 DSH 页面或弹窗作为整体审查，按设计原则说明�
 - [UI 设计原则与审查案例](../ui-design-review-cases.zh.md)——整页与整个弹窗的判断原则、适用规则及解释性案例。
 - [规则归属与维护](../../.agents/skills/dsh-client-ui-ux/SKILL.md#maintain-one-owner-per-rule)——原则的修改位置及本地工具的读取方式。
 - [Web UI 样式参考](../web-styling.zh.md)——组件复用与样式归属。
+- [重新设计手册](redesigning-ui.zh.md)——UI 被替换而非局部调整时，审查之前要经过的阶段顺序与负责人决策。
 
 <a id="dev-note"></a>
 ## 开发备注

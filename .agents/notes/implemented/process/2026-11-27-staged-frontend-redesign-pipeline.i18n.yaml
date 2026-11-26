@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-11-27-staged-frontend-redesign-pipeline.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-11-27-staged-frontend-redesign-pipeline.md
+/agent-note-a-staged-frontend-redesign-pipeline:
+  en: 645d88db8183d935
+  zh: 7a1115d9731b73f0
+/agent-note-a-staged-frontend-redesign-pipeline/problem:
+  en: 6d8d0d9ff5e917e2
+  zh: dc8f9a3fdea1fd68
+/agent-note-a-staged-frontend-redesign-pipeline/decision:
+  en: fbd44b10df21e357
+  zh: c9b9264a37d616ca
+/agent-note-a-staged-frontend-redesign-pipeline/alternatives-considered:
+  en: f3f308f6a7cae584
+  zh: 0d6fa935b8deadfb
+/agent-note-a-staged-frontend-redesign-pipeline/consequences:
+  en: 0792ff123d4f108b
+  zh: b0256bd3087fd4bf
+/agent-note-a-staged-frontend-redesign-pipeline/testing:
+  en: 91eb25e3d7d23129
+  zh: 2958c0bbe1c43b85
+/agent-note-a-staged-frontend-redesign-pipeline/related:
+  en: 02f8ec3df79cc1ee
+  zh: 394f7841f7d5a061

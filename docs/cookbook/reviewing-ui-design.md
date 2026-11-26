@@ -159,6 +159,7 @@ Use these owners for the details needed by a particular review.
 - [UI design principles and review cases](../ui-design-review-cases.md) — whole-page and modal judgment, applicable rules, and explanatory examples.
 - [Rule ownership and maintenance](../../.agents/skills/dsh-client-ui-ux/SKILL.md#maintain-one-owner-per-rule) — where to change a principle and how local tools consume it.
 - [Web UI style reference](../web-styling.md) — component reuse and styling ownership.
+- [Redesign cookbook](redesigning-ui.md) — the stage sequence and owner decisions that precede a review when the UI is being replaced rather than adjusted.
 
 <a id="dev-note"></a>
 ## Dev Note
