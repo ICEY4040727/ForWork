@@ -2,6 +2,8 @@
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { nativeFileManager } from '@forwork/native-command'
+import type { SessionEvent } from '@forwork/session'
+import { documentIdFor } from '@forwork/session-document'
 import { delimiter, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { unzipSync } from 'fflate'
@@ -9,7 +11,7 @@ import type { Browser, Locator, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed, vi } from 'vitest'
 import { createLaunchEnvironmentSnapshot } from '@forwork/launch-environment'
-import { PRESERVED_OOXML_PART, preservedDocxBytes, realOfficeBytes } from './office-fixture.ts'
+import { formulaDocxBytes, PRESERVED_OOXML_PART, preservedDocxBytes, realOfficeBytes } from './office-fixture.ts'
 import { excelFixture, excelFreezeFixture, meetingMinutesFixture } from '../../../packages/client/ui-sidebar-documentpreview/tests/excel-fixture.ts'
 import { xlsFixture } from '../../../packages/client/ui-sidebar-documentpreview/tests/xls-fixture.ts'
 import { pdfFixture, selectionPdfFixture } from '../../../packages/client/ui-sidebar-documentpreview/tests/pdf-fixture.ts'
@@ -729,6 +731,7 @@ else process.exit(1);
       ...[90, 180, 270].map(rotation => writeFile(join(cwd, `rotated-${rotation}.pdf`), pdfFixture(4, rotation))),
       writeFile(join(cwd, 'selection.pdf'), selectionPdfFixture()),
       writeFile(join(cwd, 'editor.docx'), preservedDocxBytes()),
+      writeFile(join(cwd, 'formula.docx'), formulaDocxBytes()),
       writeFile(join(cwd, 'editor.xlsx'), realOfficeBytes('xlsx')),
       ...(['doc', 'xls', 'ppt'] as const).map(extension => writeFile(join(cwd, `legacy.${extension}`), realOfficeBytes(extension))),
       writeFile(join(cwd, 'presentation.pptx'), realOfficeBytes('pptx')),
@@ -1427,6 +1430,64 @@ else process.exit(1);
       '- Legacy PPT: converted copy is a .pptx and opens the read-only preview with no office edit surface',
     ].join('\n'))
 
+    // A coupled edit is refused in place: the localized banner appears, no save
+    // fact is recorded, and the source file keeps its bytes and modification time.
+    const formula = await openOfficeFile(column, filesTab, 'formula.docx')
+    await expectOfficeRendered(formula)
+    await expect.poll(() => formula.locator('[data-office-mount] canvas').count(), { timeout: 60_000 }).toBeGreaterThan(0)
+    expect(await formula.locator('[data-office-save]').isEnabled()).toBe(true)
+    expect(await formula.locator('[data-office-save-error]').count()).toBe(0)
+    const formulaPath = join(cwd, 'formula.docx')
+    const formulaId = documentIdFor(sessionId, 'formula.docx')
+    const formulaBytes = await readFile(formulaPath)
+    const formulaMtime = (await stat(formulaPath)).mtimeMs
+    const formulaSession = scaffold.ctx.sessions.get(sessionId)
+    if (formulaSession === undefined) throw new Error('formula refusal Session is not live')
+    const formulaScope = { sessionId, workspaceRoot: cwd }
+    const editFormula = (fromVersion: number) => scaffold.ctx.officeDocument.dispatchCommand({
+      session: formulaSession, scope: formulaScope, documentId: formulaId,
+      operation: { kind: 'edit', steps: [{ kind: 'paragraph', index: 1, text: 'Function: E=mc^2' }] },
+      fromVersion,
+    }, new AbortController().signal)
+    const formulaEvents: SessionEvent[] = []
+    const stopFormulaEvents = scaffold.ctx.on('session/event', (_session, event: SessionEvent) => { formulaEvents.push(event) })
+    let formulaFromVersion = 0
+    let applied = await editFormula(formulaFromVersion)
+    if (applied.status === 'conflict') {
+      formulaFromVersion = applied.currentVersion
+      applied = await editFormula(formulaFromVersion)
+    }
+    if (applied.status === 'document-not-open' || applied.status === 'timeout') {
+      await expect.poll(() => formula.locator('[data-office-mount] canvas').count(), { timeout: 60_000 }).toBeGreaterThan(0)
+      applied = await editFormula(formulaFromVersion)
+    }
+    if (applied.status === 'pending-edits') throw new Error('formula editor was already dirty before the coupled edit')
+    expect(applied.status).toBe('applied')
+    if (applied.status !== 'applied') throw new Error(`formula edit was not applied: ${applied.status}`)
+    expect(applied.contentVersion).toBe(formulaFromVersion + 1)
+    await formula.locator('[data-office-save]').click()
+    const refusal = formula.locator('[data-office-save-error]')
+    await refusal.waitFor({ timeout: 15_000 })
+    const refusalMessage = (await refusal.innerText()).trim()
+    expect(refusalMessage).toBe('This edit touches content the editor cannot change, so it was not saved.')
+    stopFormulaEvents()
+    const formulaAfter = await readFile(formulaPath)
+    expect(Buffer.from(formulaAfter).equals(Buffer.from(formulaBytes))).toBe(true)
+    expect((await stat(formulaPath)).mtimeMs).toBe(formulaMtime)
+    const formulaSaves = formulaEvents
+      .filter((event): event is SessionEvent<'document/save'> => event.type === 'document/save')
+      .filter(event => event.data.documentId === formulaId)
+    expect(formulaSaves).toHaveLength(0)
+    const refusalDirty = await formula.locator('[data-office-dirty]').count() > 0
+    await compareOrRefreshGolden(join(SNAPSHOT_DIR, 'office-save-refusal.expected.md'), await formula.ariaSnapshot(), MODE)
+    sections.push([
+      '## Office save refusal', '',
+      `- Refusal: ${refusalMessage}`,
+      `- document/save events: ${formulaSaves.length}`,
+      `- File bytes unchanged: ${String(Buffer.from(formulaAfter).equals(Buffer.from(formulaBytes)))}`,
+      `- Tab dirty after refusal: ${String(refusalDirty)}`,
+    ].join('\n'))
+
     const excel = preview.locator('[data-excel-preview]')
     for (const extension of ['csv', 'tsv']) {
       await openFile(`table.${extension}`)
@@ -1563,7 +1624,7 @@ else process.exit(1);
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
     await compareOrRefreshGolden(EXPECTED, sections.join('\n\n'), MODE)
-    await assertFixtureInventory(SNAPSHOT_DIR, ['document.expected.md', 'applications.expected.md', 'applications-no-default.expected.md', 'paging.patch.yml'])
+    await assertFixtureInventory(SNAPSHOT_DIR, ['document.expected.md', 'applications.expected.md', 'applications-no-default.expected.md', 'office-save-refusal.expected.md', 'paging.patch.yml'])
   })
 
   it('preserves Markdown reading position beyond the first page after automatic and manual refresh', async () => {

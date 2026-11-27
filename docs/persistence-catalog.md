@@ -530,7 +530,7 @@ Source: [`packages/core/session/src/types.ts:322`](../packages/core/session/src/
 'document/close': DocumentCloseEventData
 ```
 
-Source: [`packages/core/session/src/document-events.ts:362`](../packages/core/session/src/document-events.ts)
+Source: [`packages/core/session/src/document-events.ts:343`](../packages/core/session/src/document-events.ts)
 
 <a id="documentcommand--log-only"></a>
 
@@ -545,7 +545,7 @@ Source: [`packages/core/session/src/document-events.ts:362`](../packages/core/se
 'document/command': DocumentCommandEventData
 ```
 
-Source: [`packages/core/session/src/document-events.ts:368`](../packages/core/session/src/document-events.ts)
+Source: [`packages/core/session/src/document-events.ts:349`](../packages/core/session/src/document-events.ts)
 
 <a id="documentedit--log-only"></a>
 
@@ -559,7 +559,7 @@ Source: [`packages/core/session/src/document-events.ts:368`](../packages/core/se
 'document/edit': DocumentEditEventData
 ```
 
-Source: [`packages/core/session/src/document-events.ts:343`](../packages/core/session/src/document-events.ts)
+Source: [`packages/core/session/src/document-events.ts:324`](../packages/core/session/src/document-events.ts)
 
 <a id="documentmissing--log-only"></a>
 
@@ -573,7 +573,7 @@ Source: [`packages/core/session/src/document-events.ts:343`](../packages/core/se
 'document/missing': DocumentMissingEventData
 ```
 
-Source: [`packages/core/session/src/document-events.ts:358`](../packages/core/session/src/document-events.ts)
+Source: [`packages/core/session/src/document-events.ts:339`](../packages/core/session/src/document-events.ts)
 
 <a id="documentopen--log-only"></a>
 
@@ -588,7 +588,7 @@ Source: [`packages/core/session/src/document-events.ts:358`](../packages/core/se
 'document/open': DocumentOpenEventData
 ```
 
-Source: [`packages/core/session/src/document-events.ts:338`](../packages/core/session/src/document-events.ts)
+Source: [`packages/core/session/src/document-events.ts:319`](../packages/core/session/src/document-events.ts)
 
 <a id="documentrebind--log-only"></a>
 
@@ -602,7 +602,7 @@ Source: [`packages/core/session/src/document-events.ts:338`](../packages/core/se
 'document/rebind': DocumentRebindEventData
 ```
 
-Source: [`packages/core/session/src/document-events.ts:353`](../packages/core/session/src/document-events.ts)
+Source: [`packages/core/session/src/document-events.ts:334`](../packages/core/session/src/document-events.ts)
 
 <a id="documentsave--log-only"></a>
 
@@ -616,7 +616,7 @@ Source: [`packages/core/session/src/document-events.ts:353`](../packages/core/se
 'document/save': DocumentSaveEventData
 ```
 
-Source: [`packages/core/session/src/document-events.ts:348`](../packages/core/session/src/document-events.ts)
+Source: [`packages/core/session/src/document-events.ts:329`](../packages/core/session/src/document-events.ts)
 
 ### `feedback/*`
 
@@ -3735,7 +3735,7 @@ Attribution-only additions: `action-cards`, `tmux-context`, `user-question-reply
 
 SHA-256: `38afed636d31ae1aa623506137763c6303a399ffa21662542712b00192de74bb`
 
-Sources: [`packages/core/session/src/document-events.ts:322`](../packages/core/session/src/document-events.ts)
+Sources: [`packages/core/session/src/document-events.ts:303`](../packages/core/session/src/document-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -3753,7 +3753,7 @@ Sources: [`packages/core/session/src/document-events.ts:322`](../packages/core/s
 
 SHA-256: `41fa789ce7694143d3c4de2d070d1d0b8bbb051daec6cc8ab9bf0eaa480b3d12`
 
-Sources: [`packages/core/session/src/document-events.ts:191`](../packages/core/session/src/document-events.ts)
+Sources: [`packages/core/session/src/document-events.ts:190`](../packages/core/session/src/document-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -3772,7 +3772,7 @@ Sources: [`packages/core/session/src/document-events.ts:191`](../packages/core/s
 
 SHA-256: `9cceb1232edc9fb4a3842aefa475f802f9727cea770c07e38f52da00de6fc968`
 
-Sources: [`packages/core/session/src/document-events.ts:171`](../packages/core/session/src/document-events.ts)
+Sources: [`packages/core/session/src/document-events.ts:170`](../packages/core/session/src/document-events.ts)
 
 | kind | Form property | Other required fields | Full definition |
 |---|---|---|---|
@@ -3789,7 +3789,7 @@ Sources: [`packages/core/session/src/document-events.ts:171`](../packages/core/s
 
 SHA-256: `b700141f88b51ec194b79a1a42833c46f0517c100fbe101b776416e896e3194f`
 
-Sources: [`packages/core/session/src/document-events.ts:282`](../packages/core/session/src/document-events.ts)
+Sources: [`packages/core/session/src/document-events.ts:263`](../packages/core/session/src/document-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -3811,7 +3811,7 @@ Sources: [`packages/core/session/src/document-events.ts:282`](../packages/core/s
 
 SHA-256: `795eb6d599e0126c7397a27f969a2bc54fc83ed94070a75fb707128944def5c4`
 
-Sources: [`packages/core/session/src/document-events.ts:162`](../packages/core/session/src/document-events.ts)
+Sources: [`packages/core/session/src/document-events.ts:161`](../packages/core/session/src/document-events.ts)
 
 Array of [`DocumentEditStep`](#persistence-type-sha256-f2ac64c330c39613917b893a9a6459d1a06f8dc366d4f31cdf364ce4ec8d23c7).
 
@@ -3825,7 +3825,7 @@ Array of [`DocumentEditStep`](#persistence-type-sha256-f2ac64c330c39613917b893a9
 
 SHA-256: `f2ac64c330c39613917b893a9a6459d1a06f8dc366d4f31cdf364ce4ec8d23c7`
 
-Sources: [`packages/core/session/src/document-events.ts:128`](../packages/core/session/src/document-events.ts)
+Sources: [`packages/core/session/src/document-events.ts:127`](../packages/core/session/src/document-events.ts)
 
 | kind | Form property | Other required fields | Full definition |
 |---|---|---|---|
@@ -3864,7 +3864,7 @@ One of:
 
 SHA-256: `12dd3143bea360ed896f61d2488feb1ba1e4468374d18a8b5baa8c821b1e76c7`
 
-Sources: [`packages/core/session/src/document-events.ts:46`](../packages/core/session/src/document-events.ts)
+Sources: [`packages/core/session/src/document-events.ts:45`](../packages/core/session/src/document-events.ts)
 
 One of:
 
@@ -3884,7 +3884,7 @@ One of:
 
 SHA-256: `14022e8f0a6f6abdeddeb9e5f9a635dd969768e07f99a3512a776f185330040c`
 
-Sources: [`packages/core/session/src/document-events.ts:312`](../packages/core/session/src/document-events.ts)
+Sources: [`packages/core/session/src/document-events.ts:293`](../packages/core/session/src/document-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -3902,7 +3902,7 @@ Sources: [`packages/core/session/src/document-events.ts:312`](../packages/core/s
 
 SHA-256: `e7bac02f3737ea305ba414be8537ddece15505ef8e15a7e08c3a9218bd9d6a5c`
 
-Sources: [`packages/core/session/src/document-events.ts:203`](../packages/core/session/src/document-events.ts)
+Sources: [`packages/core/session/src/document-events.ts:202`](../packages/core/session/src/document-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -3922,7 +3922,7 @@ Sources: [`packages/core/session/src/document-events.ts:203`](../packages/core/s
 
 SHA-256: `c747a434a8ce645f0f1d77cab60165041a525369c1c15fd270e64449fb7d6358`
 
-Sources: [`packages/core/session/src/document-events.ts:300`](../packages/core/session/src/document-events.ts)
+Sources: [`packages/core/session/src/document-events.ts:281`](../packages/core/session/src/document-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -3958,7 +3958,7 @@ One of:
 
 SHA-256: `c62d6f056ba022374b3f5fd095634be5e85b627936d6e1d60f57be0536671793`
 
-Sources: [`packages/core/session/src/document-events.ts:225`](../packages/core/session/src/document-events.ts)
+Sources: [`packages/core/session/src/document-events.ts:221`](../packages/core/session/src/document-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -3978,7 +3978,7 @@ Sources: [`packages/core/session/src/document-events.ts:225`](../packages/core/s
 
 SHA-256: `16b388fb70fa3016818d860f890fed98855cab3c8cb37bfaeb6c590bb367b164`
 
-Sources: [`packages/core/session/src/document-events.ts:264`](../packages/core/session/src/document-events.ts)
+Sources: [`packages/core/session/src/document-events.ts:245`](../packages/core/session/src/document-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -6774,7 +6774,7 @@ Sources: [`packages/compaction/compaction/src/types.ts:24`](../packages/compacti
 
 SHA-256: `f0e7b8519dc00f6ee07d476156369f30e2e5fc83c4e00e65a3acf921e9f41c7a`
 
-Sources: [`packages/core/session/src/document-events.ts:231`](../packages/core/session/src/document-events.ts) · [`packages/core/session/src/document-events.ts:238`](../packages/core/session/src/document-events.ts) · [`packages/core/session/src/document-events.ts:245`](../packages/core/session/src/document-events.ts)
+Sources: [`packages/core/session/src/document-events.ts:227`](../packages/core/session/src/document-events.ts) · [`packages/core/session/src/document-events.ts:229`](../packages/core/session/src/document-events.ts) · [`packages/core/session/src/document-events.ts:231`](../packages/core/session/src/document-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7398,7 +7398,7 @@ SHA-256: `ba4c40b4381e0dcdfab8fc9fc75b5c9b3e8f09ef56deeb1bec8e703b0ef8cd6d`
 
 SHA-256: `b008bb8de4204bafb2cc81a4e2f1f8c3528ae925827f92d8ae2197ccfffd76b9`
 
-Sources: [`packages/core/session/src/document-events.ts:176`](../packages/core/session/src/document-events.ts)
+Sources: [`packages/core/session/src/document-events.ts:175`](../packages/core/session/src/document-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7872,7 +7872,7 @@ Sources: [`packages/core/tool-executor-ptc/src/types.ts:68`](../packages/core/to
 
 SHA-256: `dcd2e1f5900afeb1e7baf6fc5416c049f77e1c8ea0882dad371d3a6c5e944252`
 
-Sources: [`packages/core/session/src/document-events.ts:172`](../packages/core/session/src/document-events.ts)
+Sources: [`packages/core/session/src/document-events.ts:171`](../packages/core/session/src/document-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|

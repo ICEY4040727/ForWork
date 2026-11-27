@@ -33,6 +33,17 @@ export function preservedDocxBytes(): Uint8Array {
 }
 
 /**
+ * The canonical inline-formula DOCX the package refusal corpus already proves.
+ *
+ * Paragraph 0 is plain text, so an edit to paragraph 1 intersects the
+ * `m:oMath` equation and every save of that edit must be refused.
+ * @returns Compressed DOCX bytes with one plain and one equation paragraph.
+ */
+export function formulaDocxBytes(): Uint8Array {
+  return readFileSync(new URL('../../../packages/document/office-exchange/tests/fixtures/preserve-formula.docx', import.meta.url))
+}
+
+/**
  * Create a valid Office document containing Latin and Chinese text; generated Word and PowerPoint documents have two pages.
  * @param extension - Office application and format to exercise.
  * @param font - Latin family requested by generated PowerPoint documents; binary fixtures retain their stored fonts.

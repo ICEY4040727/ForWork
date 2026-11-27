@@ -97,6 +97,13 @@
 - Legacy DOC and XLS: converted copy opens in the office tab with a legacy-source notice
 - Legacy PPT: converted copy is a .pptx and opens the read-only preview with no office edit surface
 
+## Office save refusal
+
+- Refusal: This edit touches content the editor cannot change, so it was not saved.
+- document/save events: 0
+- File bytes unchanged: true
+- Tab dirty after refusal: false
+
 ## Delimited spreadsheets
 
 - CSV and TSV default to Spreadsheet; Plain text remains selectable

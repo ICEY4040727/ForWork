@@ -4242,8 +4242,8 @@ export interface Config {
 
 ## `@forwork/tool-office`
 
-- `inject`: `tools` · `officeDocument`
-- `source`: [`packages/document/tool-office/src/index.ts:40`](../packages/document/tool-office/src/index.ts)
+- `inject`: `agents` · `tools` · `officeDocument`
+- `source`: [`packages/document/tool-office/src/index.ts:41`](../packages/document/tool-office/src/index.ts)
 
 ```ts config-catalog
 /** Deployment caps for the Office document tools. */

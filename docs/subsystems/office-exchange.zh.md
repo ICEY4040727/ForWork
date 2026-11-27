@@ -46,6 +46,14 @@
 
 被编辑区间内不影响改动内容的未映射属性会合并进拼接后的单元，而不是触发拒绝：单元格的 `s` 样式索引、`w:tcPr`/`w:trPr` 子元素、未映射的 `w:pPr`/`w:rPr` 子元素、单元格宽度与适应文字。只有当编辑会改变其含义或使锚点失效时，构造才是耦合的。
 
+## 残留类别与公式
+
+规格 003 关闭了一组共九个 `ResidualClassId` 值，其存储形式无法被可编辑模型忠实表示：`rich-text-shared-string-cell`、`rich-text-inline-string-cell`、`mixed-text-and-image`、`mixed-text-and-object`、`mixed-text-and-field`、`body-content-control`、`inline-content-control`、`field` 与 `formula`。这九类的 `textEditable` 全部为 `false`：本增量中没有任何残留类别提供可编辑文本。写入器会拒绝效果与九类之一耦合的编辑，并在构造未被触碰时逐字节携带它；同一文件中别处的编辑正常保存。公开记录 [office-limitations](../user/guide/office-limitations.zh.md) 是权威列表——每个类别一条条目，含构造、原因、替代方案、拒绝记号与证据 fixture/测试——本节不重述其各条内容。
+
+拒绝会指出每一个耦合构造，而不只是第一个。每个构造在确定性消息中以 `<element> in <part> at <location>: <detail>` 出现，条目之间用 `; ` 连接；同一元素在一次拒绝中重复出现时写一次并附 `×N`。docx 的位置是未压缩部件中的 `at bytes <start>-<end>`；xlsx 的位置是 `<sheetId>!<A1>`。元素是每类记录的精确拒绝记号——`w:drawing`、`w:pict`、`w:object`、`w:fldChar`、`w:instrText`、`w:fldSimple`、`w:sdt`、`m:oMath`、`m:oMathPara`，或 XLSX 的文字名 `rich-text shared string` 与 `rich inline text`。拒绝不写入任何内容、不记录保存事实，源字节保持不变；它在提供方边界报告为 `unsupported-feature`，在文档边界报告为 `office-document/unsupported-feature`。
+
+公式持有精确的定位。写入器在段落未被触碰时逐字节保留内联（`m:oMath`）与独立（`m:oMathPara`）公式，并拒绝任何对该承载公式段落的编辑——包括对该段落中周围文字的编辑。该套件不交付可编辑公式能力：任何公式都不会被重新编码、规范化、转换或重新生成。[可行性报告](../../specs/003-rich-text-formula-preserve/feasibility-validation.md)只是对可编辑表面所需条件的证据性评估，不作任何交付承诺。
+
 ## Seam 操作与失败
 
 `ctx.officeExchange.read(path, signal?)` 返回 `ExchangeReadResult`。`ctx.officeExchange.write(snapshot, format, source?, signal?)` 返回 `OfficeWriteResult`，但不写文件。`detectUnsupported(path, signal?)` 报告易丢失特性而不返回内容。`detectPreserved(bytes, config?)` 为调用方已持有的字节报告原样保留类别与耦合标记。`convertLegacy(path, signal?, outputDir?)` 返回可编辑文件的路径；省略 `outputDir` 时写入任意工作区之外的临时目录。

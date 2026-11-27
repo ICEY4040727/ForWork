@@ -1,0 +1,55 @@
+- button "Save"
+- paragraph: This edit touches content the editor cannot change, so it was not saved.
+- tablist:
+  - tab "Start" [selected]
+  - tab "Insert"
+  - tab "View"
+- toolbar "Start":
+  - button "Undo":
+    - img
+  - button "Redo" [disabled]:
+    - img
+  - button "Format Painter":
+    - img
+  - button "Clear formatting":
+    - img
+  - button "Paste special":
+    - img
+    - text: Paste
+    - img
+  - button "Bold":
+    - img
+  - button "Italic":
+    - img
+  - button "Underline":
+    - img
+  - button "Strikethrough":
+    - img
+  - button "Subscript":
+    - img
+  - button "Superscript":
+    - img
+  - text: Normal
+  - button "Heading":
+    - img
+  - textbox "Font size": "11"
+  - button "Font size":
+    - img
+  - button "More":
+    - img
+- complementary
+- complementary
+- button "View document statistics":
+  - img
+  - text: 0 words
+  - img
+- button "Zoom out":
+  - img
+- button "Reset zoom"
+- slider "Zoom"
+- button "Zoom in":
+  - img
+- textbox "Zoom": 100%
+- button "Menu":
+  - img
+- region "Notifications alt+T"

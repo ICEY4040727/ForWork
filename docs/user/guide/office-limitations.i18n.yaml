@@ -1,0 +1,34 @@
+# Bilingual-pair consistency record for office-limitations.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/user/guide/office-limitations.md
+/office-exchange-known-limitations:
+  en: f97bb26465759149
+  zh: d6a0ac322b0e9064
+/office-exchange-known-limitations/rich-text-shared-string-cell:
+  en: d42beb81ac2fee8d
+  zh: 9e08345889cfedc1
+/office-exchange-known-limitations/rich-text-inline-string-cell:
+  en: 6028832197a4d1fc
+  zh: 02808e20c7ff5c76
+/office-exchange-known-limitations/mixed-text-and-image:
+  en: 1c98e0bb9af9d9ae
+  zh: faee1a58a039f7cb
+/office-exchange-known-limitations/mixed-text-and-object:
+  en: 6ab288d30b77016f
+  zh: 4022ecb1f4a12d80
+/office-exchange-known-limitations/mixed-text-and-field:
+  en: 5fa9af95e7b650e8
+  zh: 4e7265a734644cf4
+/office-exchange-known-limitations/body-content-control:
+  en: ae7d37cb7777f1de
+  zh: 21dcf4e255022681
+/office-exchange-known-limitations/inline-content-control:
+  en: 2574e67231ec3419
+  zh: 06f780e664f5f3f1
+/office-exchange-known-limitations/field:
+  en: 2664efc45d5334da
+  zh: c80266a3cb6881ef
+/office-exchange-known-limitations/formula:
+  en: deff10425197ac74
+  zh: d954e0de1fb03c54

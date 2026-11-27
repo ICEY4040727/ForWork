@@ -532,7 +532,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 'document/close': DocumentCloseEventData
 ```
 
-来源：[`packages/core/session/src/document-events.ts:362`](../packages/core/session/src/document-events.ts)
+来源：[`packages/core/session/src/document-events.ts:343`](../packages/core/session/src/document-events.ts)
 
 <a id="documentcommand--log-only"></a>
 
@@ -547,7 +547,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 'document/command': DocumentCommandEventData
 ```
 
-来源：[`packages/core/session/src/document-events.ts:368`](../packages/core/session/src/document-events.ts)
+来源：[`packages/core/session/src/document-events.ts:349`](../packages/core/session/src/document-events.ts)
 
 <a id="documentedit--log-only"></a>
 
@@ -561,7 +561,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 'document/edit': DocumentEditEventData
 ```
 
-来源：[`packages/core/session/src/document-events.ts:343`](../packages/core/session/src/document-events.ts)
+来源：[`packages/core/session/src/document-events.ts:324`](../packages/core/session/src/document-events.ts)
 
 <a id="documentmissing--log-only"></a>
 
@@ -575,7 +575,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 'document/missing': DocumentMissingEventData
 ```
 
-来源：[`packages/core/session/src/document-events.ts:358`](../packages/core/session/src/document-events.ts)
+来源：[`packages/core/session/src/document-events.ts:339`](../packages/core/session/src/document-events.ts)
 
 <a id="documentopen--log-only"></a>
 
@@ -590,7 +590,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 'document/open': DocumentOpenEventData
 ```
 
-来源：[`packages/core/session/src/document-events.ts:338`](../packages/core/session/src/document-events.ts)
+来源：[`packages/core/session/src/document-events.ts:319`](../packages/core/session/src/document-events.ts)
 
 <a id="documentrebind--log-only"></a>
 
@@ -604,7 +604,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 'document/rebind': DocumentRebindEventData
 ```
 
-来源：[`packages/core/session/src/document-events.ts:353`](../packages/core/session/src/document-events.ts)
+来源：[`packages/core/session/src/document-events.ts:334`](../packages/core/session/src/document-events.ts)
 
 <a id="documentsave--log-only"></a>
 
@@ -618,7 +618,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 'document/save': DocumentSaveEventData
 ```
 
-来源：[`packages/core/session/src/document-events.ts:348`](../packages/core/session/src/document-events.ts)
+来源：[`packages/core/session/src/document-events.ts:329`](../packages/core/session/src/document-events.ts)
 
 ### `feedback/*`
 
@@ -3737,7 +3737,7 @@ SHA-256: `824b1d4d4f007bdaa5eee7994a5db3ede7707c6cd2bf8e2509be176c7609e3bc`
 
 SHA-256: `38afed636d31ae1aa623506137763c6303a399ffa21662542712b00192de74bb`
 
-来源：[`packages/core/session/src/document-events.ts:322`](../packages/core/session/src/document-events.ts)
+来源：[`packages/core/session/src/document-events.ts:303`](../packages/core/session/src/document-events.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -3755,7 +3755,7 @@ SHA-256: `38afed636d31ae1aa623506137763c6303a399ffa21662542712b00192de74bb`
 
 SHA-256: `41fa789ce7694143d3c4de2d070d1d0b8bbb051daec6cc8ab9bf0eaa480b3d12`
 
-来源：[`packages/core/session/src/document-events.ts:191`](../packages/core/session/src/document-events.ts)
+来源：[`packages/core/session/src/document-events.ts:190`](../packages/core/session/src/document-events.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -3774,7 +3774,7 @@ SHA-256: `41fa789ce7694143d3c4de2d070d1d0b8bbb051daec6cc8ab9bf0eaa480b3d12`
 
 SHA-256: `9cceb1232edc9fb4a3842aefa475f802f9727cea770c07e38f52da00de6fc968`
 
-来源：[`packages/core/session/src/document-events.ts:171`](../packages/core/session/src/document-events.ts)
+来源：[`packages/core/session/src/document-events.ts:170`](../packages/core/session/src/document-events.ts)
 
 | kind | form 属性 | 其他必需字段 | 完整定义 |
 |---|---|---|---|
@@ -3791,7 +3791,7 @@ SHA-256: `9cceb1232edc9fb4a3842aefa475f802f9727cea770c07e38f52da00de6fc968`
 
 SHA-256: `b700141f88b51ec194b79a1a42833c46f0517c100fbe101b776416e896e3194f`
 
-来源：[`packages/core/session/src/document-events.ts:282`](../packages/core/session/src/document-events.ts)
+来源：[`packages/core/session/src/document-events.ts:263`](../packages/core/session/src/document-events.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -3813,7 +3813,7 @@ SHA-256: `b700141f88b51ec194b79a1a42833c46f0517c100fbe101b776416e896e3194f`
 
 SHA-256: `795eb6d599e0126c7397a27f969a2bc54fc83ed94070a75fb707128944def5c4`
 
-来源：[`packages/core/session/src/document-events.ts:162`](../packages/core/session/src/document-events.ts)
+来源：[`packages/core/session/src/document-events.ts:161`](../packages/core/session/src/document-events.ts)
 
 [`DocumentEditStep`](#persistence-type-sha256-f2ac64c330c39613917b893a9a6459d1a06f8dc366d4f31cdf364ce4ec8d23c7) 的数组。
 
@@ -3827,7 +3827,7 @@ SHA-256: `795eb6d599e0126c7397a27f969a2bc54fc83ed94070a75fb707128944def5c4`
 
 SHA-256: `f2ac64c330c39613917b893a9a6459d1a06f8dc366d4f31cdf364ce4ec8d23c7`
 
-来源：[`packages/core/session/src/document-events.ts:128`](../packages/core/session/src/document-events.ts)
+来源：[`packages/core/session/src/document-events.ts:127`](../packages/core/session/src/document-events.ts)
 
 | kind | form 属性 | 其他必需字段 | 完整定义 |
 |---|---|---|---|
@@ -3866,7 +3866,7 @@ SHA-256: `03494f560a76d2d36865f5e778e3ccbd145ec9518721aa7cdf5e7a08394a640b`
 
 SHA-256: `12dd3143bea360ed896f61d2488feb1ba1e4468374d18a8b5baa8c821b1e76c7`
 
-来源：[`packages/core/session/src/document-events.ts:46`](../packages/core/session/src/document-events.ts)
+来源：[`packages/core/session/src/document-events.ts:45`](../packages/core/session/src/document-events.ts)
 
 以下类型之一：
 
@@ -3886,7 +3886,7 @@ SHA-256: `12dd3143bea360ed896f61d2488feb1ba1e4468374d18a8b5baa8c821b1e76c7`
 
 SHA-256: `14022e8f0a6f6abdeddeb9e5f9a635dd969768e07f99a3512a776f185330040c`
 
-来源：[`packages/core/session/src/document-events.ts:312`](../packages/core/session/src/document-events.ts)
+来源：[`packages/core/session/src/document-events.ts:293`](../packages/core/session/src/document-events.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -3904,7 +3904,7 @@ SHA-256: `14022e8f0a6f6abdeddeb9e5f9a635dd969768e07f99a3512a776f185330040c`
 
 SHA-256: `e7bac02f3737ea305ba414be8537ddece15505ef8e15a7e08c3a9218bd9d6a5c`
 
-来源：[`packages/core/session/src/document-events.ts:203`](../packages/core/session/src/document-events.ts)
+来源：[`packages/core/session/src/document-events.ts:202`](../packages/core/session/src/document-events.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -3924,7 +3924,7 @@ SHA-256: `e7bac02f3737ea305ba414be8537ddece15505ef8e15a7e08c3a9218bd9d6a5c`
 
 SHA-256: `c747a434a8ce645f0f1d77cab60165041a525369c1c15fd270e64449fb7d6358`
 
-来源：[`packages/core/session/src/document-events.ts:300`](../packages/core/session/src/document-events.ts)
+来源：[`packages/core/session/src/document-events.ts:281`](../packages/core/session/src/document-events.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -3960,7 +3960,7 @@ SHA-256: `3854343c105c10f9e6574a5d638f31fa83c50bc107cd66f02d691dfe4f8f9392`
 
 SHA-256: `c62d6f056ba022374b3f5fd095634be5e85b627936d6e1d60f57be0536671793`
 
-来源：[`packages/core/session/src/document-events.ts:225`](../packages/core/session/src/document-events.ts)
+来源：[`packages/core/session/src/document-events.ts:221`](../packages/core/session/src/document-events.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -3980,7 +3980,7 @@ SHA-256: `c62d6f056ba022374b3f5fd095634be5e85b627936d6e1d60f57be0536671793`
 
 SHA-256: `16b388fb70fa3016818d860f890fed98855cab3c8cb37bfaeb6c590bb367b164`
 
-来源：[`packages/core/session/src/document-events.ts:264`](../packages/core/session/src/document-events.ts)
+来源：[`packages/core/session/src/document-events.ts:245`](../packages/core/session/src/document-events.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -6776,7 +6776,7 @@ SHA-256: `3e4e7683b0192c9f0e6a75c59076108f017892cdb302a98032c2632fd79c356f`
 
 SHA-256: `f0e7b8519dc00f6ee07d476156369f30e2e5fc83c4e00e65a3acf921e9f41c7a`
 
-来源：[`packages/core/session/src/document-events.ts:231`](../packages/core/session/src/document-events.ts) · [`packages/core/session/src/document-events.ts:238`](../packages/core/session/src/document-events.ts) · [`packages/core/session/src/document-events.ts:245`](../packages/core/session/src/document-events.ts)
+来源：[`packages/core/session/src/document-events.ts:227`](../packages/core/session/src/document-events.ts) · [`packages/core/session/src/document-events.ts:229`](../packages/core/session/src/document-events.ts) · [`packages/core/session/src/document-events.ts:231`](../packages/core/session/src/document-events.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -7400,7 +7400,7 @@ SHA-256: `ba4c40b4381e0dcdfab8fc9fc75b5c9b3e8f09ef56deeb1bec8e703b0ef8cd6d`
 
 SHA-256: `b008bb8de4204bafb2cc81a4e2f1f8c3528ae925827f92d8ae2197ccfffd76b9`
 
-来源：[`packages/core/session/src/document-events.ts:176`](../packages/core/session/src/document-events.ts)
+来源：[`packages/core/session/src/document-events.ts:175`](../packages/core/session/src/document-events.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -7874,7 +7874,7 @@ SHA-256: `dba54c09c6e7aafc9acbed7792ecc920d99f92d0784aeeed10af55f7fe0bc8cd`
 
 SHA-256: `dcd2e1f5900afeb1e7baf6fc5416c049f77e1c8ea0882dad371d3a6c5e944252`
 
-来源：[`packages/core/session/src/document-events.ts:172`](../packages/core/session/src/document-events.ts)
+来源：[`packages/core/session/src/document-events.ts:171`](../packages/core/session/src/document-events.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
