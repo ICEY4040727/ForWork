@@ -75,6 +75,31 @@ function documentStream(snapshot: OfficeDocumentSnapshot): string {
   return stream
 }
 
+/** One worksheet of a workbook snapshot, keyed by model sheet id (`sheet-N`). */
+function workbookSheet(snapshot: OfficeDocumentSnapshot, sheetId: string): Record<string, JsonValue> {
+  if (snapshot.kind !== 'workbook') throw new Error('expected a workbook snapshot')
+  const sheets = jsonObject(jsonObject(snapshot.data)['sheets'])
+  const sheet = sheets[sheetId]
+  if (sheet === undefined) throw new Error(`workbook has no ${sheetId}`)
+  return jsonObject(sheet)
+}
+
+/** One cell's model object, keyed by zero-based row and column. */
+function workbookCell(sheet: Record<string, JsonValue>, row: number, column: number): Record<string, JsonValue> {
+  const rows = jsonObject(sheet['cellData'])
+  const cells = rows[String(row)]
+  if (cells === undefined) throw new Error(`workbook has no cellData row ${String(row)}`)
+  const cell = jsonObject(cells)[String(column)]
+  if (cell === undefined) throw new Error(`workbook has no column ${String(column)} in row ${String(row)}`)
+  return jsonObject(cell)
+}
+
+/** Seed the workbook display name a hand-built fixture without a doc title never supplies. */
+function ensureWorkbookName(snapshot: OfficeDocumentSnapshot, name: string): void {
+  const data = jsonObject(snapshot.data)
+  if (typeof data['name'] !== 'string') data['name'] = name
+}
+
 function entryOf(bytes: Uint8Array, name: string): Uint8Array {
   const entry = unzipSync(bytes)[name]
   if (entry === undefined) throw new Error(`package has no ${name}`)
@@ -89,6 +114,50 @@ function openedDocuments(): DocumentProjectionState {
 
 function saveFacts(): readonly SessionEvent[] {
   return events.filter(event => event.type === 'document/save')
+}
+
+type RefusalErrorCode = 'unsupported-feature' | 'office-document/unsupported-feature'
+
+interface RefusalPostconditionOptions {
+  readonly path: string
+  readonly source: Uint8Array
+  readonly elements: readonly string[]
+  readonly attempt: () => Promise<unknown>
+  readonly code?: RefusalErrorCode | undefined
+  readonly documentId?: string | undefined
+  readonly contentVersion?: number | undefined
+}
+
+/** Assert that a save attempt refuses with every named construct and leaves file and session state unchanged. */
+async function expectRefusedSave(options: RefusalPostconditionOptions): Promise<Error> {
+  expect(options.elements.length).toBeGreaterThan(0)
+  const expectedHash = hashOf(options.source)
+  const code: RefusalErrorCode = options.code ?? 'office-document/unsupported-feature'
+
+  let rejected = false
+  let caught: unknown
+  try {
+    await options.attempt()
+  } catch (error: unknown) {
+    rejected = true
+    caught = error
+  }
+
+  expect(rejected).toBe(true)
+  expect(caught).toBeInstanceOf(Error)
+  if (!(caught instanceof Error)) throw new Error('expected refusal to reject with an Error')
+  expect(caught).toMatchObject({ code })
+  for (const element of options.elements) {
+    expect(caught.message).toContain(element)
+  }
+
+  expect(hashOf(await readFile(join(root, options.path)))).toBe(expectedHash)
+  expect(saveFacts()).toHaveLength(0)
+  if (options.documentId !== undefined || options.contentVersion !== undefined) {
+    const documentId = options.documentId ?? documentIdFor(scope.sessionId, options.path)
+    expect(openedDocuments().documents[documentId]?.contentVersion).toBe(options.contentVersion ?? 0)
+  }
+  return caught
 }
 
 function contentStartOf(stream: string, breakIndex: number): number {
@@ -178,6 +247,28 @@ function replaceSameLengthText(data: IDocumentData, from: string, to: string): v
   const start = stream.indexOf(from)
   if (start < 0) throw new Error(`fixture text "${from}" is absent`)
   body.dataStream = stream.slice(0, start) + to + stream.slice(start + from.length)
+}
+
+/** Replace one paragraph's whole content span (content start through its break) and drop the replaced unit's text. */
+function replaceParagraphSpan(snapshot: OfficeDocumentSnapshot, paragraphIndex: number, text: string): void {
+  const body = documentBody(snapshot)
+  const paragraphs = Array.isArray(body['paragraphs']) ? body['paragraphs'] : []
+  const paragraph = jsonObject(paragraphs[paragraphIndex])
+  const startIndex = paragraph['startIndex']
+  if (typeof startIndex !== 'number') throw new Error(`fixture has no paragraph ${paragraphIndex}`)
+  const at = contentStartOf(documentStream(snapshot), startIndex)
+  spliceStory(body, at, startIndex + 1, text)
+}
+
+/** Delete one paragraph's whole content span and drop its model record. */
+function deleteParagraph(snapshot: OfficeDocumentSnapshot, paragraphIndex: number): void {
+  const body = documentBody(snapshot)
+  const paragraphs = Array.isArray(body['paragraphs']) ? body['paragraphs'] : []
+  const paragraph = jsonObject(paragraphs[paragraphIndex])
+  const startIndex = paragraph['startIndex']
+  if (typeof startIndex !== 'number') throw new Error(`fixture has no paragraph ${paragraphIndex}`)
+  spliceStory(body, contentStartOf(documentStream(snapshot), startIndex), startIndex + 1, '')
+  body['paragraphs'] = paragraphs.filter((_, index) => index !== paragraphIndex)
 }
 
 /** Write a minimal document whose paragraph carries a simple field. */
@@ -352,6 +443,234 @@ it('refuses an edit to the paragraph that carries inline math', async () => {
   expect(openedDocuments().documents[documentIdFor(scope.sessionId, path)]?.contentVersion).toBe(0)
 })
 
+it('refuses a replace of the paragraph that carries a simple field', async () => {
+  const path = await copyFixture('preserve-field.docx')
+  const read = await ctx.officeDocument.read(scope, path, signal)
+  const source = await readFile(join(root, path))
+  replaceParagraphSpan(read.snapshot, 0, 'Thread count')
+
+  await expectRefusedSave({
+    path,
+    source,
+    elements: ['w:fldSimple'],
+    contentVersion: 0,
+    documentId: documentIdFor(scope.sessionId, path),
+    attempt: () => ctx.officeDocument.save(scope, path, read.snapshot, 'docx', read.version, { actor: 'user' }, signal),
+  })
+})
+
+it('refuses a delete of the paragraph that carries a simple field', async () => {
+  const path = await copyFixture('preserve-field.docx')
+  const read = await ctx.officeDocument.read(scope, path, signal)
+  const source = await readFile(join(root, path))
+  const paragraphs = documentBody(read.snapshot)['paragraphs']
+  const before = Array.isArray(paragraphs) ? paragraphs : []
+  deleteParagraph(read.snapshot, 0)
+  expect(Array.isArray(documentBody(read.snapshot)['paragraphs'])).toBe(true)
+  expect((documentBody(read.snapshot)['paragraphs'] as unknown[]).length).toBe(before.length - 1)
+
+  await expectRefusedSave({
+    path,
+    source,
+    elements: ['w:fldSimple'],
+    contentVersion: 0,
+    documentId: documentIdFor(scope.sessionId, path),
+    attempt: () => ctx.officeDocument.save(scope, path, read.snapshot, 'docx', read.version, { actor: 'user' }, signal),
+  })
+})
+
+it('refuses a replace of the paragraph that carries a complex field and names fldChar and instrText', async () => {
+  const path = await copyFixture('preserve-field.docx')
+  const read = await ctx.officeDocument.read(scope, path, signal)
+  const source = await readFile(join(root, path))
+  replaceParagraphSpan(read.snapshot, 1, 'Due date')
+
+  const error = await expectRefusedSave({
+    path,
+    source,
+    elements: ['w:fldChar', 'w:instrText'],
+    contentVersion: 0,
+    documentId: documentIdFor(scope.sessionId, path),
+    attempt: () => ctx.officeDocument.save(scope, path, read.snapshot, 'docx', read.version, { actor: 'user' }, signal),
+  })
+
+  expect(error.message).toContain('w:fldChar')
+  expect(error.message).toContain('w:instrText')
+  expect(error.message).toContain('field markup')
+  expect(error.message).toContain('at bytes ')
+})
+
+it('refuses a delete of the paragraph that carries a complex field and names fldChar and instrText', async () => {
+  const path = await copyFixture('preserve-field.docx')
+  const read = await ctx.officeDocument.read(scope, path, signal)
+  const source = await readFile(join(root, path))
+  deleteParagraph(read.snapshot, 1)
+
+  await expectRefusedSave({
+    path,
+    source,
+    elements: ['w:fldChar', 'w:instrText'],
+    contentVersion: 0,
+    documentId: documentIdFor(scope.sessionId, path),
+    attempt: () => ctx.officeDocument.save(scope, path, read.snapshot, 'docx', read.version, { actor: 'user' }, signal),
+  })
+})
+
+it('refuses a replace of the content control that wraps the edited text, naming w:sdt', async () => {
+  const path = await copyFixture('preserve-content-control.docx')
+  const read = await ctx.officeDocument.read(scope, path, signal)
+  const source = await readFile(join(root, path))
+  insertAtParagraph(read.snapshot, 0, 'Edited')
+
+  await expectRefusedSave({
+    path,
+    source,
+    elements: ['w:sdt'],
+    contentVersion: 0,
+    documentId: documentIdFor(scope.sessionId, path),
+    attempt: () => ctx.officeDocument.save(scope, path, read.snapshot, 'docx', read.version, { actor: 'user' }, signal),
+  })
+})
+
+// T029-reserved: the body-level w:sdt host is its own carried model unit, so a
+// delete of its paragraph currently carries the control (the unit changes digest
+// but the source w:sdt bytes are never in the deleted span). Once the docx agent
+// lands T029 (refuse a delete of the control's unit naming w:sdt) this flips
+// green. RED until then by design — the delete refusal is a real gap today.
+it('refuses a delete of the content control unit, naming w:sdt', async () => {
+  const path = await copyFixture('preserve-content-control.docx')
+  const read = await ctx.officeDocument.read(scope, path, signal)
+  const source = await readFile(join(root, path))
+  deleteParagraph(read.snapshot, 0)
+  expect(JSON.stringify(documentBody(read.snapshot)['paragraphs'])).not.toContain('Content control text')
+
+  await expectRefusedSave({
+    path,
+    source,
+    elements: ['w:sdt'],
+    contentVersion: 0,
+    documentId: documentIdFor(scope.sessionId, path),
+    attempt: () => ctx.officeDocument.save(scope, path, read.snapshot, 'docx', read.version, { actor: 'user' }, signal),
+  })
+})
+
+it('refuses an edit to the paragraph that carries a display equation, naming m:oMathPara', async () => {
+  const path = await copyFixture('preserve-formula-display.docx')
+  const read = await ctx.officeDocument.read(scope, path, signal)
+  const source = await readFile(join(root, path))
+  insertAtParagraph(read.snapshot, 1, 'Edited')
+  const hash = hashOf(await readFile(join(root, path)))
+
+  await expectRefusedSave({
+    path,
+    source,
+    elements: ['m:oMathPara'],
+    contentVersion: 0,
+    documentId: documentIdFor(scope.sessionId, path),
+    attempt: () => ctx.officeDocument.save(scope, path, read.snapshot, 'docx', read.version, { actor: 'user' }, signal),
+  })
+
+  expect(hash).toBe(hashOf(source))
+})
+
+it('refuses a delete of the paragraph that carries a display equation, naming m:oMathPara', async () => {
+  const path = await copyFixture('preserve-formula-display.docx')
+  const read = await ctx.officeDocument.read(scope, path, signal)
+  const source = await readFile(join(root, path))
+  deleteParagraph(read.snapshot, 1)
+
+  await expectRefusedSave({
+    path,
+    source,
+    elements: ['m:oMathPara'],
+    contentVersion: 0,
+    documentId: documentIdFor(scope.sessionId, path),
+    attempt: () => ctx.officeDocument.save(scope, path, read.snapshot, 'docx', read.version, { actor: 'user' }, signal),
+  })
+})
+
+it('saves a replace of a sibling paragraph beside a display equation', async () => {
+  const path = await copyFixture('preserve-formula-display.docx')
+  const read = await ctx.officeDocument.read(scope, path, signal)
+  replaceText(read.snapshot, 'Display formula fixture.', 'Display report fixture.')
+
+  const saved = await ctx.officeDocument.save(scope, path, read.snapshot, 'docx', read.version, { actor: 'user' }, signal)
+  expect(saved.version).not.toBe(read.version)
+  const writtenDocument = new TextDecoder().decode(entryOf(await readFile(join(root, path)), 'word/document.xml'))
+  expect(writtenDocument).toContain('Display report fixture.')
+  expect(writtenDocument).toContain('a^2 + b^2 = c^2')
+  expect(saveFacts()).toHaveLength(1)
+  expect(openedDocuments().documents[documentIdFor(scope.sessionId, path)]?.contentVersion).toBe(1)
+})
+
+it('refuses a delete of the paragraph that carries inline math, naming m:oMath', async () => {
+  const path = await copyFixture('preserve-formula.docx')
+  const read = await ctx.officeDocument.read(scope, path, signal)
+  const source = await readFile(join(root, path))
+  deleteParagraph(read.snapshot, 1)
+
+  await expectRefusedSave({
+    path,
+    source,
+    elements: ['m:oMath'],
+    contentVersion: 0,
+    documentId: documentIdFor(scope.sessionId, path),
+    attempt: () => ctx.officeDocument.save(scope, path, read.snapshot, 'docx', read.version, { actor: 'user' }, signal),
+  })
+})
+
+it('saves a replace of a sibling paragraph beside inline math', async () => {
+  const path = await copyFixture('preserve-formula.docx')
+  const read = await ctx.officeDocument.read(scope, path, signal)
+  replaceText(read.snapshot, 'Quarterly report', 'Annual report')
+  const sourceDocument = new TextDecoder().decode(entryOf(await readFile(join(root, path)), 'word/document.xml'))
+
+  const saved = await ctx.officeDocument.save(scope, path, read.snapshot, 'docx', read.version, { actor: 'user' }, signal)
+  expect(saved.version).not.toBe(read.version)
+  const writtenDocument = new TextDecoder().decode(entryOf(await readFile(join(root, path)), 'word/document.xml'))
+  expect(writtenDocument).toContain('Annual report')
+  expect(writtenDocument).toContain('<m:oMath>')
+  expect(writtenDocument).not.toBe(sourceDocument)
+  expect(saveFacts()).toHaveLength(1)
+  expect(openedDocuments().documents[documentIdFor(scope.sessionId, path)]?.contentVersion).toBe(1)
+})
+
+it('names every coupled construct in one refusal for an edit of the control that wraps an equation and a field', async () => {
+  const path = await copyFixture('preserve-formula-control.docx')
+  const read = await ctx.officeDocument.read(scope, path, signal)
+  const source = await readFile(join(root, path))
+  insertAtParagraph(read.snapshot, 1, 'Edited')
+
+  const error = await expectRefusedSave({
+    path,
+    source,
+    elements: ['w:sdt', 'm:oMath', 'w:fldSimple'],
+    contentVersion: 0,
+    documentId: documentIdFor(scope.sessionId, path),
+    attempt: () => ctx.officeDocument.save(scope, path, read.snapshot, 'docx', read.version, { actor: 'user' }, signal),
+  })
+  // one entry per distinct element, each an in-document byte range, source-ordered
+  expect(error.message).toMatch(/w:sdt\s+in\s+word\/document\.xml\s+at\s+bytes\s+\d+-\d+/u)
+  expect(error.message).toMatch(/m:oMath\s+in\s+word\/document\.xml\s+at\s+bytes\s+\d+-\d+/u)
+  expect(error.message).toMatch(/w:fldSimple\s+in\s+word\/document\.xml\s+at\s+bytes\s+\d+-\d+/u)
+})
+
+it('saves a replace of a sibling paragraph beside the control that wraps an equation and a field', async () => {
+  const path = await copyFixture('preserve-formula-control.docx')
+  const read = await ctx.officeDocument.read(scope, path, signal)
+  replaceText(read.snapshot, 'Formula control fixture.', 'Formula summary fixture.')
+
+  const saved = await ctx.officeDocument.save(scope, path, read.snapshot, 'docx', read.version, { actor: 'user' }, signal)
+  expect(saved.version).not.toBe(read.version)
+  const writtenDocument = new TextDecoder().decode(entryOf(await readFile(join(root, path)), 'word/document.xml'))
+  expect(writtenDocument).toContain('Formula summary fixture.')
+  expect(writtenDocument).toContain('<w:sdt>')
+  expect(writtenDocument).toContain('<m:oMath>')
+  expect(writtenDocument).toContain('<w:fldSimple')
+  expect(saveFacts()).toHaveLength(1)
+  expect(openedDocuments().documents[documentIdFor(scope.sessionId, path)]?.contentVersion).toBe(1)
+})
+
 it('saves a document whose header text is mapped into the snapshot', async () => {
   const path = await copyFixture('unsupported-header.docx')
   const read = await ctx.officeDocument.read(scope, path, signal)
@@ -397,4 +716,142 @@ it('saves a supported source and advances the file and content versions', async 
   expect(documentStream(reread.snapshot)).toContain('Financial Report')
   expect(openedDocuments().documents[documentIdFor(scope.sessionId, path)]?.contentVersion).toBe(1)
   expect(saveFacts()).toHaveLength(1)
+})
+
+it('refuses a value edit on the visually plain run-bearing shared string', async () => {
+  const path = await copyFixture('preserve-rich-text-shared.xlsx')
+  const read = await ctx.officeDocument.read(scope, path, signal)
+  ensureWorkbookName(read.snapshot, 'Rich text workbook')
+  const source = await readFile(join(root, path))
+  workbookCell(workbookSheet(read.snapshot, 'sheet-1'), 1, 1)['v'] = 'Edited'
+
+  await expectRefusedSave({
+    path,
+    source,
+    elements: ['rich-text shared string', 'xl/sharedStrings.xml', 'sheet-1!B2'],
+    contentVersion: 0,
+    attempt: () => ctx.officeDocument.save(scope, path, read.snapshot, 'xlsx', read.version, { actor: 'user' }, signal),
+  })
+})
+
+it('refuses a value edit on the styled run-bearing shared string', async () => {
+  const path = await copyFixture('preserve-rich-text-shared.xlsx')
+  const read = await ctx.officeDocument.read(scope, path, signal)
+  ensureWorkbookName(read.snapshot, 'Rich text workbook')
+  const source = await readFile(join(root, path))
+  workbookCell(workbookSheet(read.snapshot, 'sheet-1'), 2, 1)['v'] = 'Edited'
+
+  await expectRefusedSave({
+    path,
+    source,
+    elements: ['rich-text shared string', 'xl/sharedStrings.xml', 'sheet-1!B3'],
+    contentVersion: 0,
+    attempt: () => ctx.officeDocument.save(scope, path, read.snapshot, 'xlsx', read.version, { actor: 'user' }, signal),
+  })
+})
+
+it('refuses a value edit on the run-bearing inline cell', async () => {
+  const path = await copyFixture('preserve-rich-text-inline.xlsx')
+  const read = await ctx.officeDocument.read(scope, path, signal)
+  ensureWorkbookName(read.snapshot, 'Rich text workbook')
+  const source = await readFile(join(root, path))
+  workbookCell(workbookSheet(read.snapshot, 'sheet-1'), 1, 1)['v'] = 'Edited'
+
+  await expectRefusedSave({
+    path,
+    source,
+    elements: ['rich inline text', 'sheet-1!B2'],
+    contentVersion: 0,
+    attempt: () => ctx.officeDocument.save(scope, path, read.snapshot, 'xlsx', read.version, { actor: 'user' }, signal),
+  })
+})
+
+it('refuses a value edit on the styled run-bearing inline cell', async () => {
+  const path = await copyFixture('preserve-rich-text-inline.xlsx')
+  const read = await ctx.officeDocument.read(scope, path, signal)
+  ensureWorkbookName(read.snapshot, 'Rich text workbook')
+  const source = await readFile(join(root, path))
+  workbookCell(workbookSheet(read.snapshot, 'sheet-1'), 2, 1)['v'] = 'Edited'
+
+  await expectRefusedSave({
+    path,
+    source,
+    elements: ['rich inline text', 'sheet-1!B3'],
+    contentVersion: 0,
+    attempt: () => ctx.officeDocument.save(scope, path, read.snapshot, 'xlsx', read.version, { actor: 'user' }, signal),
+  })
+})
+
+it('refuses a style-only edit on a run-bearing shared string', async () => {
+  const path = await copyFixture('preserve-rich-text-shared.xlsx')
+  const read = await ctx.officeDocument.read(scope, path, signal)
+  ensureWorkbookName(read.snapshot, 'Rich text workbook')
+  const source = await readFile(join(root, path))
+  workbookCell(workbookSheet(read.snapshot, 'sheet-1'), 1, 1)['s'] = { bl: true }
+
+  await expectRefusedSave({
+    path,
+    source,
+    elements: ['rich-text shared string', 'xl/sharedStrings.xml', 'sheet-1!B2'],
+    contentVersion: 0,
+    attempt: () => ctx.officeDocument.save(scope, path, read.snapshot, 'xlsx', read.version, { actor: 'user' }, signal),
+  })
+})
+
+it('saves a sibling edit beside a run-bearing shared string, leaving the rich sheet and shared strings untouched', async () => {
+  const path = await copyFixture('preserve-rich-text-shared.xlsx')
+  const read = await ctx.officeDocument.read(scope, path, signal)
+  ensureWorkbookName(read.snapshot, 'Rich text workbook')
+  const source = await readFile(join(root, path))
+  workbookCell(workbookSheet(read.snapshot, 'sheet-2'), 0, 1)['v'] = 43
+
+  const saved = await ctx.officeDocument.save(scope, path, read.snapshot, 'xlsx', read.version, { actor: 'user' }, signal)
+
+  expect(saved.version).not.toBe(read.version)
+  const written = await readFile(join(root, path))
+  expect(entryOf(written, 'xl/worksheets/sheet1.xml')).toEqual(entryOf(source, 'xl/worksheets/sheet1.xml'))
+  expect(entryOf(written, 'xl/sharedStrings.xml')).toEqual(entryOf(source, 'xl/sharedStrings.xml'))
+  expect(new TextDecoder().decode(entryOf(written, 'xl/worksheets/sheet2.xml'))).toContain('<c r="B1"><v>43</v></c>')
+  expect(saveFacts()).toHaveLength(1)
+  expect(openedDocuments().documents[documentIdFor(scope.sessionId, path)]?.contentVersion).toBe(1)
+})
+
+it('refuses a run-bearing inline edit in a macro-enabled workbook and leaves the VBA project byte-identical', async () => {
+  const path = await copyFixture('preserve-rich-text-inline.xlsm')
+  const read = await ctx.officeDocument.read(scope, path, signal)
+  ensureWorkbookName(read.snapshot, 'Rich text workbook')
+  const source = await readFile(join(root, path))
+  workbookCell(workbookSheet(read.snapshot, 'sheet-1'), 1, 1)['v'] = 'Edited'
+
+  await expectRefusedSave({
+    path,
+    source,
+    elements: ['rich inline text', 'sheet-1!B2'],
+    contentVersion: 0,
+    attempt: () => ctx.officeDocument.save(scope, path, read.snapshot, 'xlsm', read.version, { actor: 'user' }, signal),
+  })
+
+  const after = await readFile(join(root, path))
+  expect(entryOf(after, 'xl/vbaProject.bin')).toEqual(entryOf(source, 'xl/vbaProject.bin'))
+  expect(new TextDecoder().decode(entryOf(after, '[Content_Types].xml')))
+    .toContain('application/vnd.ms-excel.sheet.macroEnabled.main+xml')
+  expect(new TextDecoder().decode(entryOf(after, 'xl/_rels/workbook.xml.rels'))).toContain('rId99')
+})
+
+it('names the model sheet id, not the display name, when refusing a run-bearing shared string', async () => {
+  const path = await copyFixture('preserve-rich-text-shared.xlsx')
+  const read = await ctx.officeDocument.read(scope, path, signal)
+  ensureWorkbookName(read.snapshot, 'Rich text workbook')
+  const source = await readFile(join(root, path))
+  workbookCell(workbookSheet(read.snapshot, 'sheet-1'), 1, 1)['v'] = 'Edited'
+
+  const error = await expectRefusedSave({
+    path,
+    source,
+    elements: ['rich-text shared string', 'sheet-1!B2'],
+    contentVersion: 0,
+    attempt: () => ctx.officeDocument.save(scope, path, read.snapshot, 'xlsx', read.version, { actor: 'user' }, signal),
+  })
+
+  expect(error.message).not.toContain('RichText!')
 })

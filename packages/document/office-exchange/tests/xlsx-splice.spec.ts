@@ -1020,6 +1020,24 @@ describe('writeWorkbookFromSource', () => {
     expect(error.message).toContain('rich-text')
   })
 
+  it('folds repeated coupled element names into one refusal entry', async () => {
+    const source = xlsxPackage({
+      dimension: 'A1',
+      sheetData: '<row r="1"><c r="A1"><v>1</v><extLst>'
+        + '<ext uri="{00000000-0000-0000-0000-000000000001}"/>'
+        + '<ext uri="{00000000-0000-0000-0000-000000000002}"/>'
+        + '</extLst></c></row>',
+    })
+    const data = await readWorkbookWithSource(source, 'xlsx')
+    const cell = cellAt(sheetOf(data), 0, 0)
+    if (cell === undefined) throw new Error('fixture has no A1')
+    cell.v = 2
+    const error = await refusalOf(writeWorkbookFromSource(data, source))
+    expect(error.code).toBe('unsupported-feature')
+    expect(error.message).toContain('ext')
+    expect(error.message).toContain('(×2)')
+  })
+
   it('refuses a shared formula cell whose formula changes', async () => {
     const source = xlsxPackage({
       dimension: 'A1:B2',
@@ -2184,6 +2202,104 @@ describe('writeWorkbookFromSource', () => {
     const error = await refusalOf(writeWorkbookFromSource(data, source))
     expect(error.code).toBe('unsupported-feature')
     expect(error.message).toContain('rich inline text')
+  })
+
+  it('refuses a rich-text shared string cell whose value edit names the shared string', async () => {
+    const source = xlsxPackage({
+      dimension: 'A1',
+      sheetData: '<row r="1"><c r="A1" t="s"><v>0</v></c></row>',
+      richSharedStrings: ['<si><r><rPr><b/></rPr><t>Rich</t></r></si>'],
+    })
+    const data = await readWorkbookWithSource(source, 'xlsx')
+    const cell = cellAt(sheetOf(data), 0, 0)
+    if (cell === undefined) throw new Error('fixture has no A1')
+    cell.v = 'Plain'
+    const error = await refusalOf(writeWorkbookFromSource(data, source))
+    expect(error.code).toBe('unsupported-feature')
+    expect(error.message).toContain('rich-text shared string')
+    expect(error.message).toContain('xl/sharedStrings.xml')
+    expect(error.message).toContain('sheet-1!A1')
+  })
+
+  it('refuses a rich-text shared string cell whose style-only edit names the shared string', async () => {
+    const source = xlsxPackage({
+      dimension: 'A1',
+      sheetData: '<row r="1"><c r="A1" t="s" s="2"><v>0</v></c></row>',
+      richSharedStrings: ['<si><r><rPr><b/></rPr><t>Rich</t></r></si>'],
+    })
+    const data = await readWorkbookWithSource(source, 'xlsx')
+    const cell = cellAt(sheetOf(data), 0, 0)
+    if (cell === undefined) throw new Error('fixture has no A1')
+    cell.v = 'Plain'
+    cell.s = { bl: BooleanNumber.TRUE }
+    const error = await refusalOf(writeWorkbookFromSource(data, source))
+    expect(error.code).toBe('unsupported-feature')
+    expect(error.message).toContain('rich-text shared string')
+    expect(error.message).toContain('sheet-1!A1')
+  })
+
+  it('refuses a rich inline-text cell whose style-only edit names the inline text', async () => {
+    const source = xlsxPackage({
+      dimension: 'A1',
+      sheetData: '<row r="1"><c r="A1" t="inlineStr" s="2"><is><r><t>a</t></r><t>b</t></is></c></row>',
+    })
+    const data = await readWorkbookWithSource(source, 'xlsx')
+    const cell = cellAt(sheetOf(data), 0, 0)
+    if (cell === undefined) throw new Error('fixture has no A1')
+    cell.v = 'changed'
+    cell.s = { bl: BooleanNumber.TRUE }
+    const error = await refusalOf(writeWorkbookFromSource(data, source))
+    expect(error.code).toBe('unsupported-feature')
+    expect(error.message).toContain('rich inline text')
+    expect(error.message).toContain('sheet-1!A1')
+  })
+
+  it('saves a sibling cell beside a rich-text shared string cell and leaves the shared strings part untouched', async () => {
+    const source = xlsxPackage({
+      dimension: 'A1:B1',
+      sheetData: '<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1"><v>1</v></c></row>',
+      richSharedStrings: ['<si><r><rPr><b/></rPr><t>Rich</t></r></si>'],
+    })
+    const data = await readWorkbookWithSource(source, 'xlsx')
+    const sibling = cellAt(sheetOf(data), 0, 1)
+    if (sibling === undefined) throw new Error('fixture has no B1')
+    sibling.v = 2
+    const result = await writeWorkbookFromSource(data, source)
+    expect(result.disposition.spliced).toEqual({ count: 1, names: [SHEET] })
+    expect(entryOf(unzipEntries(result.bytes), SHARED_STRINGS)).toEqual(entryOf(unzipEntries(source), SHARED_STRINGS))
+    expectOnlySpan(entryOf(unzipEntries(source), SHEET), entryOf(unzipEntries(result.bytes), SHEET), cellSpanOf(strFromU8(entryOf(unzipEntries(source), SHEET)), 'B1'))
+    const reread = await readWorkbook(result.bytes)
+    expect(cellAt(sheetOf(reread), 0, 1)?.v).toBe(2)
+    const rich = cellAt(sheetOf(reread), 0, 0)
+    expect(rich?.v).toBe('Rich')
+    expect(rich?.s).toBeUndefined()
+  })
+
+  it('refuses a rich-text shared string cell in a second sheet naming sheet-2!A1', async () => {
+    const secondSheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + `<worksheet xmlns="${SPREADSHEET}"><dimension ref="A1"/><sheetData>`
+      + '<row r="1"><c r="A1" t="s"><v>0</v></c></row></sheetData></worksheet>'
+    const source = xlsxPackage({
+      dimension: 'A1',
+      sheetData: '<row r="1"><c r="A1"><v>1</v></c></row>',
+      workbookSheets: '<sheet name="Data" sheetId="1" r:id="rId1"/><sheet name="Copy" sheetId="2" r:id="rId2"/>',
+      workbookRelsExtra: `<Relationship Id="rId2" Type="${REL}/worksheet" Target="worksheets/sheet2.xml"/>`,
+      entriesExtra: { 'xl/worksheets/sheet2.xml': strToU8(secondSheet) },
+      contentTypesExtra: '<Override PartName="/xl/worksheets/sheet2.xml"'
+        + ' ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>',
+      richSharedStrings: ['<si><r><rPr><b/></rPr><t>Rich</t></r></si>'],
+    })
+    const data = await readWorkbookWithSource(source, 'xlsx')
+    const secondId = data.sheetOrder[1]
+    if (secondId === undefined) throw new Error('fixture has no second sheet id')
+    const cell = data.sheets[secondId]?.cellData?.[0]?.[0]
+    if (cell === undefined) throw new Error('fixture has no second sheet cell')
+    cell.v = 'Plain'
+    const error = await refusalOf(writeWorkbookFromSource(data, source))
+    expect(error.code).toBe('unsupported-feature')
+    expect(error.message).toContain('rich-text shared string')
+    expect(error.message).toContain('xl/sharedStrings.xml')
+    expect(error.message).toContain('sheet-2!A1')
   })
 
   it('reuses a source style index and a zero index when unmodeled values do not change facts', async () => {

@@ -1,6 +1,6 @@
 /** In-place DOCX save: span splicing, property merge, and auxiliary appends. */
 import { readFile } from 'node:fs/promises'
-import type { IDocumentBody, IDocumentData, IParagraph } from '@univerjs/core'
+import type { IDocumentBody, IDocumentData, IDocxRawBlock, IParagraph } from '@univerjs/core'
 import { CustomRangeType } from '@univerjs/core'
 import { strFromU8, strToU8, zipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
@@ -8,7 +8,7 @@ import { OfficeExchangeError } from '../src/errors.ts'
 import { readDocumentWithSource, writeDocumentFromSource } from '../src/provider/docx.ts'
 import type { OfficeSourceState, UnitAnchor } from '../src/source/source-state.ts'
 import type { OfficeWriteResult } from '../src/snapshots.ts'
-import { comparePackages, formatDiffReport, unzipEntries, validateOpc } from './ooxml-package.ts'
+import { comparePackages, formatDiffReport, sha256Hex, unzipEntries, validateOpc } from './ooxml-package.ts'
 
 const WORD = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 const WORD14 = 'http://schemas.microsoft.com/office/word/2010/wordml'
@@ -122,6 +122,42 @@ const SECTION = '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/>'
 
 function paragraph(text: string, properties = ''): string {
   return `<w:p>${properties}<w:r><w:t xml:space="preserve">${text}</w:t></w:r></w:p>`
+}
+
+/** Inline drawing run preserved as one raw block between two text runs. */
+const DRAWING_RUN = '<w:r><w:drawing>'
+  + '<wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">'
+  + '<wp:extent cx="914400" cy="914400"/></wp:inline></w:drawing></w:r>'
+
+/** Paragraph-level VML picture preserved as one raw block. */
+const PICTURE = '<w:pict><v:shape xmlns:v="urn:schemas-microsoft-com:vml"'
+  + ' id="picture-1" style="width:1pt;height:1pt"/></w:pict>'
+
+/** Run-level embedded object preserved as one raw block. */
+const OBJECT_RUN = '<w:r><w:object><v:shape xmlns:v="urn:schemas-microsoft-com:vml"'
+  + ' id="object-1" style="width:1pt;height:1pt"/></w:object></w:r>'
+
+/**
+ * Build one paragraph whose text brackets a preserved raw element, so the
+ * element's stream offset is relative to the paragraph content start.
+ * @param before - Text emitted before the raw element.
+ * @param block - Raw XML the reader captures and the writer re-emits.
+ * @param after - Text emitted after the raw element.
+ * @returns Paragraph XML for a synthetic document part.
+ */
+function blockParagraph(before: string, block: string, after: string): string {
+  return '<w:p>'
+    + `<w:r><w:t xml:space="preserve">${before}</w:t></w:r>`
+    + block
+    + `<w:r><w:t xml:space="preserve">${after}</w:t></w:r>`
+    + '</w:p>'
+}
+
+/** The single raw block the reader captured for a fixture. */
+function rawBlockOf(data: IDocumentData): IDocxRawBlock {
+  const block = bodyOf(data).docxRawBlocks?.[0]
+  if (block === undefined) throw new Error('fixture has no raw block')
+  return block
 }
 
 interface SidecarCarrier {
@@ -753,5 +789,107 @@ describe('writeDocumentFromSource', () => {
     const error = await refusalOf(writeDocumentFromSource(data, source))
     expect(error.code).toBe('conversion-failed')
     expect(error.message).toContain('no source anchors')
+  })
+
+  it('re-emits a raw drawing unchanged after a same-length edit before it', async () => {
+    const source = docxPackage({
+      body: `${blockParagraph('Before ', DRAWING_RUN, 'after')}${paragraph('Sibling paragraph')}${SECTION}`,
+    })
+    const data = await readDocumentWithSource(source, 'docx')
+    const block = rawBlockOf(data)
+    expect(block.startIndex).toBe('Before '.length)
+    replaceText(data, 'Before ', 'Earlier')
+    expect(rawBlockOf(data).startIndex).toBe('Before '.length)
+    const result = await writeDocumentFromSource(data, source)
+    expectDiff(source, result.bytes, [DOCUMENT])
+    const written = unzipEntries(result.bytes)
+    const documentXml = strFromU8(entryOf(written, DOCUMENT))
+    expect(documentXml.split(block.xml)).toHaveLength(2)
+    expect(documentXml).toContain('Earlier')
+    expect(documentXml).toContain('after')
+    expect(validateOpc(written)).toEqual([])
+  })
+
+  it('refuses a length change before a raw drawing that would move it', async () => {
+    const source = docxPackage({
+      body: `${blockParagraph('Before ', DRAWING_RUN, 'after')}${paragraph('Sibling paragraph')}${SECTION}`,
+    })
+    const data = await readDocumentWithSource(source, 'docx')
+    const digest = sha256Hex(source)
+    replaceText(data, 'Before ', 'Much earlier ')
+    expect(rawBlockOf(data).startIndex).toBe('Much earlier '.length)
+    const error = await refusalOf(writeDocumentFromSource(data, source))
+    expect(error.code).toBe('unsupported-feature')
+    expect(error.message).toContain('w:drawing')
+    expect(sha256Hex(source)).toBe(digest)
+  })
+
+  it('refuses a raw drawing moved directly to a new paragraph offset', async () => {
+    const source = docxPackage({
+      body: `${blockParagraph('Before ', DRAWING_RUN, 'after')}${paragraph('Sibling paragraph')}${SECTION}`,
+    })
+    const data = await readDocumentWithSource(source, 'docx')
+    const digest = sha256Hex(source)
+    rawBlockOf(data).startIndex = 2
+    const error = await refusalOf(writeDocumentFromSource(data, source))
+    expect(error.code).toBe('unsupported-feature')
+    expect(error.message).toContain('w:drawing')
+    expect(sha256Hex(source)).toBe(digest)
+  })
+
+  it('refuses a save that drops a preserved raw drawing', async () => {
+    const source = docxPackage({
+      body: `${blockParagraph('Before ', DRAWING_RUN, 'after')}${paragraph('Sibling paragraph')}${SECTION}`,
+    })
+    const data = await readDocumentWithSource(source, 'docx')
+    const digest = sha256Hex(source)
+    replaceText(data, 'Before ', 'Earlier')
+    bodyOf(data).docxRawBlocks = []
+    const error = await refusalOf(writeDocumentFromSource(data, source))
+    expect(error.code).toBe('unsupported-feature')
+    expect(error.message).toContain('w:drawing')
+    expect(sha256Hex(source)).toBe(digest)
+  })
+
+  it('refuses deleting a paragraph that carries a raw drawing', async () => {
+    const source = docxPackage({
+      body: `${blockParagraph('Before ', DRAWING_RUN, 'after')}${paragraph('Sibling paragraph')}${SECTION}`,
+    })
+    const data = await readDocumentWithSource(source, 'docx')
+    const digest = sha256Hex(source)
+    removeParagraph(data, paragraphById(data, 'para_1'))
+    const error = await refusalOf(writeDocumentFromSource(data, source))
+    expect(error.code).toBe('unsupported-feature')
+    expect(error.message).toContain('w:drawing')
+    expect(sha256Hex(source)).toBe(digest)
+  })
+
+  it('refuses a length change before a paragraph-level picture that would move it', async () => {
+    const source = docxPackage({
+      body: `${blockParagraph('Before ', PICTURE, 'after')}${paragraph('Sibling paragraph')}${SECTION}`,
+    })
+    const data = await readDocumentWithSource(source, 'docx')
+    const digest = sha256Hex(source)
+    expect(rawBlockOf(data).xml).toContain('<w:pict>')
+    replaceText(data, 'Before ', 'Much earlier ')
+    const error = await refusalOf(writeDocumentFromSource(data, source))
+    expect(error.code).toBe('unsupported-feature')
+    expect(error.message).toContain('w:pict')
+    expect(sha256Hex(source)).toBe(digest)
+  })
+
+  it('refuses a save that drops a run-level embedded object', async () => {
+    const source = docxPackage({
+      body: `${blockParagraph('Before ', OBJECT_RUN, 'after')}${paragraph('Sibling paragraph')}${SECTION}`,
+    })
+    const data = await readDocumentWithSource(source, 'docx')
+    const digest = sha256Hex(source)
+    expect(rawBlockOf(data).xml).toContain('<w:object>')
+    replaceText(data, 'Before ', 'Earlier')
+    bodyOf(data).docxRawBlocks = []
+    const error = await refusalOf(writeDocumentFromSource(data, source))
+    expect(error.code).toBe('unsupported-feature')
+    expect(error.message).toContain('w:object')
+    expect(sha256Hex(source)).toBe(digest)
   })
 })

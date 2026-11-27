@@ -464,6 +464,7 @@ const R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationship
 const PACKAGE_REL_NS = 'http://schemas.openxmlformats.org/package/2006/relationships'
 const CONTENT_TYPES_NS = 'http://schemas.openxmlformats.org/package/2006/content-types'
 const SPREADSHEET_NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+const MATH_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/math'
 const DEFAULT_SECTION = '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/></w:sectPr>'
 const DOCUMENT_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml'
 const MACRO_DOCUMENT_CONTENT_TYPE = 'application/vnd.ms-word.document.macroEnabled.main+xml'
@@ -562,6 +563,23 @@ function pictureRun(attribute, id, name) {
   return drawingRun(attribute)
     .replace('id="1"', `id="${id}"`)
     .replace('name="Picture 1"', `name="${name}"`)
+}
+
+/**
+ * Build one run that carries text and an inline drawing together.
+ * @param {string} attribute - Image relationship attribute.
+ * @param {number} id - `wp:docPr` id.
+ * @param {string} name - `wp:docPr` name.
+ * @param {string} text - Run text that precedes the drawing.
+ * @returns {string} Mixed run XML.
+ */
+function mixedRun(attribute, id, name, text) {
+  const drawing = drawingRun(attribute)
+    .replace(/^<w:r>/, '')
+    .replace(/<\/w:r>$/, '')
+    .replace('id="1"', `id="${id}"`)
+    .replace('name="Picture 1"', `name="${name}"`)
+  return `<w:r><w:t xml:space="preserve">${text}</w:t>${drawing}</w:r>`
 }
 
 /**
@@ -684,7 +702,8 @@ function buildMultiMediaDocx() {
       + pictureRun('r:embed="rId5"', 1, 'PNG image')
       + pictureRun('r:embed="rId6"', 2, 'JPEG image')
       + pictureRun('r:embed="rId7"', 3, 'EMF image')
-      + '<w:r><w:t xml:space="preserve"> after media.</w:t></w:r></w:p>',
+      + '<w:r><w:t xml:space="preserve"> after media.</w:t></w:r></w:p>'
+      + '<w:p><w:r><w:t>Editable sibling paragraph.</w:t></w:r></w:p>',
     documentRelationships: [
       relationship('rId1', 'styles', 'styles.xml'),
       relationship('rId5', 'image', 'media/image1.png'),
@@ -702,7 +721,8 @@ function buildMultiMediaDocx() {
 
 function buildTableCellImageDocx() {
   return docxPackage({
-    body: '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/></w:tblPr>'
+    body: '<w:p><w:r><w:t>Editable sibling paragraph.</w:t></w:r></w:p>'
+      + '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/></w:tblPr>'
       + '<w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid>'
       + '<w:tr><w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/></w:tcPr>'
       + `<w:p>${pictureRun('r:embed="rId5"', 1, 'Cell image')}</w:p></w:tc></w:tr></w:tbl>`,
@@ -824,7 +844,8 @@ function buildEmbeddedObjectDocx() {
     body: '<w:p><w:r><w:object>'
       + '<v:shape id="Object1" style="width:72pt;height:32pt"><v:imagedata r:id="rId6" o:title=""/></v:shape>'
       + '<o:OLEObject Type="Embed" ProgID="Package" ShapeID="Object1" DrawAspect="Content" ObjectID="_1" r:id="rId5"/>'
-      + '</w:object></w:r><w:r><w:t xml:space="preserve"> embedded object</w:t></w:r></w:p>',
+      + '</w:object></w:r><w:r><w:t xml:space="preserve"> embedded object</w:t></w:r></w:p>'
+      + '<w:p><w:r><w:t>Editable sibling paragraph.</w:t></w:r></w:p>',
     documentRelationships: [
       relationship('rId1', 'styles', 'styles.xml'),
       relationship('rId5', 'oleObject', 'embeddings/oleObject1.bin'),
@@ -848,7 +869,8 @@ function buildShapeDocx() {
     + '</v:rect></w:pict>'
   return docxPackage({
     namespaces: ' xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"',
-    body: `<w:p>${shape}</w:p>`,
+    body: '<w:p><w:r><w:t>Editable sibling paragraph.</w:t></w:r></w:p>'
+      + `<w:p>${shape}</w:p>`,
     documentRelationships: [
       relationship('rId1', 'styles', 'styles.xml'),
       relationship('rId5', 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/vmlDrawing', 'drawings/vmlDrawing1.vml'),
@@ -882,7 +904,8 @@ function buildFieldDocx() {
       + '<w:r><w:instrText xml:space="preserve"> DATE </w:instrText></w:r>'
       + '<w:r><w:fldChar w:fldCharType="separate"/></w:r>'
       + '<w:r><w:t>2026-01-01</w:t></w:r>'
-      + '<w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>',
+      + '<w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>'
+      + '<w:p><w:r><w:t>Editable sibling paragraph.</w:t></w:r></w:p>',
     documentRelationships: [relationship('rId1', 'styles', 'styles.xml')],
   })
 }
@@ -919,6 +942,88 @@ function buildFormulaDocx() {
       + '<w:p><w:r><w:t xml:space="preserve">Equation: </w:t></w:r>'
       + '<m:oMath><m:r><m:t xml:space="preserve">E=mc^2</m:t></m:r></m:oMath></w:p>',
     documentRelationships: [relationship('rId1', 'styles', 'styles.xml')],
+  })
+}
+
+/**
+ * Build a document with a plain paragraph and a display-equation paragraph,
+ * so the display form (`m:oMathPara`) is distinct from the inline fixture.
+ * @returns {Uint8Array} Deterministic archive bytes.
+ */
+function buildFormulaDisplayDocx() {
+  return docxPackage({
+    namespaces: ` xmlns:m="${MATH_NS}"`,
+    body: '<w:p><w:r><w:t>Display formula fixture.</w:t></w:r></w:p>'
+      + '<w:p><m:oMathPara><m:oMath><m:r><m:t xml:space="preserve">a^2 + b^2 = c^2</m:t></m:r></m:oMath></m:oMathPara></w:p>',
+    documentRelationships: [relationship('rId1', 'styles', 'styles.xml')],
+  })
+}
+
+/**
+ * Build a document whose body-level content control wraps one paragraph that
+ * holds an inline equation and a simple field, so a refusal that starts at the
+ * outer `w:sdt` must name the nested math and field as well.
+ * @returns {Uint8Array} Deterministic archive bytes.
+ */
+function buildFormulaControlDocx() {
+  return docxPackage({
+    namespaces: ` xmlns:m="${MATH_NS}"`,
+    body: '<w:p><w:r><w:t>Formula control fixture.</w:t></w:r></w:p>'
+      + '<w:sdt><w:sdtPr><w:alias w:val="Equation summary"/><w:tag w:val="equation-summary"/><w:id w:val="777001"/></w:sdtPr>'
+      + '<w:sdtContent><w:p><w:r><w:t xml:space="preserve">Result: </w:t></w:r>'
+      + '<m:oMath><m:r><m:t xml:space="preserve">E=mc^2</m:t></m:r></m:oMath>'
+      + '<w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:sdtContent></w:sdt>',
+    documentRelationships: [relationship('rId1', 'styles', 'styles.xml')],
+  })
+}
+
+/**
+ * Build a document whose first paragraph puts text and an inline drawing in
+ * one run, plus a plain sibling paragraph for an edit made elsewhere.
+ * @returns {Uint8Array} Deterministic archive bytes.
+ */
+function buildMixedRunDocx() {
+  return docxPackage({
+    body: `<w:p>${mixedRun('r:embed="rId5"', 1, 'Mixed run image', 'Inline label ')}</w:p>`
+      + '<w:p><w:r><w:t>Editable sibling paragraph.</w:t></w:r></w:p>',
+    documentRelationships: [
+      relationship('rId1', 'styles', 'styles.xml'),
+      relationship('rId5', 'image', 'media/mixed-run.png'),
+    ],
+    contentDefaults: [['png', 'image/png']],
+    extraEntries: {
+      'word/media/mixed-run.png': PNG_BYTES,
+    },
+  })
+}
+
+/**
+ * Build a macro-enabled document with an inline equation, a display equation,
+ * a paragraph mixing text with an image, and a VBA project part.
+ * @returns {Uint8Array} Deterministic archive bytes.
+ */
+function buildFormulaMacroDocm() {
+  return docxPackage({
+    namespaces: ` xmlns:m="${MATH_NS}"`,
+    body: '<w:p><w:r><w:t>Macro formula report.</w:t></w:r></w:p>'
+      + '<w:p><w:r><w:t xml:space="preserve">Equation: </w:t></w:r>'
+      + '<m:oMath><m:r><m:t xml:space="preserve">E=mc^2</m:t></m:r></m:oMath></w:p>'
+      + '<w:p><w:r><w:t xml:space="preserve">Image: </w:t></w:r>'
+      + pictureRun('r:embed="rId5"', 2, 'Macro image')
+      + '<w:r><w:t xml:space="preserve"> after image.</w:t></w:r></w:p>'
+      + '<w:p><m:oMathPara><m:oMath><m:r><m:t xml:space="preserve">a^2 + b^2 = c^2</m:t></m:r></m:oMath></m:oMathPara></w:p>',
+    documentRelationships: [
+      relationship('rId1', 'styles', 'styles.xml'),
+      relationship('rId4', VBA_RELATIONSHIP, 'vbaProject.bin'),
+      relationship('rId5', 'image', 'media/macro1.png'),
+    ],
+    mainContentType: MACRO_DOCUMENT_CONTENT_TYPE,
+    contentDefaults: [['png', 'image/png']],
+    contentOverrides: [['/word/vbaProject.bin', VBA_CONTENT_TYPE]],
+    extraEntries: {
+      'word/vbaProject.bin': VBA_PROJECT_BYTES,
+      'word/media/macro1.png': PNG_BYTES,
+    },
   })
 }
 
@@ -1061,6 +1166,7 @@ function worksheetPart({ sheetData = XLSX_DATA_ROWS, extra = '' } = {}) {
  *   workbookRelationships: readonly string[],
  *   sheet: string,
  *   sheetRelationships?: readonly string[],
+ *   rootRelationships?: readonly string[],
  *   defaults?: readonly (readonly [string, string])[],
  *   overrides?: readonly (readonly [string, string])[],
  *   extraEntries?: Record<string, Uint8Array>,
@@ -1072,6 +1178,7 @@ function xlsxPackage({
   workbookRelationships,
   sheet,
   sheetRelationships = [],
+  rootRelationships = [],
   defaults = [],
   overrides = [],
   extraEntries = {},
@@ -1088,6 +1195,7 @@ function xlsxPackage({
     })),
     '_rels/.rels': strToU8(relationshipsPart([
       relationship('rId1', 'officeDocument', 'xl/workbook.xml'),
+      ...rootRelationships,
     ])),
     'xl/workbook.xml': strToU8(workbook),
     'xl/_rels/workbook.xml.rels': strToU8(relationshipsPart(workbookRelationships)),
@@ -1203,6 +1311,161 @@ function buildCalcChainXlsx() {
       'xl/calcChain.xml': strToU8(`${XML_HEADER}\n<calcChain xmlns="${SPREADSHEET_NS}"><c r="B1" i="1"/><c r="B2" i="1"/></calcChain>\n`),
     },
   })
+}
+
+const XLSX_RICH_PLAIN_RUN_PROPERTIES = '<rFont val="Calibri"/><color rgb="FF000000"/><sz val="11"/>'
+const XLSX_RICH_BOLD_RUN_PROPERTIES = '<rFont val="Calibri"/><b/><color rgb="FFFF0000"/><sz val="11"/>'
+
+/** Run-bearing string that looks plain: every run carries identical properties. */
+const XLSX_PLAIN_LOOKING_RUNS = `<r><rPr>${XLSX_RICH_PLAIN_RUN_PROPERTIES}</rPr><t>Quarterly</t></r>`
+  + `<r><rPr>${XLSX_RICH_PLAIN_RUN_PROPERTIES}</rPr><t xml:space="preserve"> total</t></r>`
+
+/** Run-bearing string whose run formatting is visible. */
+const XLSX_FORMATTED_RUNS = `<r><rPr>${XLSX_RICH_BOLD_RUN_PROPERTIES}</rPr><t>Alpha</t></r>`
+  + `<r><rPr>${XLSX_RICH_PLAIN_RUN_PROPERTIES}</rPr><t xml:space="preserve"> Beta</t></r>`
+
+/** Styles with a plain `0` and a bold-red `1` cell format for style-only edits. */
+const XLSX_RICH_STYLES_XML = `${XML_HEADER}\n<styleSheet xmlns="${SPREADSHEET_NS}">`
+  + '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font>'
+  + '<font><b/><sz val="11"/><color rgb="FFFF0000"/><name val="Calibri"/></font></fonts>'
+  + '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
+  + '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+  + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+  + '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+  + '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>'
+  + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+  + '</styleSheet>\n'
+
+/**
+ * Build the second worksheet, a plain sheet an edit can be saved to while a
+ * rich-text cell on the first sheet refuses.
+ * @returns {string} Worksheet XML.
+ */
+function plainSheetXml() {
+  return `${XML_HEADER}\n<worksheet xmlns="${SPREADSHEET_NS}" xmlns:r="${R_NS}">`
+    + '<dimension ref="A1:B1"/><sheetData><row r="1">'
+    + '<c r="A1" t="inlineStr"><is><t>Editable elsewhere</t></is></c><c r="B1"><v>42</v></c>'
+    + '</row></sheetData></worksheet>\n'
+}
+
+/**
+ * Core-properties part for a spreadsheet fixture, giving the package the
+ * mandatory OPC metadata part a real editor snapshot carries. The workbook
+ * `name` read back by the provider is this part's `<dc:title>`.
+ * @param {string} title - Value used for `<dc:title>`.
+ * @returns {Uint8Array} UTF-8 bytes of the core-properties part.
+ */
+function corePropertiesPart(title) {
+  return strToU8(`${XML_HEADER}\n<cp:coreProperties`
+    + ' xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties"'
+    + ' xmlns:dc="http://purl.org/dc/elements/1.1/"'
+    + ' xmlns:dcterms="http://purl.org/dc/terms/"'
+    + ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
+    + `<dc:title>${title}</dc:title>`
+    + '<dc:creator>Office Exchange fixtures</dc:creator>'
+    + '<cp:lastModifiedBy>Office Exchange fixtures</cp:lastModifiedBy>'
+    + '<dcterms:created xsi:type="dcterms:W3CDTF">2026-01-01T00:00:00Z</dcterms:created>'
+    + '<dcterms:modified xsi:type="dcterms:W3CDTF">2026-01-01T00:00:00Z</dcterms:modified>'
+    + '</cp:coreProperties>\n')
+}
+
+/**
+ * Build a workbook whose rich-text cells are backed by run-bearing shared
+ * strings in `xl/sharedStrings.xml`, with one visually plain cell and one
+ * visibly formatted cell.
+ * @returns {Uint8Array} Deterministic archive bytes.
+ */
+function buildRichTextSharedXlsx() {
+  const sheetData = '<row r="1"><c r="A1" t="inlineStr"><is><t>Label</t></is></c><c r="B1" t="inlineStr"><is><t>Value</t></is></c></row>'
+    + '<row r="2"><c r="A2" t="inlineStr"><is><t>Plain looking</t></is></c><c r="B2" t="s"><v>0</v></c></row>'
+    + '<row r="3"><c r="A3" t="inlineStr"><is><t>Formatted</t></is></c><c r="B3" t="s" s="1"><v>1</v></c></row>'
+    + '<row r="4"><c r="A4" t="inlineStr"><is><t>Sibling</t></is></c><c r="B4" t="inlineStr"><is><t>editable text</t></is></c></row>'
+  const sharedStrings = `${XML_HEADER}\n<sst xmlns="${SPREADSHEET_NS}" count="2" uniqueCount="2">`
+    + `<si>${XLSX_PLAIN_LOOKING_RUNS}</si>`
+    + `<si>${XLSX_FORMATTED_RUNS}</si>`
+    + '</sst>\n'
+  const workbook = `${XML_HEADER}\n<workbook xmlns="${SPREADSHEET_NS}" xmlns:r="${R_NS}">`
+    + '<sheets><sheet name="RichText" sheetId="1" r:id="rId1"/><sheet name="Plain" sheetId="2" r:id="rId4"/></sheets>'
+    + '</workbook>\n'
+  return xlsxPackage({
+    workbook,
+    workbookRelationships: [
+      relationship('rId1', 'worksheet', 'worksheets/sheet1.xml'),
+      relationship('rId2', 'sharedStrings', 'sharedStrings.xml'),
+      relationship('rId3', 'styles', 'styles.xml'),
+      relationship('rId4', 'worksheet', 'worksheets/sheet2.xml'),
+    ],
+    sheet: worksheetPart({ sheetData }),
+    overrides: [
+      ['/xl/sharedStrings.xml', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml'],
+      ['/xl/worksheets/sheet2.xml', XLSX_WORKSHEET_CONTENT_TYPE],
+      ['/docProps/core.xml', 'application/vnd.openxmlformats-package.core-properties+xml'],
+    ],
+    rootRelationships: [
+      relationship('rId2', 'http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties', 'docProps/core.xml'),
+    ],
+    extraEntries: {
+      'xl/sharedStrings.xml': strToU8(sharedStrings),
+      'xl/worksheets/sheet2.xml': strToU8(plainSheetXml()),
+      'xl/styles.xml': strToU8(XLSX_RICH_STYLES_XML),
+      'docProps/core.xml': corePropertiesPart('Preserve rich-text shared workbook'),
+    },
+  })
+}
+
+/**
+ * Build a workbook whose rich-text cells are backed by run-bearing inline
+ * strings in the worksheet, with one visually plain cell and one visibly
+ * formatted cell.
+ * @returns {Uint8Array} Deterministic archive bytes.
+ */
+function buildRichTextInlineXlsx() {
+  const sheetData = '<row r="1"><c r="A1" t="inlineStr"><is><t>Label</t></is></c><c r="B1" t="inlineStr"><is><t>Value</t></is></c></row>'
+    + `<row r="2"><c r="A2" t="inlineStr"><is><t>Plain looking</t></is></c><c r="B2" t="inlineStr"><is>${XLSX_PLAIN_LOOKING_RUNS}</is></c></row>`
+    + `<row r="3"><c r="A3" t="inlineStr"><is><t>Formatted</t></is></c><c r="B3" t="inlineStr" s="1"><is>${XLSX_FORMATTED_RUNS}</is></c></row>`
+    + '<row r="4"><c r="A4" t="inlineStr"><is><t>Sibling</t></is></c><c r="B4" t="inlineStr"><is><t>editable text</t></is></c></row>'
+  const workbook = `${XML_HEADER}\n<workbook xmlns="${SPREADSHEET_NS}" xmlns:r="${R_NS}">`
+    + '<sheets><sheet name="InlineRich" sheetId="1" r:id="rId1"/><sheet name="Plain" sheetId="2" r:id="rId3"/></sheets>'
+    + '</workbook>\n'
+  return xlsxPackage({
+    workbook,
+    workbookRelationships: [
+      relationship('rId1', 'worksheet', 'worksheets/sheet1.xml'),
+      relationship('rId2', 'styles', 'styles.xml'),
+      relationship('rId3', 'worksheet', 'worksheets/sheet2.xml'),
+    ],
+    sheet: worksheetPart({ sheetData }),
+    overrides: [
+      ['/xl/worksheets/sheet2.xml', XLSX_WORKSHEET_CONTENT_TYPE],
+      ['/docProps/core.xml', 'application/vnd.openxmlformats-package.core-properties+xml'],
+    ],
+    rootRelationships: [
+      relationship('rId2', 'http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties', 'docProps/core.xml'),
+    ],
+    extraEntries: {
+      'xl/worksheets/sheet2.xml': strToU8(plainSheetXml()),
+      'xl/styles.xml': strToU8(XLSX_RICH_STYLES_XML),
+      'docProps/core.xml': corePropertiesPart('Preserve rich-text inline workbook'),
+    },
+  })
+}
+
+/**
+ * Build the inline rich-text workbook with a VBA project, keeping both the
+ * macro-enabled content type and the run-bearing cells.
+ * @returns {Uint8Array} Deterministic archive bytes.
+ */
+function buildRichTextInlineXlsm() {
+  const entries = unzipSync(buildRichTextInlineXlsx())
+  const contentTypes = strFromU8(entries['[Content_Types].xml'])
+    .replace(XLSX_WORKBOOK_CONTENT_TYPE, MACRO_XLSX_CONTENT_TYPE)
+    .replace('</Types>', `  <Override PartName="/xl/vbaProject.bin" ContentType="${VBA_CONTENT_TYPE}"/>\n</Types>`)
+  entries['[Content_Types].xml'] = strToU8(contentTypes)
+  const workbookRelationships = strFromU8(entries['xl/_rels/workbook.xml.rels'])
+    .replace('</Relationships>', `  <Relationship Id="rId99" Type="${VBA_RELATIONSHIP}" Target="vbaProject.bin"/>\n</Relationships>`)
+  entries['xl/_rels/workbook.xml.rels'] = strToU8(workbookRelationships)
+  entries['xl/vbaProject.bin'] = VBA_PROJECT_BYTES
+  return buildArchive(entries)
 }
 
 async function buildMacroXlsm() {
@@ -1374,12 +1637,19 @@ async function main() {
     ['preserve-bookmark.docx', buildBookmarkDocx()],
     ['preserve-content-control.docx', buildContentControlDocx()],
     ['preserve-formula.docx', buildFormulaDocx()],
+    ['preserve-formula-display.docx', buildFormulaDisplayDocx()],
+    ['preserve-formula-control.docx', buildFormulaControlDocx()],
+    ['preserve-mixed-run.docx', buildMixedRunDocx()],
     ['preserve-unmodeled-parts.docx', buildUnmodeledPartsDocx()],
     ['preserve-pivot-table.xlsx', buildPivotTableXlsx()],
     ['preserve-excel-table.xlsx', buildExcelTableXlsx()],
     ['preserve-defined-names.xlsx', buildDefinedNamesXlsx()],
     ['preserve-calc-chain.xlsx', buildCalcChainXlsx()],
+    ['preserve-rich-text-shared.xlsx', buildRichTextSharedXlsx()],
+    ['preserve-rich-text-inline.xlsx', buildRichTextInlineXlsx()],
+    ['preserve-rich-text-inline.xlsm', buildRichTextInlineXlsm()],
     ['macro.docm', buildMacroDocm()],
+    ['preserve-formula-macro.docm', buildFormulaMacroDocm()],
     ['macro.xlsm', await buildMacroXlsm()],
     ['container-stored.docx', buildStoredContainerDocx()],
     ['container-comment.docx', buildCommentedContainerDocx()],

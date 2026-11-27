@@ -43,6 +43,8 @@ const KNOWN_REFUSAL_FIXTURES: ReadonlySet<string> = new Set([
 const MACRO_CONTENT_TYPES: Readonly<Record<string, string>> = {
   'macro.docm': 'application/vnd.ms-word.document.macroEnabled.main+xml',
   'macro.xlsm': 'application/vnd.ms-excel.sheet.macroEnabled.main+xml',
+  'preserve-formula-macro.docm': 'application/vnd.ms-word.document.macroEnabled.main+xml',
+  'preserve-rich-text-inline.xlsm': 'application/vnd.ms-excel.sheet.macroEnabled.main+xml',
 }
 const PERF_CELLS = 10_000
 const PERF_COLUMNS = 50
@@ -131,21 +133,21 @@ const EDITS: Readonly<Record<string, EditPlan>> = {
   'offset-shift.docx': { kind: 'docx-text', from: 'First paragraph', to: 'Primary paragraph' },
   'preserve-image.docx': { kind: 'docx-text', from: 'after image', to: 'later image' },
   'preserve-external-image.docx': { kind: 'docx-text', from: 'after image', to: 'later image' },
-  'preserve-notes.docx': { kind: 'docx-text', from: 'Body text', to: 'Document text' },
+  'preserve-notes.docx': { kind: 'docx-text', from: 'Body text', to: 'Main text' },
   'preserve-note-image.docx': { kind: 'docx-text', from: 'Body text', to: 'Document text' },
-  'preserve-header-image.docx': { kind: 'docx-text', from: 'Header image fixture', to: 'Masthead image fixture' },
-  'preserve-footer-image.docx': { kind: 'docx-text', from: 'Footer image fixture', to: 'Page footer fixture' },
-  'preserve-multi-media.docx': { kind: 'docx-text', from: 'Before media', to: 'Ahead of media' },
-  'preserve-id-collision.docx': { kind: 'docx-text', from: 'Collision ', to: 'Collapse ' },
+  'preserve-header-image.docx': { kind: 'docx-text', from: 'Header image fixture', to: 'Banner image fixture' },
+  'preserve-footer-image.docx': { kind: 'docx-text', from: 'Footer image fixture', to: 'Bottom image fixture' },
+  'preserve-multi-media.docx': { kind: 'docx-text', from: 'Before media', to: 'Media before' },
+  'preserve-id-collision.docx': { kind: 'docx-text', from: 'Collision ', to: 'Colliding ' },
   'preserve-chart.docx': { kind: 'docx-text', from: 'Chart ', to: 'Graph ' },
-  'preserve-embedded-object.docx': { kind: 'docx-text', from: 'embedded object', to: 'embedded package' },
+  'preserve-embedded-object.docx': { kind: 'docx-text', from: 'Editable sibling paragraph.', to: 'Editable sibling text here.' },
   'preserve-external-link.docx': { kind: 'docx-text', from: 'the external reference', to: 'the linked reference' },
-  'preserve-field.docx': { kind: 'docx-text', from: '2026-01-01', to: '2027-02-02' },
+  'preserve-field.docx': { kind: 'docx-text', from: 'Editable sibling paragraph.', to: 'Editable sibling text here.' },
   'preserve-bookmark.docx': { kind: 'docx-text', from: 'Bookmarked text', to: 'Anchored text' },
   'preserve-unmodeled-parts.docx': { kind: 'docx-text', from: 'Unmodeled parts fixture', to: 'Carried parts fixture' },
   'macro.docm': { kind: 'docx-text', from: 'Quarterly', to: 'Financial' },
-  'preserve-shape.docx': { kind: 'docx-text-at-unit', anchorKey: 'para_1', text: 'Shape caption' },
-  'preserve-table-cell-image.docx': { kind: 'docx-text-at-unit', anchorKey: 'table-1/0/0', text: 'Cell caption' },
+  'preserve-shape.docx': { kind: 'docx-text', from: 'Editable sibling paragraph.', to: 'Editable sibling text here.' },
+  'preserve-table-cell-image.docx': { kind: 'docx-text', from: 'Editable sibling paragraph.', to: 'Editable sibling text here.' },
   'preserve-content-control.docx': { kind: 'docx-insert-paragraph', text: 'Inserted paragraph' },
   'preserve-formula.docx': { kind: 'docx-text', from: 'Quarterly', to: 'Formula' },
   'preserve-comment.docx': { kind: 'docx-insert-paragraph', text: 'Inserted paragraph' },
@@ -155,6 +157,13 @@ const EDITS: Readonly<Record<string, EditPlan>> = {
   'preserve-excel-table.xlsx': { kind: 'xlsx-cell', sheetId: 'sheet-1', row: 1, column: 0, value: 'Gamma' },
   'preserve-defined-names.xlsx': { kind: 'xlsx-cell', sheetId: 'sheet-1', row: 1, column: 1, value: 11 },
   'preserve-calc-chain.xlsx': { kind: 'xlsx-cell', sheetId: 'sheet-1', row: 0, column: 0, value: 5 },
+  'preserve-formula-display.docx': { kind: 'docx-text', from: 'Display formula fixture.', to: 'Formula display fixture.' },
+  'preserve-formula-control.docx': { kind: 'docx-text', from: 'Formula control fixture.', to: 'Control formula fixture.' },
+  'preserve-mixed-run.docx': { kind: 'docx-text', from: 'Editable sibling paragraph.', to: 'Editable sibling text here.' },
+  'preserve-formula-macro.docm': { kind: 'docx-text', from: 'Macro formula report.', to: 'Macro revenue report.' },
+  'preserve-rich-text-shared.xlsx': { kind: 'xlsx-cell', sheetId: 'sheet-2', row: 0, column: 1, value: 43 },
+  'preserve-rich-text-inline.xlsx': { kind: 'xlsx-cell', sheetId: 'sheet-2', row: 0, column: 1, value: 43 },
+  'preserve-rich-text-inline.xlsm': { kind: 'xlsx-cell', sheetId: 'sheet-2', row: 0, column: 1, value: 43 },
 }
 
 /** One preserved construct's survival evidence. */
@@ -368,6 +377,53 @@ const CONSTRUCT_CASES: readonly ConstructCase[] = [
     label: 'relationship id collision',
     fixture: 'preserve-id-collision.docx',
     identicalEntries: ['word/header1.xml', 'word/media/collision1.png', 'word/_rels/document.xml.rels'],
+  },
+  {
+    label: 'display math',
+    fixture: 'preserve-formula-display.docx',
+    identicalEntries: ['word/styles.xml'],
+    fragments: [{ part: DOCUMENT_PART, element: 'm:oMathPara' }],
+  },
+  {
+    label: 'formula-bearing content control',
+    fixture: 'preserve-formula-control.docx',
+    identicalEntries: ['word/styles.xml'],
+    fragments: [
+      { part: DOCUMENT_PART, element: 'w:sdt' },
+      { part: DOCUMENT_PART, element: 'm:oMath' },
+      { part: DOCUMENT_PART, element: 'w:fldSimple' },
+    ],
+  },
+  {
+    label: 'mixed text-and-image run',
+    fixture: 'preserve-mixed-run.docx',
+    identicalEntries: ['word/media/mixed-run.png', 'word/_rels/document.xml.rels'],
+    fragments: [{ part: DOCUMENT_PART, element: 'w:drawing' }],
+  },
+  {
+    label: 'inline and display math in a macro document',
+    fixture: 'preserve-formula-macro.docm',
+    identicalEntries: ['word/vbaProject.bin', 'word/media/macro1.png', 'word/styles.xml'],
+    fragments: [
+      { part: DOCUMENT_PART, element: 'm:oMath' },
+      { part: DOCUMENT_PART, element: 'm:oMathPara' },
+      { part: DOCUMENT_PART, element: 'w:drawing' },
+    ],
+  },
+  {
+    label: 'run-bearing shared strings',
+    fixture: 'preserve-rich-text-shared.xlsx',
+    identicalEntries: ['xl/sharedStrings.xml', 'xl/worksheets/sheet1.xml', 'xl/styles.xml'],
+  },
+  {
+    label: 'run-bearing inline strings',
+    fixture: 'preserve-rich-text-inline.xlsx',
+    identicalEntries: ['xl/worksheets/sheet1.xml', 'xl/styles.xml'],
+  },
+  {
+    label: 'run-bearing inline strings in a macro workbook',
+    fixture: 'preserve-rich-text-inline.xlsm',
+    identicalEntries: ['xl/vbaProject.bin', 'xl/worksheets/sheet1.xml', 'xl/styles.xml'],
   },
 ]
 
@@ -853,7 +909,7 @@ describe('preserved constructs survive a non-intersecting edit', () => {
 })
 
 describe('macro-enabled packages stay macro-enabled', () => {
-  for (const fixtureName of ['macro.docm', 'macro.xlsm']) {
+  for (const fixtureName of ['macro.docm', 'macro.xlsm', 'preserve-formula-macro.docm', 'preserve-rich-text-inline.xlsm']) {
     it(`keeps the VBA project and macro-enabled content type in ${fixtureName}`, async () => {
       const plan = EDITS[fixtureName]
       if (plan === undefined) throw new Error(`fixture ${fixtureName} has no edit plan`)
@@ -875,6 +931,48 @@ describe('macro-enabled packages stay macro-enabled', () => {
       expect(writtenTypes).not.toContain(macroFree)
     })
   }
+})
+
+describe('refused formula edits leave the equation intact', () => {
+  it('refuses the replace inside an inline m:oMath paragraph and reopens the source unchanged', async () => {
+    const fixtureName = 'preserve-formula.docx'
+    const before = await readFixture(fixtureName)
+    const documentXml = strFromU8(entryOf(unzipEntries(before.bytes), DOCUMENT_PART))
+    const mathBefore = elementXml(documentXml, 'm:oMath')
+    if (before.snapshot.kind !== 'document') throw new Error('a document edit needs a document snapshot')
+    replaceDocumentText(before.snapshot.data, 'Equation', 'Function')
+
+    await expect(writeSnapshot(before)).rejects.toMatchObject({
+      code: 'unsupported-feature',
+      message: expect.stringContaining('m:oMath') as string,
+    })
+
+    const reopened = await readFixture(fixtureName)
+    expect(reopened.bytes).toEqual(before.bytes)
+    expect(validateOpc(unzipEntries(reopened.bytes))).toEqual([])
+    const reopenedXml = strFromU8(entryOf(unzipEntries(reopened.bytes), DOCUMENT_PART))
+    expect(elementXml(reopenedXml, 'm:oMath')).toBe(mathBefore)
+  })
+
+  it('refuses the replace inside a display m:oMathPara paragraph and reopens the source unchanged', async () => {
+    const fixtureName = 'preserve-formula-display.docx'
+    const before = await readFixture(fixtureName)
+    const documentXml = strFromU8(entryOf(unzipEntries(before.bytes), DOCUMENT_PART))
+    const displayBefore = elementXml(documentXml, 'm:oMathPara')
+    if (before.snapshot.kind !== 'document') throw new Error('a document edit needs a document snapshot')
+    insertTextAtUnit(before.snapshot.data, 'para_2', 'Note')
+
+    await expect(writeSnapshot(before)).rejects.toMatchObject({
+      code: 'unsupported-feature',
+      message: expect.stringContaining('m:oMath') as string,
+    })
+
+    const reopened = await readFixture(fixtureName)
+    expect(reopened.bytes).toEqual(before.bytes)
+    expect(validateOpc(unzipEntries(reopened.bytes))).toEqual([])
+    const reopenedXml = strFromU8(entryOf(unzipEntries(reopened.bytes), DOCUMENT_PART))
+    expect(elementXml(reopenedXml, 'm:oMathPara')).toBe(displayBefore)
+  })
 })
 
 describe('large-workbook save performance', () => {

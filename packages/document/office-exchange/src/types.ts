@@ -139,6 +139,145 @@ export interface SaveDisposition {
 }
 
 /**
+ * The nine residual construct classes this feature documents: stored content
+ * the editable model cannot represent faithfully. The set is closed; every
+ * class has exactly one documented outcome.
+ */
+export type ResidualClassId =
+  | 'rich-text-shared-string-cell'
+  | 'rich-text-inline-string-cell'
+  | 'mixed-text-and-image'
+  | 'mixed-text-and-object'
+  | 'mixed-text-and-field'
+  | 'body-content-control'
+  | 'inline-content-control'
+  | 'field'
+  | 'formula'
+
+/** The stored form that makes a residual construct non-editable. */
+export type ResidualRepresentation =
+  | 'shared-string'
+  | 'inline-string'
+  | 'raw-run'
+  | 'raw-element'
+  | 'math'
+  | 'content-control'
+  | 'field'
+
+/** Where a named construct lives inside its owning source part. */
+export type ConstructLocation =
+  | {
+    /** A paragraph unit, keyed by its model paragraph id. */
+    readonly kind: 'paragraph'
+    /** Model paragraph id. */
+    readonly key: string
+  }
+  | {
+    /** A table cell unit, keyed by its `tableId/row/cell` path. */
+    readonly kind: 'tableCell'
+    /** Model table cell path. */
+    readonly key: string
+  }
+  | {
+    /** A worksheet cell, identified by sheet and A1 reference. */
+    readonly kind: 'sheetCell'
+    /** Model sheet id. */
+    readonly sheetId: string
+    /** A1 reference such as `A1`. */
+    readonly reference: string
+  }
+  | {
+    /** A byte span in a part whose unit location is not modelled. */
+    readonly kind: 'sourceOffset'
+    /** Inclusive byte offset of the construct in its part. */
+    readonly offset: number
+  }
+
+/** One coupled construct named in a refusal, located in its owning part. */
+export interface NamedConstruct {
+  /**
+   * Residual class id when the construct belongs to this feature's closed set.
+   * Absent for a pre-existing refusal class outside that set, such as a tracked
+   * change or a comment range.
+   */
+  readonly classId?: ResidualClassId
+  /** OOXML element or marker named in the refusal, e.g. `w:sdt` or `m:oMath`. */
+  readonly element: string
+  /** OPC part that owns the construct. */
+  readonly part: string
+  /** Paragraph, table cell, worksheet cell, or source byte offset of the construct. */
+  readonly location: ConstructLocation
+  /** Deterministic explanation of why the construct blocks the edit. */
+  readonly detail: string
+}
+
+/**
+ * The structured refusal payload. It reuses the existing `unsupported-feature`
+ * code and asserts that the source bytes did not change.
+ */
+export interface Refusal {
+  /** Existing refusal code; no new code is introduced. */
+  readonly code: 'unsupported-feature'
+  /** Every coupled construct, one entry per distinct element in source order. */
+  readonly constructs: readonly NamedConstruct[]
+  /** Deterministic, user-readable detail naming every construct. */
+  readonly message: string
+  /** Postcondition asserted by the caller: the source is byte-identical. */
+  readonly sourceUnchanged: true
+}
+
+/** A fixture and test that prove a residual class's documented outcome. */
+export interface EvidenceRef {
+  /** Corpus fixture name, for example `preserve-formula.docx`. */
+  readonly fixture: string
+  /** Test name that asserts the documented outcome. */
+  readonly test: string
+}
+
+/** One occurrence of a stored construct the editable model cannot represent faithfully. */
+export interface ResidualConstruct {
+  /** Closed residual class this occurrence belongs to. */
+  readonly classId: ResidualClassId
+  /** OOXML element or marker named in a refusal, e.g. `w:drawing` or `m:oMathPara`. */
+  readonly element: string
+  /** OPC part that owns the construct. */
+  readonly part: string
+  /** Resolved location of the construct inside its part. */
+  readonly location: ConstructLocation
+  /** Stored form that makes the construct non-editable. */
+  readonly representation: ResidualRepresentation
+  /** Always false: no residual class is text-editable in this increment. */
+  readonly textEditable: false
+  /** Fixture and test that prove the documented outcome. */
+  readonly evidence: EvidenceRef
+}
+
+/**
+ * The one documented result of an edit attempt. A host-side seam value, not a
+ * persisted session field: an accepted outcome carries the written bytes, and a
+ * refused outcome carries every coupled construct and no bytes.
+ */
+export type EditOutcome =
+  | {
+    /** The edit was written with every untouched record and carried construct byte-identical. */
+    readonly outcome: 'accepted-with-fidelity'
+    /** Written package bytes. */
+    readonly bytes: Uint8Array
+    /** Writer-computed account of the entries the save carried or changed. */
+    readonly disposition: SaveDisposition
+    /** Residual constructs carried unchanged by the accepted save. */
+    readonly carriedConstructs: readonly ResidualConstruct[]
+  }
+  | {
+    /** Nothing was written and every coupled construct is named. */
+    readonly outcome: 'refused-named'
+    /** Existing refusal code, unchanged. */
+    readonly errorCode: 'unsupported-feature'
+    /** Named constructs and the unchanged-source postcondition. */
+    readonly refusal: Refusal
+  }
+
+/**
  * A document snapshot on the Remote wire. Univer's native snapshot interfaces
  * admit unconstrained custom fields, which a JSON boundary cannot carry, so the
  * Remote projects and restores the payload as lossless JSON around the kind

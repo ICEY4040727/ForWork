@@ -139,6 +139,15 @@ describe('document command broker', () => {
     }, SIGNAL)).resolves.toEqual({ status: 'document-not-open' })
   })
 
+  it('ignores a detach for a document that has no live target', async () => {
+    await expect(ctx.officeDocument.unregisterCommandTarget(
+      scope,
+      DocumentId('command-test:unattached.xlsx'),
+      'never-attached',
+      SIGNAL,
+    )).resolves.toBeUndefined()
+  })
+
   it('refuses a target registration without an attachment id or for another Session', async () => {
     await expect(ctx.officeDocument.registerCommandTarget(scope, DOCUMENT, '', SIGNAL))
       .rejects.toThrow(/non-empty id/)

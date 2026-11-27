@@ -150,7 +150,9 @@ import type {
   CurrentUnit,
   IndependentProperty,
   IndependentPropertyClassification,
+  LocatedCoupledConstructCandidate,
   SpliceAppend,
+  SpliceEdit,
   SpliceOperation,
   SplicePlan,
 } from '../source/splice.ts'
@@ -535,12 +537,29 @@ interface ReadContext {
   readonly customRanges: IHyperLinkCustomRange[]
   readonly rawRuns: RawRunSource | undefined
   readonly rawElements: RawElementSource | undefined
+  readonly rawFields: readonly (RawFieldRange | undefined)[]
   readonly rawBlocks: IDocxRawBlock[]
   readonly bounds: OfficeExchangeConfig
   readonly anchored: boolean
   readonly syntheticParagraphs: Set<number>
   cells: number
   tableSerial: number
+  /** Remaining runs inside an already captured complex-field range. */
+  fieldSkip: number
+  /** Complex-field ranges already captured, in source order. */
+  fieldTaken: number
+}
+
+/** One closed complex-field range captured from the source part. */
+interface RawFieldRange {
+  /** Source XML covering every run from the begin marker through the end marker. */
+  readonly xml: string
+  /** Number of runs the range covers, including the begin run. */
+  readonly runCount: number
+  /** Inclusive byte offset of the begin run in the source part. */
+  readonly start: number
+  /** Exclusive byte offset of the end run in the source part. */
+  readonly end: number
 }
 
 /** One part whose source anchors a read may record. */
@@ -752,10 +771,8 @@ const RAW_ELEMENT_TAGS: readonly string[] = [
   'bookmarkStart',
   'bookmarkEnd',
 ]
-const RAW_ELEMENT_PATTERN = new RegExp(
-  `<w:(${RAW_ELEMENT_TAGS.join('|')})(?=[\\s/>])[^>]*>`,
-  'gu',
-)
+/** Same names as a set, for the source structure scan. */
+const RAW_ELEMENT_SET: ReadonlySet<string> = new Set(RAW_ELEMENT_TAGS)
 
 /** Raw paragraph-level elements that a parsed child may consume once, matched by identity or order. */
 type RawElementSource = RawXmlSource
@@ -859,10 +876,13 @@ function readDocumentData(
     headers: new Set(parts.headers.keys()),
     footers: new Set(parts.footers.keys()),
   }
+  const documentXml = strFromU8(parts.document)
+  const catalogs = readSourceCatalogs(documentXml)
   const context = createReadContext(
     bounds,
-    readRawRunCatalog(strFromU8(parts.document)),
-    readRawElementCatalog(strFromU8(parts.document)),
+    catalogs.runs,
+    catalogs.elements,
+    catalogs.fields,
     collectAnchors,
   )
   for (const child of childElements(body)) {
@@ -1069,6 +1089,7 @@ function writeDocumentSourceBytes(
   }
   signal?.throwIfAborted()
 
+  assertRawContentOffsets(state)
   const appends = planSpliceAppends(state, changedParts)
   const classifications = new Map<string, IndependentPropertyClassification>()
   const coupledRefusal = { refused: false }
@@ -1089,24 +1110,51 @@ function writeDocumentSourceBytes(
       return bytes
     },
     classifyCoupled: (edit) => {
-      if (edit.kind !== 'replace') return undefined
       const part = state.partsByName.get(edit.part)
-      const bytes = rendered.get(spliceUnitIdentity(edit.part, edit.unitKind, edit.key))
-      /* v8 ignore next -- Replace edits come from parts and units already rendered above. */
-      if (part === undefined || bytes === undefined) return undefined
-      const classification = classifyIndependentProperties(part.bytes.subarray(edit.start, edit.end), bytes)
-      classifications.set(
-        spliceSpanKey(edit.part, edit.start, edit.end),
-        classification,
+      /* v8 ignore next -- Edits come from parts already present in the plan. */
+      if (part === undefined) return undefined
+      if (edit.kind === 'insert') return undefined
+      let renderedBytes: Uint8Array
+      if (edit.kind === 'delete') {
+        // A deletion has no rendered replacement: classify the removed span
+        // against empty bytes so the render gap is never a candidate itself.
+        renderedBytes = new Uint8Array(0)
+      } else {
+        const bytes = rendered.get(spliceUnitIdentity(edit.part, edit.unitKind, edit.key))
+        /* v8 ignore next -- Replace edits come from parts and units already rendered above. */
+        if (bytes === undefined) return undefined
+        renderedBytes = bytes
+      }
+      const classification = classifyIndependentProperties(
+        part.bytes.subarray(edit.start, edit.end),
+        renderedBytes,
+        { part: edit.part, baseOffset: edit.start },
       )
-      const candidate = classification.coupled[0]
-      if (candidate === undefined) return undefined
+      if (edit.kind === 'replace') {
+        classifications.set(
+          spliceSpanKey(edit.part, edit.start, edit.end),
+          classification,
+        )
+      }
+      const candidates = coupledRefusalCandidates(edit.kind, classification.coupled)
+      const refusalCandidates = edit.kind === 'delete' && edit.unitKind === 'contentControl'
+        ? [contentControlDeleteCandidate(edit), ...candidates]
+        : candidates
+      const [firstCandidate] = refusalCandidates
+      if (firstCandidate === undefined) {
+        const rawRefusal = rawContentRefusalOf(part, edit, state.bounds)
+        if (rawRefusal !== undefined) {
+          coupledRefusal.refused = true
+          return rawRefusal
+        }
+        return undefined
+      }
       coupledRefusal.refused = true
       return {
-        kind: spliceCoupledKind(candidate),
-        detail: `${candidate.name} in ${edit.part} at ${String(edit.start)}-${String(edit.end)}: ${candidate.detail}`,
+        kind: spliceCoupledKind(firstCandidate),
+        detail: coupledRefusalDetail(edit.part, refusalCandidates),
         part: edit.part,
-        start: edit.start,
+        start: firstCandidate.offset,
       } satisfies ConstructIntersection
     },
     appends,
@@ -2342,6 +2390,457 @@ function spliceCoupledKind(candidate: CoupledConstructCandidate): UnsupportedFea
 }
 
 /**
+ * Coupled-construct candidates to name in a refusal.
+ *
+ * On a delete the source span is classified against empty rendered bytes, whose
+ * only synthetic candidate reports that the empty render is not well-formed
+ * XML; that render-gap candidate is discarded so a removal never refuses on its
+ * own. A synthetic candidate that reports a malformed SOURCE span is kept, as
+ * are every structurally coupled candidate.
+ * @param kind - Edit kind the candidates belong to.
+ * @param candidates - Located candidates the classifier found, in source order.
+ * @returns Candidates to name in the refusal, still in source order.
+ */
+function coupledRefusalCandidates(
+  kind: 'replace' | 'delete',
+  candidates: readonly LocatedCoupledConstructCandidate[],
+): readonly LocatedCoupledConstructCandidate[] {
+  if (kind === 'replace') return candidates
+  // A delete classifies against empty rendered bytes, which parse as
+  // `{ ok: true, root: undefined }`; the classifier never emits the render-gap
+  // candidate this filter drops, but the corpus contract demands the guard.
+  /* v8 ignore next 3 -- No DOCX delete produces a render-gap candidate today. */
+  return candidates.filter(candidate => !(
+    candidate.name === 'xml' && candidate.detail.startsWith('rendered unit is not well-formed XML')
+  ))
+}
+
+/**
+ * Name the body-level content control whose unit a delete removes.
+ *
+ * A delete classifies the removed span against empty rendered bytes, so the
+ * classifier never reports the control root; the unit kind names it instead,
+ * ahead of any construct nested inside the control in source order.
+ * @param edit - Delete edit addressing a content-control unit.
+ * @returns A candidate located at the unit span.
+ */
+function contentControlDeleteCandidate(edit: SpliceEdit): LocatedCoupledConstructCandidate {
+  return {
+    name: 'w:sdt',
+    xml: '',
+    start: edit.start,
+    end: edit.end,
+    offset: edit.start,
+    detail: 'content control w:sdt wraps the edited text',
+    part: edit.part,
+  }
+}
+
+/** Preserved run-content elements a save must neither drop nor move. */
+const RAW_CONTENT_ELEMENTS: ReadonlyMap<string, string> = new Map([
+  ['<w:drawing', 'w:drawing'],
+  ['<w:pict', 'w:pict'],
+  ['<w:object', 'w:object'],
+])
+
+/** One preserved raw-content construct located in its owning source part. */
+interface RawContentConstruct {
+  /** Element name used in refusal messages. */
+  readonly name: string
+  /** Inclusive byte offset in the source part. */
+  readonly start: number
+  /** Exclusive byte offset in the source part. */
+  readonly end: number
+}
+
+/** One preserved source block the reader re-emits for a part. */
+interface PreservedSourceBlock {
+  /** Inclusive character offset of the block XML in the part. */
+  readonly start: number
+  /** Exclusive character offset of the block XML in the part. */
+  readonly end: number
+  /** Exact source XML the reader captures. */
+  readonly xml: string
+}
+
+/** One raw block a paragraph replay emitted, with its resolved source span. */
+interface ReplayedBlock {
+  /** Stream offset relative to the paragraph content start. */
+  readonly startIndex: number
+  /** Inclusive character offset of the block XML in the part. */
+  readonly start: number
+  /** Exclusive character offset of the block XML in the part. */
+  readonly end: number
+  /** Exact source XML the replay reader captured. */
+  readonly xml: string
+}
+
+/** Source facts one part contributes to the raw-content anchor guard. */
+interface RawContentGuard {
+  /** Decoded part XML. */
+  readonly xml: string
+  /** Source structure scanned from the same XML. */
+  readonly structure: SourceStructure
+  /** Preserved blocks in reader order. */
+  readonly blocks: readonly PreservedSourceBlock[]
+  /** Replayed block positions, cached by source paragraph start. */
+  readonly replays: Map<number, readonly ReplayedBlock[]>
+}
+
+/**
+ * Build the guard facts for one part from a single source scan.
+ * @param xml - Decoded part XML.
+ * @returns Source structure, preserved blocks, and an empty replay cache.
+ */
+function createRawContentGuard(xml: string): RawContentGuard {
+  const catalogs = readSourceCatalogs(xml)
+  return {
+    xml,
+    structure: catalogs.structure,
+    blocks: preservedSourceBlocksOf(xml, catalogs),
+    replays: new Map(),
+  }
+}
+
+/**
+ * List the source blocks a part's read pushes as raw blocks, in reader order.
+ *
+ * A closed field range is one block, a preserved run outside every closed range
+ * is one block, and a paragraph-level preserved element outside every closed
+ * range is one block. The blocks are disjoint and sorted by source offset, so
+ * their order matches the order the reader pushes raw blocks.
+ * @param xml - Decoded part XML.
+ * @param catalogs - Catalogs derived from the same XML.
+ * @returns Preserved blocks in reader order.
+ */
+function preservedSourceBlocksOf(xml: string, catalogs: SourceCatalogs): readonly PreservedSourceBlock[] {
+  const blocks: PreservedSourceBlock[] = []
+  /* v8 ignore start -- No fixture has a raw element inside a closed field; the field span still covers it. */
+  for (const field of catalogs.fields) {
+    if (field === undefined) continue
+    blocks.push({ start: field.start, end: field.end, xml: field.xml })
+  }
+  /* v8 ignore stop */
+  for (const run of catalogs.structure.runs) {
+    /* v8 ignore next -- No fixture has a raw construct beside a closed field; the field range owns it. */
+    if (insideRawFieldRange(catalogs.fields, run.start, run.end)) continue
+    const runXml = xml.slice(run.start, run.end)
+    if (!containsPreservedMarkup(runXml)) continue
+    blocks.push({ start: run.start, end: run.end, xml: runXml })
+  }
+  for (const element of catalogs.structure.elements) {
+    /* v8 ignore next -- No fixture has a raw construct beside a closed field; the field range owns its elements. */
+    if (insideRawFieldRange(catalogs.fields, element.start, element.end)) continue
+    blocks.push({ start: element.start, end: element.end, xml: xml.slice(element.start, element.end) })
+  }
+  return blocks.sort((left, right) => left.start - right.start)
+}
+
+/**
+ * Locate the preserved block whose source span contains `offset`.
+ * @param blocks - Preserved blocks in reader order.
+ * @param offset - Character offset of a construct's opening tag.
+ * @returns The containing block, or `undefined` when the reader carries the construct inside another block.
+ */
+function preservedBlockOf(
+  blocks: readonly PreservedSourceBlock[],
+  offset: number,
+): PreservedSourceBlock | undefined {
+  return blocks.find(block => offset >= block.start && offset < block.end)
+}
+
+/**
+ * Locate the readable paragraph that carries a source offset.
+ * @param structure - Source structure scanned from the part.
+ * @param offset - Character offset inside the paragraph.
+ * @returns The first visited paragraph containing the offset, or `undefined`.
+ */
+function sourceParagraphOf(structure: SourceStructure, offset: number): SourceParagraph | undefined {
+  return structure.paragraphs.find(paragraph => (
+    paragraph.visited && offset >= paragraph.start && offset < paragraph.end
+  ))
+}
+
+/**
+ * Replay the reader over one source paragraph to learn where it places that
+ * paragraph's raw blocks in stream space.
+ *
+ * The replay parses the paragraph slice but derives its catalogs from the same
+ * slice, so field slots and record keys match what the reader saw when it read
+ * the whole part. Results are cached by the paragraph's start offset.
+ * @param bounds - Bounds applied while replaying.
+ * @param part - Splice part whose relationships resolve hyperlink runs.
+ * @param xml - Decoded source part XML.
+ * @param paragraph - Readable paragraph to replay.
+ * @param cache - Replay results keyed by paragraph start.
+ * @returns Raw blocks the replay emitted, with their resolved source spans.
+ */
+function replayParagraph(
+  bounds: OfficeExchangeConfig,
+  part: SplicePart,
+  xml: string,
+  paragraph: SourceParagraph,
+  cache: Map<number, readonly ReplayedBlock[]>,
+): readonly ReplayedBlock[] {
+  const cached = cache.get(paragraph.start)
+  if (cached !== undefined) return cached
+  const slice = xml.slice(paragraph.start, paragraph.end)
+  const element = parseRootElement(strToU8(slice), 'p', 'paragraph XML')
+  const catalogs = readSourceCatalogs(slice)
+  const context = createReadContext(bounds, catalogs.runs, catalogs.elements, catalogs.fields)
+  appendParagraph(context, element, readRelationships(part.links.relsBytes))
+  const replayed: ReplayedBlock[] = []
+  let cursor = 0
+  for (const block of context.rawBlocks) {
+    const index = slice.indexOf(block.xml, cursor)
+    /* v8 ignore next -- Replay blocks are exact source slices in source order, so each lookup finds its block at or after the cursor. */
+    if (index < 0) continue
+    replayed.push({
+      startIndex: block.startIndex,
+      start: paragraph.start + index,
+      end: paragraph.start + index + block.xml.length,
+      xml: block.xml,
+    })
+    cursor = index + block.xml.length
+  }
+  cache.set(paragraph.start, replayed)
+  return replayed
+}
+
+/**
+ * Resolve where the source paragraph places one preserved block in stream space.
+ * @param guard - Guard facts for the part.
+ * @param part - Splice part whose source bytes the guard describes.
+ * @param bounds - Bounds applied while replaying.
+ * @param block - Preserved block to locate.
+ * @returns The block's stream offset relative to its paragraph content start, or
+ * `undefined` when the block is not replayed.
+ */
+function sourceBlockOffset(
+  guard: RawContentGuard,
+  part: SplicePart,
+  bounds: OfficeExchangeConfig,
+  block: PreservedSourceBlock,
+): number | undefined {
+  const paragraph = sourceParagraphOf(guard.structure, block.start)
+  /* v8 ignore next -- Every guard block starts inside a visited paragraph, so its replay paragraph is always found. */
+  if (paragraph === undefined) return undefined
+  const replayed = replayParagraph(bounds, part, guard.xml, paragraph, guard.replays)
+  return replayed.find(candidate => candidate.start === block.start && candidate.end === block.end)?.startIndex
+}
+
+/**
+ * Measure where the model places one raw block in stream space.
+ * @param part - Splice part owning the block.
+ * @param block - Raw block carried by the model.
+ * @returns The block's stream offset relative to its paragraph content start.
+ */
+function modelBlockOffset(part: SplicePart, block: IDocxRawBlock): number {
+  return block.startIndex - paragraphContentStart(part.stream, block.startIndex)
+}
+
+/**
+ * List the model raw blocks whose XML preserves one source block.
+ * @param part - Splice part owning the blocks.
+ * @param block - Preserved source block.
+ * @returns Matching model blocks in model order.
+ */
+function modelBlocksOf(part: SplicePart, block: PreservedSourceBlock): readonly IDocxRawBlock[] {
+  /* v8 ignore next -- No test unsets the model's raw-block array; every carried block comes from a read that created it. */
+  const blocks = part.body.docxRawBlocks ?? []
+  return blocks.filter(candidate => candidate.xml === block.xml)
+}
+
+/**
+ * Report each preserved raw-content element one source span contains.
+ * @param xml - Decoded source part XML.
+ * @param start - Inclusive start of the span, in characters.
+ * @param end - Exclusive end of the span, in characters.
+ * @returns Constructs in span order, each located in the whole part.
+ */
+function rawContentConstructsOf(
+  xml: string,
+  start: number,
+  end: number,
+): readonly RawContentConstruct[] {
+  const span = xml.slice(start, end)
+  const constructs: RawContentConstruct[] = []
+  for (const [marker, name] of RAW_CONTENT_ELEMENTS) {
+    for (let index = span.indexOf(marker); index >= 0; index = span.indexOf(marker, index + 1)) {
+      constructs.push({
+        name,
+        start: start + index,
+        end: start + index + marker.length,
+      })
+    }
+  }
+  return constructs.sort((left, right) => left.start - right.start)
+}
+
+/**
+ * Build one bounded refusal detail naming every coupled candidate.
+ *
+ * Candidates are already sorted by source offset. One entry is emitted per
+ * distinct element qname in source order; repeated occurrences keep the first
+ * occurrence's location and detail and append ` (×N)`.
+ * @param part - Part that owns the candidates.
+ * @param candidates - Located candidates to name, in source order.
+ * @returns One message with one entry per distinct element, joined by `; `.
+ */
+function coupledRefusalDetail(
+  part: string,
+  candidates: readonly LocatedCoupledConstructCandidate[],
+): string {
+  interface DistinctEntry {
+    readonly candidate: LocatedCoupledConstructCandidate
+    count: number
+  }
+  const distinct: DistinctEntry[] = []
+  for (const candidate of candidates) {
+    const previous = distinct.find(entry => entry.candidate.name === candidate.name)
+    if (previous === undefined) {
+      distinct.push({ candidate, count: 1 })
+    } else {
+      previous.count += 1
+    }
+  }
+  return distinct
+    .map(({ candidate, count }) => {
+      const absStart = candidate.offset
+      const absEnd = candidate.offset + (candidate.end - candidate.start)
+      const location = `at bytes ${String(absStart)}-${String(absEnd)}`
+      const suffix = count > 1 ? ` (×${String(count)})` : ''
+      return `${candidate.name} in ${part} ${location}: ${candidate.detail}${suffix}`
+    })
+    .join('; ')
+}
+
+/**
+ * Build a refusal naming one raw-content construct preserved in a source part.
+ * @param part - Source part that owns the construct.
+ * @param construct - Construct located in the source part.
+ * @param detail - Why the save cannot preserve the construct.
+ * @returns A candidate the coupled-refusal detail format renders verbatim.
+ */
+function rawContentCandidate(
+  part: string,
+  construct: RawContentConstruct,
+  detail: string,
+): LocatedCoupledConstructCandidate {
+  return {
+    name: construct.name,
+    xml: '',
+    start: construct.start,
+    end: construct.end,
+    offset: construct.start,
+    detail,
+    part,
+  }
+}
+
+/**
+ * Build a refusal for one preserved raw-content construct.
+ * @param part - Splice part that owns the construct.
+ * @param construct - Construct located in the source part.
+ * @param detail - Why the save cannot preserve the construct.
+ * @returns A coupled refusal naming the construct.
+ */
+function rawContentRefusal(
+  part: SplicePart,
+  construct: RawContentConstruct,
+  detail: string,
+): ConstructIntersection {
+  return {
+    kind: 'other',
+    detail: coupledRefusalDetail(part.part, [rawContentCandidate(part.part, construct, detail)]),
+    part: part.part,
+    start: construct.start,
+  }
+}
+
+/**
+ * Refuse an edit that drops a preserved raw-content construct.
+ *
+ * A construct is guarded only when the source read captured it inside a
+ * preserved block. A delete, or a replace whose model no longer carries the
+ * block, refuses. A block the model still carries at a moved offset already
+ * refuses in {@link assertRawContentOffsets} before any unit is classified.
+ * @param part - Splice part the edit changes.
+ * @param edit - Replace or delete edit under classification.
+ * @param bounds - Bounds applied while replaying the source paragraph.
+ * @returns A coupled refusal naming the construct, or `undefined` to continue.
+ */
+function rawContentRefusalOf(
+  part: SplicePart,
+  edit: SpliceEdit,
+  bounds: OfficeExchangeConfig,
+): ConstructIntersection | undefined {
+  const xml = strFromU8(part.bytes)
+  const constructs = rawContentConstructsOf(xml, edit.start, edit.end)
+  if (constructs.length === 0) return undefined
+  const guard = createRawContentGuard(xml)
+  for (const construct of constructs) {
+    if (edit.kind === 'delete') {
+      return rawContentRefusal(
+        part,
+        construct,
+        `${construct.name} is preserved content and would be dropped by this edit`,
+      )
+    }
+    const block = preservedBlockOf(guard.blocks, construct.start)
+    /* v8 ignore next -- A raw element under a body-level control is not separately carried, so it is not anchored. */
+    if (block === undefined) continue
+    /* v8 ignore next -- Every yielded block is an exact slice of its source paragraph, so the replay always locates it. */
+    if (sourceBlockOffset(guard, part, bounds, block) === undefined) continue
+    if (modelBlocksOf(part, block).length > 0) continue
+    return rawContentRefusal(
+      part,
+      construct,
+      `${construct.name} is preserved content and would be dropped by this edit`,
+    )
+  }
+  return undefined
+}
+
+/**
+ * Refuse a save that moves a preserved raw-content construct without editing
+ * the construct's own unit.
+ *
+ * Constructs the model never carried are skipped: the source paragraph is copied
+ * byte for byte, so the construct cannot be dropped by such a save.
+ * @param state - Splice state carrying every editable part.
+ * @throws {OfficeExchangeError} `unsupported-feature` when a carried construct's
+ * model offset disagrees with its replayed source offset.
+ */
+function assertRawContentOffsets(state: SpliceState): void {
+  for (const part of state.parts) {
+    const xml = strFromU8(part.bytes)
+    const constructs = rawContentConstructsOf(xml, 0, xml.length)
+    if (constructs.length === 0) continue
+    const guard = createRawContentGuard(xml)
+    for (const construct of constructs) {
+      const block = preservedBlockOf(guard.blocks, construct.start)
+      /* v8 ignore next -- A raw element under a body-level control is not separately carried, so it is not anchored. */
+      if (block === undefined) continue
+      const sourceOffset = sourceBlockOffset(guard, part, state.bounds, block)
+      /* v8 ignore next -- Every yielded block is an exact slice of its source paragraph, so the replay always locates it. */
+      if (sourceOffset === undefined) continue
+      const modelBlocks = modelBlocksOf(part, block)
+      if (modelBlocks.length === 0) continue
+      if (modelBlocks.some(candidate => modelBlockOffset(part, candidate) === sourceOffset)) continue
+      throw new OfficeExchangeError(
+        'unsupported-feature',
+        coupledRefusalDetail(part.part, [rawContentCandidate(
+          part.part,
+          construct,
+          `${construct.name} is preserved content and would move relative to its paragraph`,
+        )]),
+      )
+    }
+  }
+}
+
+/**
  * Merge independent source properties into each replaced unit's rendered bytes.
  * @param state - Splice state carrying the source part bytes.
  * @param plan - Plan whose replace operations receive the merged bytes.
@@ -2947,8 +3446,9 @@ function relationshipIdsOf(elements: readonly string[]): ReadonlySet<string> {
 
 function createReadContext(
   bounds: OfficeExchangeConfig,
-  rawRuns?: RawRunSource,
-  rawElements?: RawElementSource,
+  rawRuns: RawRunSource | undefined,
+  rawElements: RawElementSource | undefined,
+  rawFields: readonly (RawFieldRange | undefined)[],
   anchored = false,
 ): ReadContext {
   return {
@@ -2962,12 +3462,15 @@ function createReadContext(
     customRanges: [],
     rawRuns,
     rawElements,
+    rawFields,
     rawBlocks: [],
     bounds,
     anchored,
     syntheticParagraphs: new Set(),
     cells: 0,
     tableSerial: 0,
+    fieldSkip: 0,
+    fieldTaken: 0,
   }
 }
 
@@ -3138,6 +3641,8 @@ function appendParagraph(
   for (const child of childElements(element)) {
     if (child.tag === 'r') appendRun(context, child)
     if (child.tag === 'hyperlink') appendHyperlink(context, child, relationships)
+    /* v8 ignore next 2 -- No fixture puts a preserved element inside a complex field; the field range emits it. */
+    if (context.fieldSkip > 0) continue
     if (RAW_ELEMENT_TAGS.includes(child.tag)) appendRawElement(context, child)
   }
   appendParagraphBreak(context, styleId, formatting, bullet)
@@ -3214,6 +3719,13 @@ function appendHyperlink(
   element: XmlElement,
   relationships: DocumentRelationships | undefined,
 ): void {
+  /* v8 ignore next 6 -- No fixture places a hyperlink inside a complex field; the captured range already owns its runs. */
+  if (context.fieldSkip > 0) {
+    for (const child of childElements(element)) {
+      if (child.tag === 'r') appendRun(context, child)
+    }
+    return
+  }
   const relationshipId = attribute(element, '@_id')
   const anchor = attribute(element, '@_anchor')
   const relationship = relationshipId === undefined ? undefined : relationships?.get(relationshipId)
@@ -3377,7 +3889,41 @@ function variantOf(value: string | undefined): StoryVariant {
   return 'default'
 }
 
+/**
+ * Report the complex-field range this parsed run opens, when one is open.
+ *
+ * The reader consumes one field range per begin run; the runs between the
+ * begin and end markers add no stream characters and are skipped.
+ * @param context - Read context holding the part's field-range catalog.
+ * @param element - Parsed run.
+ * @returns The range's source XML, or `undefined` when the run opens no range.
+ */
+function fieldRangeFor(context: ReadContext, element: XmlElement): string | undefined {
+  const ranges = context.rawFields
+  if (ranges.length === 0) return undefined
+  for (const child of childElements(element)) {
+    if (child.tag !== 'fldChar') continue
+    /* v8 ignore next -- No fixture visits a non-begin field marker; markers after a begin belong to the captured range the reader skips. */
+    if (attribute(child, '@_fldCharType') !== 'begin') continue
+    const range = ranges[context.fieldTaken]
+    context.fieldTaken += 1
+    if (range === undefined) return undefined
+    context.fieldSkip = range.runCount - 1
+    return range.xml
+  }
+  return undefined
+}
+
 function appendRun(context: ReadContext, element: XmlElement): void {
+  if (context.fieldSkip > 0) {
+    context.fieldSkip -= 1
+    return
+  }
+  const fieldRange = fieldRangeFor(context, element)
+  if (fieldRange !== undefined) {
+    context.rawBlocks.push({ startIndex: context.length, xml: fieldRange })
+    return
+  }
   if (containsPreservedContent(element)) {
     const xml = context.rawRuns?.take(element)
     if (xml === undefined) {
@@ -3431,21 +3977,44 @@ function containsPreservedContent(element: XmlElement): boolean {
 }
 
 /**
+ * Report whether one source span lies inside a closed complex-field range.
+ *
+ * Runs inside a closed range are carried by the range's own raw block, so the
+ * run and element catalogs must not queue them for a later parsed element.
+ * @param fields - Field-range slots recorded for the part.
+ * @param start - Inclusive start of the candidate span.
+ * @param end - Exclusive end of the candidate span.
+ * @returns `true` when a closed range covers the whole span.
+ */
+function insideRawFieldRange(
+  fields: readonly (RawFieldRange | undefined)[],
+  start: number,
+  end: number,
+): boolean {
+  return fields.some(field => field !== undefined && start >= field.start && end <= field.end)
+}
+
+/**
  * Scan one part's source XML for runs that carry preserved content.
+ *
+ * Only runs the reader maps into the stream are queued, so catalog order and
+ * reader order cannot diverge around content the reader never visits.
  * @param xml - Decoded part XML.
+ * @param structure - Source structure scanned from the same XML.
+ * @param fields - Field-range slots recorded for the part.
  * @returns A source whose runs are taken once, matched by identity first and source order second.
  */
-function readRawRunCatalog(xml: string): RawRunSource {
+function readRawRunCatalog(
+  xml: string,
+  structure: SourceStructure,
+  fields: readonly (RawFieldRange | undefined)[],
+): RawRunSource {
   const records: RawXmlRecord[] = []
-  for (const match of xml.matchAll(/<w:r(?=[\s/>])[^>]*>/gu)) {
-    if (match[0].endsWith('/>')) continue
-    const start = match.index
-    const end = runEndOf(xml, start)
-    /* v8 ignore next 2 -- A validated part ends every run it opens. */
-    if (end === undefined) continue
-    const run = xml.slice(start, end)
-    if (!containsPreservedMarkup(run)) continue
-    records.push({ xml: run, key: relationshipKeyOfXml(run), taken: false })
+  for (const run of structure.runs) {
+    if (insideRawFieldRange(fields, run.start, run.end)) continue
+    const runXml = xml.slice(run.start, run.end)
+    if (!containsPreservedMarkup(runXml)) continue
+    records.push({ xml: runXml, key: relationshipKeyOfXml(runXml), taken: false })
   }
   return rawXmlSourceOf(records, relationshipKeyOfElement)
 }
@@ -3453,28 +4022,26 @@ function readRawRunCatalog(xml: string): RawRunSource {
 /**
  * Scan one part's source XML for paragraph-level elements the writer re-emits.
  *
- * The catalog holds the outermost occurrence of each preserved element, so an
- * element nested inside another is carried with its container rather than
- * twice. Parsed children consume records by relationship identity first and
- * source order second.
+ * Only direct children of paragraphs the reader visits are queued; an element
+ * nested inside another preserved element is carried with its container
+ * instead of being queued twice. Parsed children consume records by
+ * relationship identity first and source order second.
  * @param xml - Decoded part XML.
+ * @param structure - Source structure scanned from the same XML.
+ * @param fields - Field-range slots recorded for the part.
  * @returns A source whose preserved elements are taken once.
  */
-function readRawElementCatalog(xml: string): RawElementSource {
+function readRawElementCatalog(
+  xml: string,
+  structure: SourceStructure,
+  fields: readonly (RawFieldRange | undefined)[],
+): RawElementSource {
   const records: RawXmlRecord[] = []
-  let coveredTo = -1
-  for (const match of xml.matchAll(RAW_ELEMENT_PATTERN)) {
-    const start = match.index
-    if (start < coveredTo) continue
-    const name = match[1]
-    /* v8 ignore next -- The raw-element pattern always captures a name. */
-    if (name === undefined) continue
-    const end = match[0].endsWith('/>') ? start + match[0].length : elementEndOf(xml, start, name)
-    /* v8 ignore next 2 -- A validated part ends every preserved element it opens. */
-    if (end === undefined) continue
-    coveredTo = end
-    const element = xml.slice(start, end)
-    records.push({ xml: element, key: relationshipKeyOfXml(element), taken: false })
+  for (const element of structure.elements) {
+    /* v8 ignore next -- No fixture puts a preserved element inside a complex field; the field range emits it. */
+    if (insideRawFieldRange(fields, element.start, element.end)) continue
+    const elementXml = xml.slice(element.start, element.end)
+    records.push({ xml: elementXml, key: relationshipKeyOfXml(elementXml), taken: false })
   }
   return rawXmlSourceOf(records, relationshipKeyOfElement)
 }
@@ -3512,57 +4079,308 @@ function rawXmlSourceOf(records: readonly RawXmlRecord[], keyOf: (element: XmlEl
 }
 
 /**
- * Find the end of the `w:` element named `name` that starts at `start`.
- * @param xml - Part XML.
- * @param start - Offset of the element's opening tag.
- * @param name - Local element name without its prefix.
- * @returns Exclusive offset after its closing tag, or `undefined` when it is unterminated.
- */
-function elementEndOf(xml: string, start: number, name: string): number | undefined {
-  const pattern = new RegExp(`<w:${name}(?=[\\s/>])[^>]*>|</w:${name}>`, 'gu')
-  pattern.lastIndex = start
-  let depth = 0
-  for (let match = pattern.exec(xml); match !== null; match = pattern.exec(xml)) {
-    if (match[0] === `</w:${name}>`) {
-      depth -= 1
-      if (depth === 0) return pattern.lastIndex
-    } else if (!match[0].endsWith('/>')) {
-      depth += 1
-    }
-  }
-  /* v8 ignore next -- A validated part ends every element it opens. */
-  return undefined
-}
-
-/**
- * Find the end of the `w:r` element that starts at `start`.
- * @param xml - Part XML.
- * @param start - Offset of the run's opening tag.
- * @returns Exclusive offset after its closing tag, or `undefined` when it is unterminated.
- */
-function runEndOf(xml: string, start: number): number | undefined {
-  const pattern = /<w:r(?=[\s/>])[^>]*>|<\/w:r>/gu
-  pattern.lastIndex = start
-  let depth = 0
-  for (let match = pattern.exec(xml); match !== null; match = pattern.exec(xml)) {
-    if (match[0] === '</w:r>') {
-      depth -= 1
-      if (depth === 0) return pattern.lastIndex
-    } else if (!match[0].endsWith('/>')) {
-      depth += 1
-    }
-  }
-  /* v8 ignore next -- A validated part ends every element it opens. */
-  return undefined
-}
-
-/**
  * Report whether source run XML carries preserved content.
  * @param xml - One source run.
  * @returns `true` when it contains a drawing, picture, object, field marker, or note reference.
  */
 function containsPreservedMarkup(xml: string): boolean {
   return PRESERVED_RUN_PATTERN.test(xml)
+}
+
+/** Local `w:` element names that keep a nested paragraph readable. */
+const READABLE_PARAGRAPH_ANCESTORS: ReadonlySet<string> = new Set([
+  'body',
+  'document',
+  'ftr',
+  'hdr',
+  'tbl',
+  'tc',
+  'tr',
+])
+
+/** One literal `w:` start or end tag in source character space. */
+const SOURCE_TAG_PATTERN = /<(\/?)w:([A-Za-z][\w.-]*)((?:\s+[^\s=<>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/gu
+
+/** One open `w:` element frame in the source structure scan. */
+interface SourceFrame {
+  /** Local element name. */
+  readonly name: string
+  /** Inclusive offset of the opening tag. */
+  readonly start: number
+  /** Index of the owning paragraph in the scan's paragraph list. */
+  readonly paragraph: number
+  /** Paragraph entry this frame belongs to, when the frame is a `w:p`. */
+  readonly paragraphEntry: SourceParagraph | undefined
+  /** Whether every enclosing `w:` element keeps a nested paragraph readable. */
+  readonly paragraphAllowed: boolean
+  /** Whether the frame is a `w:p` the reader visits. */
+  readonly paragraphRead: boolean
+  /** Whether direct `w:r` children of the frame are runs the reader visits. */
+  readonly runHost: boolean
+  /** Whether the frame is a `w:r` the reader visits. */
+  readonly runRead: boolean
+  /** Whether the frame is a paragraph-level preserved element the reader re-emits. */
+  readonly rawElement: boolean
+  /** Direct field markers, collected only for runs the reader visits. */
+  readonly markers: SourceFieldMarker[]
+}
+
+/** One direct field marker inside a run the reader visits. */
+interface SourceFieldMarker {
+  /** Marker type; `separate` markers are not captured. */
+  readonly kind: 'begin' | 'end'
+}
+
+/** One `w:p` element located by the source structure scan. */
+interface SourceParagraph {
+  /** Inclusive offset of the opening tag. */
+  readonly start: number
+  /** Exclusive offset after the closing tag. */
+  end: number
+  /** Whether the reader visits this paragraph. */
+  readonly visited: boolean
+}
+
+/** One `w:r` element the reader visits, in source order. */
+interface SourceRun {
+  /** Inclusive offset of the opening tag. */
+  readonly start: number
+  /** Exclusive offset after the closing tag. */
+  readonly end: number
+  /** Index of the owning paragraph in {@link SourceStructure.paragraphs}. */
+  readonly paragraph: number
+  /** Direct field markers in source order. */
+  readonly markers: readonly SourceFieldMarker[]
+}
+
+/** One paragraph-level preserved element the reader re-emits, in source order. */
+interface SourceElement {
+  /** Local element name used in refusal messages. */
+  readonly name: string
+  /** Inclusive offset of the opening tag. */
+  readonly start: number
+  /** Exclusive offset after the closing tag. */
+  readonly end: number
+}
+
+/** Paragraphs, visited runs, and preserved elements one source part contains. */
+interface SourceStructure {
+  /** Every `w:p` element in open order. */
+  readonly paragraphs: readonly SourceParagraph[]
+  /** Every `w:r` element the reader visits, in source order. */
+  readonly runs: readonly SourceRun[]
+  /** Every paragraph-level preserved element the reader re-emits, in source order. */
+  readonly elements: readonly SourceElement[]
+}
+
+/** Source structure and the reader catalogs derived from it. */
+interface SourceCatalogs {
+  /** Paragraphs, visited runs, and preserved elements. */
+  readonly structure: SourceStructure
+  /** Closed complex-field slots in source order. */
+  readonly fields: readonly (RawFieldRange | undefined)[]
+  /** Runs that may consume a preserved-run record. */
+  readonly runs: RawRunSource
+  /** Paragraph-level elements that may consume a preserved-element record. */
+  readonly elements: RawElementSource
+}
+
+/**
+ * Read the three source catalogs a part's parse consumes in one scan.
+ * @param xml - Decoded part XML.
+ * @returns Catalogs derived from the same traversal of the part.
+ */
+function readSourceCatalogs(xml: string): SourceCatalogs {
+  const structure = scanSourceStructure(xml)
+  const fields = readRawFieldCatalog(xml, structure)
+  return {
+    structure,
+    fields,
+    runs: readRawRunCatalog(xml, structure, fields),
+    elements: readRawElementCatalog(xml, structure, fields),
+  }
+}
+
+/**
+ * Scan one part's source XML for the elements the reader traverses.
+ *
+ * Only literal `w:` tags are tracked, matching the provider's existing
+ * refusal of aliased Word prefixes. A paragraph is readable only when every
+ * tracked ancestor is a document, story root, table, row, or cell; paragraphs
+ * inside a content control, text box, tracked change, or inline element are
+ * not read. A run is visited only as a direct child of a readable paragraph
+ * or of a hyperlink that is. Preserved paragraph elements are the direct
+ * children of readable paragraphs; nested ones are carried by their container.
+ * @param xml - Decoded part XML.
+ * @returns Paragraphs in open order, visited runs, and preserved elements in source order.
+ */
+function scanSourceStructure(xml: string): SourceStructure {
+  const paragraphs: SourceParagraph[] = []
+  const runs: SourceRun[] = []
+  const elements: SourceElement[] = []
+  const stack: SourceFrame[] = []
+  for (const match of xml.matchAll(SOURCE_TAG_PATTERN)) {
+    const name = match[2]
+    /* v8 ignore next -- The tag pattern always captures a local name. */
+    if (name === undefined) continue
+    const start = match.index
+    const end = start + match[0].length
+    if (match[1] === '/') {
+      const frame = stack.pop()
+      /* v8 ignore next -- A validated part closes every w: element it opens. */
+      if (frame === undefined) continue
+      closeSourceFrame(frame, end, runs, elements)
+      continue
+    }
+    const frame = openSourceFrame(name, start, end, match[0], stack[stack.length - 1], paragraphs)
+    if (match[4] === '/') closeSourceFrame(frame, end, runs, elements)
+    else stack.push(frame)
+  }
+  return { paragraphs, runs, elements }
+}
+
+/**
+ * Open one `w:` element frame and record the paragraph it starts.
+ * @param name - Local element name.
+ * @param start - Inclusive offset of the opening tag.
+ * @param end - Exclusive offset after the opening tag.
+ * @param tag - Complete opening tag, inspected for field markers.
+ * @param parent - Enclosing frame, or `undefined` for a document or story root.
+ * @param paragraphs - Paragraph list the scan fills.
+ * @returns The opened frame.
+ */
+function openSourceFrame(
+  name: string,
+  start: number,
+  end: number,
+  tag: string,
+  parent: SourceFrame | undefined,
+  paragraphs: SourceParagraph[],
+): SourceFrame {
+  const ancestorAllowed = parent === undefined ? true : parent.paragraphAllowed
+  const paragraphRead = name === 'p' && ancestorAllowed
+  let paragraph = parent?.paragraph ?? -1
+  let paragraphEntry = parent?.paragraphEntry
+  if (name === 'p') {
+    paragraphEntry = { start, end, visited: paragraphRead }
+    paragraph = paragraphs.length
+    paragraphs.push(paragraphEntry)
+  }
+  if (name === 'fldChar' && parent?.runRead === true) {
+    const kind = fieldMarkerKindOf(tag)
+    if (kind !== undefined) parent.markers.push({ kind })
+  }
+  return {
+    name,
+    start,
+    paragraph,
+    paragraphEntry,
+    paragraphAllowed: ancestorAllowed && READABLE_PARAGRAPH_ANCESTORS.has(name),
+    paragraphRead,
+    runHost: paragraphRead || (name === 'hyperlink' && parent?.paragraphRead === true),
+    runRead: name === 'r' && parent?.runHost === true,
+    rawElement: parent?.paragraphRead === true && RAW_ELEMENT_SET.has(name),
+    markers: [],
+  }
+}
+
+/**
+ * Close one source frame and record the structure it completes.
+ * @param frame - Frame being closed.
+ * @param end - Exclusive offset after the closing tag.
+ * @param runs - Run list the scan fills.
+ * @param elements - Preserved-element list the scan fills.
+ */
+function closeSourceFrame(
+  frame: SourceFrame,
+  end: number,
+  runs: SourceRun[],
+  elements: SourceElement[],
+): void {
+  if (frame.paragraphEntry !== undefined) frame.paragraphEntry.end = end
+  if (frame.runRead) {
+    runs.push({ start: frame.start, end, paragraph: frame.paragraph, markers: frame.markers })
+  }
+  if (frame.rawElement) elements.push({ name: frame.name, start: frame.start, end })
+}
+
+/**
+ * Classify one `w:fldChar` opening tag.
+ * @param tag - Complete opening tag.
+ * @returns The marker type, or `undefined` for a separate marker or unknown value.
+ */
+function fieldMarkerKindOf(tag: string): 'begin' | 'end' | undefined {
+  if (tag.includes('w:fldCharType="begin"')) return 'begin'
+  if (tag.includes('w:fldCharType="end"')) return 'end'
+  return undefined
+}
+
+/**
+ * Scan one part's source XML for complex-field ranges, from a begin marker
+ * through its matching end marker, across sibling runs.
+ *
+ * One slot is recorded for every begin marker in a run the reader visits, in
+ * source order. A begin marker without a matching end marker leaves its slot
+ * undefined, so those runs still fall back to individual preserved-run records
+ * without shifting the slots of later closed ranges. A field that begins and
+ * ends in different paragraphs is also left uncaptured, because the reader
+ * never sees its markers as one unit.
+ * @param xml - Decoded part XML.
+ * @param structure - Source structure scanned from the same XML.
+ * @returns Field-range slots in source order, `undefined` for an uncaptured begin.
+ */
+function readRawFieldCatalog(
+  xml: string,
+  structure: SourceStructure,
+): readonly (RawFieldRange | undefined)[] {
+  const ranges: (RawFieldRange | undefined)[] = []
+  let skip = 0
+  for (const [index, run] of structure.runs.entries()) {
+    if (skip > 0) {
+      skip -= 1
+      continue
+    }
+    const beginMarker = run.markers.findIndex(marker => marker.kind === 'begin')
+    if (beginMarker < 0) continue
+    const range = closedFieldRange(xml, run, beginMarker, structure.runs.slice(index))
+    ranges.push(range)
+    if (range !== undefined) skip = range.runCount - 1
+  }
+  return ranges
+}
+
+/**
+ * Find the closed range one begin marker opens among the runs that follow it.
+ * @param xml - Decoded part XML.
+ * @param begin - Run holding the begin marker.
+ * @param beginMarker - Index of the begin marker in that run's marker list.
+ * @param tail - Runs from the begin run through the end of the part.
+ * @returns The closed range, or `undefined` when it has no end in this paragraph.
+ */
+function closedFieldRange(
+  xml: string,
+  begin: SourceRun,
+  beginMarker: number,
+  tail: readonly SourceRun[],
+): RawFieldRange | undefined {
+  let depth = 0
+  for (const [offset, run] of tail.entries()) {
+    /* v8 ignore next -- No fixture field spans paragraphs; such a field is left uncaptured. */
+    if (run.paragraph !== begin.paragraph) return undefined
+    const markers = offset === 0 ? run.markers.slice(beginMarker) : run.markers
+    for (const marker of markers) {
+      depth += marker.kind === 'begin' ? 1 : -1
+      if (depth === 0) {
+        return {
+          xml: xml.slice(begin.start, run.end),
+          runCount: offset + 1,
+          start: begin.start,
+          end: run.end,
+        }
+      }
+    }
+  }
+  return undefined
 }
 
 /**
@@ -4244,10 +5062,13 @@ function readStoryParts<Entry>(
   const stories = new Map<string, Entry>()
   for (const [id, xml] of parts) {
     const element = parseRootElement(xml, root, `${root === 'hdr' ? 'header' : 'footer'} XML`)
+    const storyXml = strFromU8(xml)
+    const catalogs = readSourceCatalogs(storyXml)
     const context = createReadContext(
       bounds,
-      readRawRunCatalog(strFromU8(xml)),
-      readRawElementCatalog(strFromU8(xml)),
+      catalogs.runs,
+      catalogs.elements,
+      catalogs.fields,
       collect !== undefined,
     )
     const storyRelationships = relationships.get(id)

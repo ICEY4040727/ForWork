@@ -2,13 +2,14 @@
 import { readFile } from 'node:fs/promises'
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { PageOrientType } from '@univerjs/core'
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { DEFAULT_OFFICE_EXCHANGE_CONFIG } from '../src/config.ts'
 import { detectPreserved, detectUnsupportedFeatures } from '../src/detect.ts'
 import type { OfficeExchangeErrorCode } from '../src/errors.ts'
 import { OfficeExchangeError } from '../src/errors.ts'
 import { readDocument, writeDocument } from '../src/provider/docx.ts'
 import { readWorkbook, writeWorkbook } from '../src/provider/xlsx.ts'
+import { classifyIndependentProperties } from '../src/source/splice.ts'
 import type { CoupledConstructMarker, PreservedConstructKind } from '../src/types.ts'
 
 const DOCUMENT_XML = 'word/document.xml'
@@ -817,4 +818,79 @@ it('rejects classification input over maxFileBytes before parsing', () => {
 
 it('classifies non-zip classification input as conversion-failed', () => {
   expect(codeOfThrown(() => detectPreserved(strToU8('not a zip archive')))).toBe('conversion-failed')
+})
+
+describe('coupled construct classification', () => {
+  it('names every coupled construct intersected by one unit, not only the first', () => {
+    const source = '<w:p><w:ins w:id="1"><w:r><w:t>x</w:t></w:r></w:ins>'
+      + '<w:commentRangeStart w:id="0"/><w:r><w:t>x</w:t></w:r><w:commentRangeEnd w:id="0"/></w:p>'
+    const rendered = '<w:p><w:r><w:t>x</w:t></w:r></w:p>'
+    const result = classifyIndependentProperties(strToU8(source), strToU8(rendered), {
+      part: DOCUMENT_XML,
+      baseOffset: 100,
+    })
+
+    expect(result.coupled.map(candidate => candidate.name)).toEqual([
+      'w:ins',
+      'w:commentRangeStart',
+      'w:commentRangeEnd',
+    ])
+    expect(result.coupled.map(candidate => candidate.part)).toEqual([
+      DOCUMENT_XML,
+      DOCUMENT_XML,
+      DOCUMENT_XML,
+    ])
+    expect(result.coupled.map(candidate => candidate.offset)).toEqual([
+      100 + source.indexOf('<w:ins '),
+      100 + source.indexOf('<w:commentRangeStart'),
+      100 + source.indexOf('<w:commentRangeEnd'),
+    ])
+  })
+
+  it('finds constructs nested in sdtContent and a paragraph without naming their containers', () => {
+    const source = '<w:sdt><w:sdtPr><w:alias w:val="Name"/><w:tag w:val="tag"/></w:sdtPr>'
+      + '<w:sdtContent><w:p><m:oMath/><w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple>'
+      + '</w:p></w:sdtContent></w:sdt>'
+    const rendered = '<w:p/>'
+    const result = classifyIndependentProperties(strToU8(source), strToU8(rendered), {
+      part: DOCUMENT_XML,
+    })
+
+    expect(result.coupled.map(candidate => candidate.name)).toEqual(['w:sdt', 'm:oMath', 'w:fldSimple'])
+    expect(result.coupled.map(candidate => candidate.offset)).toEqual([
+      source.indexOf('<w:sdt>'),
+      source.indexOf('<m:oMath/>'),
+      source.indexOf('<w:fldSimple'),
+    ])
+  })
+
+  it('finds a formula nested in a table cell without naming table or paragraph containers', () => {
+    const source = '<w:tbl><w:tr><w:tc><w:tcPr><w:tcW w:w="100" w:type="dxa"/></w:tcPr>'
+      + '<w:p><w:r><w:t>x</w:t></w:r><m:oMathPara><m:oMath><m:r><m:t>y</m:t></m:r></m:oMath></m:oMathPara></w:p>'
+      + '</w:tc></w:tr></w:tbl>'
+    const rendered = '<w:tbl><w:tr><w:tc><w:tcPr><w:tcW w:w="100" w:type="dxa"/></w:tcPr>'
+      + '<w:p><w:r><w:t>x</w:t></w:r></w:p></w:tc></w:tr></w:tbl>'
+    const result = classifyIndependentProperties(strToU8(source), strToU8(rendered))
+
+    expect(result.coupled.map(candidate => candidate.name)).toEqual(['m:oMathPara'])
+  })
+
+  it('finds field markers nested in a run without naming the run or text', () => {
+    const source = '<w:p><w:r><w:t>x</w:t><w:fldChar w:fldCharType="begin"/>'
+      + '<w:instrText xml:space="preserve"> PAGE </w:instrText></w:r></w:p>'
+    const rendered = '<w:p><w:r><w:t>x</w:t></w:r></w:p>'
+    const result = classifyIndependentProperties(strToU8(source), strToU8(rendered))
+
+    expect(result.coupled.map(candidate => candidate.name)).toEqual(['w:fldChar', 'w:instrText'])
+  })
+
+  it('does not turn bookmarks, proofing markers, or a page-break hint reached by recursion into refusals', () => {
+    const source = '<w:p><w:bookmarkStart w:id="0" w:name="mark"/><w:proofErr w:type="spellStart"/>'
+      + '<w:sdt><w:sdtContent><w:p><w:r><w:lastRenderedPageBreak/><w:t>x</w:t></w:r>'
+      + '<w:bookmarkEnd w:id="0"/></w:p></w:sdtContent></w:sdt></w:p>'
+    const rendered = '<w:p><w:r><w:t>x</w:t></w:r></w:p>'
+    const result = classifyIndependentProperties(strToU8(source), strToU8(rendered))
+
+    expect(result.coupled.map(candidate => candidate.name)).toEqual(['w:sdt'])
+  })
 })

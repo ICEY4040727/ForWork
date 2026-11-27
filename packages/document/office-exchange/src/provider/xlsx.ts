@@ -88,7 +88,7 @@ import { parseSnapshotSourceState } from '../source/snapshot-state.ts'
 import { parseSourceState, SourceStateError } from '../source/source-state.ts'
 import type { OfficeSourceFormat, OfficeSourceState, SheetSummary, UnitAnchor } from '../source/source-state.ts'
 import { buildSplicePlan, classifyIndependentProperties } from '../source/splice.ts'
-import type { CurrentUnit, SpliceOperation } from '../source/splice.ts'
+import type { CoupledConstructCandidate, CurrentUnit, SpliceOperation } from '../source/splice.ts'
 import { digestSheetCell } from '../source/unit-digest.ts'
 import {
   CDATA_CLOSE,
@@ -6257,21 +6257,29 @@ function renderWorksheetCell(
     ? WORKBOOK_TEXT_ENCODER.encode(`${open}/>`)
     : WORKBOOK_TEXT_ENCODER.encode(`${open}>${content.body}</${qname}>`)
   if (source === undefined) return rendered
-  const classification = classifyIndependentProperties(
-    sheet.bytes.subarray(source.start, source.end),
-    rendered,
-  )
-  const candidate = classification.coupled[0]
-  if (candidate !== undefined) {
+  const classification = classifyIndependentProperties(sheet.bytes.subarray(source.start, source.end), rendered)
+  if (classification.coupled.length > 0) {
     throw new OfficeExchangeError(
       'unsupported-feature',
-      `${candidate.name} in ${sheet.part} at ${reference}: ${candidate.detail}`,
+      worksheetCoupledMessage(sheet.sheetId, sheet.part, reference, classification.coupled),
     )
   }
   // Independence merging only applies to Word property containers; a worksheet cell has none.
   return rendered
 }
 
+/** One cell's coupled-construct refusal entry, ready for joining. */
+interface WorksheetCoupledMessageEntry {
+  /** Element or marker named in the refusal. */
+  readonly element: string
+  /** Why the construct blocks the edit. */
+  readonly detail: string
+}
+
+/**
+ * Refuse an edit to a cell whose source representation couples it to other
+ * stored content, naming the sheet, the cell, and every coupled construct.
+ */
 function worksheetRefuseCoupledCell(
   state: WorksheetSpliceState,
   sheet: WorksheetPartState,
@@ -6282,7 +6290,10 @@ function worksheetRefuseCoupledCell(
   if (formulaType === 'shared' || formulaType === 'array' || formulaType === 'dataTable') {
     throw new OfficeExchangeError(
       'unsupported-feature',
-      `cell ${reference} in ${sheet.part} carries a ${formulaType} formula coupled to other cells`,
+      worksheetCoupledMessage(sheet.sheetId, sheet.part, reference, [{
+        element: formulaType,
+        detail: `carries a ${formulaType} formula coupled to other cells`,
+      }]),
     )
   }
   if (source.type === 's') {
@@ -6307,16 +6318,50 @@ function worksheetRefuseCoupledCell(
     if (entry.rich) {
       throw new OfficeExchangeError(
         'unsupported-feature',
-        `cell ${reference} in ${sheet.part} is a rich-text shared string in ${SHARED_STRINGS_PART}`,
+        worksheetCoupledMessage(sheet.sheetId, sheet.part, reference, [{
+          element: 'rich-text shared string',
+          detail: `is a rich-text shared string in ${SHARED_STRINGS_PART}`,
+        }]),
       )
     }
   }
   if (source.inline?.rich === true) {
     throw new OfficeExchangeError(
       'unsupported-feature',
-      `cell ${reference} in ${sheet.part} carries rich inline text coupled to the edited value`,
+      worksheetCoupledMessage(sheet.sheetId, sheet.part, reference, [{
+        element: 'rich inline text',
+        detail: 'carries rich inline text coupled to the edited value',
+      }]),
     )
   }
+}
+
+/** One refusal message entry per distinct coupled element in source order. */
+function worksheetCoupledMessage(
+  sheetId: string,
+  part: string,
+  reference: string,
+  candidates: readonly CoupledConstructCandidate[] | readonly WorksheetCoupledMessageEntry[],
+): string {
+  interface DistinctEntry {
+    readonly entry: WorksheetCoupledMessageEntry
+    count: number
+  }
+  const distinct: DistinctEntry[] = []
+  for (const candidate of candidates) {
+    const entry = 'name' in candidate
+      ? { element: candidate.name, detail: candidate.detail }
+      : candidate
+    const previous = distinct.find(item => item.entry.element === entry.element)
+    if (previous === undefined) {
+      distinct.push({ entry, count: 1 })
+    } else {
+      previous.count += 1
+    }
+  }
+  return distinct
+    .map(({ entry, count }) => `${entry.element} in ${part} at ${sheetId}!${reference}: ${entry.detail}${count > 1 ? ` (×${String(count)})` : ''}`)
+    .join('; ')
 }
 
 function worksheetCellContent(

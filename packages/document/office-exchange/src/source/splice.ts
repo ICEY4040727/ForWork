@@ -245,6 +245,17 @@ export interface CoupledConstructCandidate {
   readonly detail: string
 }
 
+/**
+ * Where a unit span sits in its source part, so each coupled candidate can name
+ * an absolute location instead of only a span-relative offset.
+ */
+export interface UnitSpanLocation {
+  /** OPC part name that owns the span, for example `word/document.xml`. */
+  readonly part: string
+  /** Absolute byte offset of the span's first byte in the part; defaults to 0. */
+  readonly baseOffset?: number
+}
+
 /** The result of comparing a source unit span with its rendered replacement. */
 export interface IndependentPropertyClassification {
   /** Whitelisted source properties the renderer did not reproduce. */
@@ -253,6 +264,20 @@ export interface IndependentPropertyClassification {
   readonly rootAttributes: readonly IndependentProperty[]
   /** Unreproduced constructs outside the whitelist; never merged. */
   readonly coupled: readonly CoupledConstructCandidate[]
+}
+
+/** A coupled candidate located in its owning source part. */
+export interface LocatedCoupledConstructCandidate extends CoupledConstructCandidate {
+  /** OPC part name that owns the candidate. */
+  readonly part: string
+  /** Inclusive byte offset of the candidate in the part, not in the span. */
+  readonly offset: number
+}
+
+/** A classification whose coupled candidates carry their owning part and absolute offset. */
+export interface LocatedIndependentPropertyClassification extends IndependentPropertyClassification {
+  /** Unreproduced constructs, each located in its owning source part. */
+  readonly coupled: readonly LocatedCoupledConstructCandidate[]
 }
 
 /** Property container local names whose children are carried instead of refused. */
@@ -336,6 +361,7 @@ const WORD_CONTENT_ELEMENTS: ReadonlySet<string> = new Set([
   'p',
   'r',
   't',
+  'delText',
   'br',
   'tab',
   'cr',
@@ -349,6 +375,34 @@ const WORD_CONTENT_ELEMENTS: ReadonlySet<string> = new Set([
   'smartTag',
   'customXml',
 ])
+
+/** Word containers whose children are scanned without naming the container itself. */
+const WORD_STRUCTURE_CONTAINERS: ReadonlySet<string> = new Set([
+  'p',
+  'r',
+  'tbl',
+  'tr',
+  'tc',
+  'sdtContent',
+])
+
+/** Word property containers the candidate scan skips instead of naming their metadata. */
+const WORD_SKIPPED_STRUCTURE_ELEMENTS: ReadonlySet<string> = new Set(['sdtPr', 'sdtEndPr'])
+
+/** Word positional markers that may be unreproduced without becoming a refusal. */
+const WORD_BENIGN_MARKERS: ReadonlySet<string> = new Set([
+  'bookmarkStart',
+  'bookmarkEnd',
+  'proofErr',
+  'lastRenderedPageBreak',
+])
+
+const MATH_NAMESPACES: ReadonlySet<string> = new Set([
+  'http://schemas.openxmlformats.org/officeDocument/2006/math',
+  'http://purl.oclc.org/ooxml/officeDocument/math',
+])
+
+const MATH_FORMULA_ELEMENTS: ReadonlySet<string> = new Set(['oMath', 'oMathPara'])
 
 const SHEET_CONTENT_ELEMENTS: ReadonlySet<string> = new Set(['c', 'v', 'f', 'is', 't'])
 
@@ -445,7 +499,15 @@ export function buildSplicePlan(input: SplicePlanInput): SplicePlan {
  * caller to re-emit on the rendered root tag. Everything else the renderer did
  * not reproduce is a candidate coupled construct, including revision-change
  * metadata, tracked-change wrappers, comment ranges, content controls, field
- * markup, and shared or array formulas.
+ * markup, formulas, and shared or array formulas.
+ *
+ * The candidate scan recurses through the content containers `w:p`, `w:r`,
+ * `w:tbl`, `w:tr`, `w:tc`, and `w:sdtContent`, so a construct nested inside a
+ * content control, a table cell, or a run is found and named while the
+ * container itself is not a candidate. A formula is a terminal candidate: its
+ * OMML internals are not named. Content-control properties (`w:sdtPr`,
+ * `w:sdtEndPr`) and positional markers (`w:bookmarkStart`, `w:bookmarkEnd`,
+ * `w:proofErr`, `w:lastRenderedPageBreak`) are not constructs.
  *
  * Text content differences are the edit itself and are ignored. Attribute
  * presence, not value, decides whether a root attribute was reproduced, so a
@@ -455,6 +517,49 @@ export function buildSplicePlan(input: SplicePlanInput): SplicePlan {
  * @returns Whitelisted properties to merge and unreproduced coupled candidates.
  */
 export function classifyIndependentProperties(
+  sourceSpanBytes: Uint8Array,
+  renderedUnitBytes: Uint8Array,
+): IndependentPropertyClassification
+/**
+ * Compare a source unit span with its rendered replacement and locate every
+ * coupled candidate in its owning part.
+ *
+ * The `offset` of each candidate is `baseOffset + start`, so a provider that
+ * passes `part.bytes.subarray(edit.start, edit.end)` reports absolute part
+ * offsets by passing `baseOffset: edit.start`.
+ * @param sourceSpanBytes - Uncompressed source bytes of the unit's anchor span.
+ * @param renderedUnitBytes - Bytes the provider rendered for the same unit.
+ * @param location - Owning part and the span's absolute byte offset in it.
+ * @returns Whitelisted properties to merge and located coupled candidates.
+ */
+export function classifyIndependentProperties(
+  sourceSpanBytes: Uint8Array,
+  renderedUnitBytes: Uint8Array,
+  location: UnitSpanLocation,
+): LocatedIndependentPropertyClassification
+export function classifyIndependentProperties(
+  sourceSpanBytes: Uint8Array,
+  renderedUnitBytes: Uint8Array,
+  location?: UnitSpanLocation,
+): IndependentPropertyClassification | LocatedIndependentPropertyClassification {
+  const classification = classifyUnitSpan(sourceSpanBytes, renderedUnitBytes)
+  if (location === undefined) return classification
+  return {
+    merge: classification.merge,
+    rootAttributes: classification.rootAttributes,
+    coupled: classification.coupled.map(candidate => ({
+      name: candidate.name,
+      xml: candidate.xml,
+      start: candidate.start,
+      end: candidate.end,
+      detail: candidate.detail,
+      part: location.part,
+      offset: (location.baseOffset ?? 0) + candidate.start,
+    })),
+  }
+}
+
+function classifyUnitSpan(
   sourceSpanBytes: Uint8Array,
   renderedUnitBytes: Uint8Array,
 ): IndependentPropertyClassification {
@@ -1093,6 +1198,26 @@ function isSheetElement(element: ParsedElement): boolean {
   return SHEET_NAMESPACES.has(element.namespace) || element.namespace === 'x' || element.namespace === ''
 }
 
+function isMathElement(element: ParsedElement): boolean {
+  return MATH_NAMESPACES.has(element.namespace) || element.namespace === 'm'
+}
+
+function isFormulaElement(element: ParsedElement): boolean {
+  return isMathElement(element) && MATH_FORMULA_ELEMENTS.has(element.localName)
+}
+
+function isTransparentStructureElement(element: ParsedElement): boolean {
+  return isWordElement(element) && WORD_STRUCTURE_CONTAINERS.has(element.localName)
+}
+
+function isSkippedStructureElement(element: ParsedElement): boolean {
+  return isWordElement(element) && WORD_SKIPPED_STRUCTURE_ELEMENTS.has(element.localName)
+}
+
+function isBenignMarker(element: ParsedElement): boolean {
+  return isWordElement(element) && WORD_BENIGN_MARKERS.has(element.localName)
+}
+
 function propertyContainerOf(element: ParsedElement): PropertyContainer | undefined {
   if (!isWordElement(element) || !PROPERTY_CONTAINERS.has(element.localName)) return undefined
   return element.localName as PropertyContainer
@@ -1115,6 +1240,9 @@ function isSharedFormula(element: ParsedElement): boolean {
 }
 
 function candidateDetail(element: ParsedElement): string {
+  if (isFormulaElement(element)) {
+    return `formula ${element.qname} overlaps the edited unit`
+  }
   if (REVISION_CHANGE_ELEMENTS.has(element.localName)) {
     return `revision-change metadata ${element.qname} is not reproduced by the renderer`
   }
@@ -1162,8 +1290,18 @@ function scanStructure(root: ParsedElement): StructureScan {
   const visitCandidates = (element: ParsedElement): void => {
     for (const child of element.children) {
       if (propertyContainerOf(child) !== undefined) continue
+      if (isSkippedStructureElement(child)) continue
+      if (isBenignMarker(child)) continue
       if (isSharedFormula(child)) {
         candidates.push({ element: child, detail: candidateDetail(child) })
+        continue
+      }
+      if (isFormulaElement(child)) {
+        candidates.push({ element: child, detail: candidateDetail(child) })
+        continue
+      }
+      if (isTransparentStructureElement(child)) {
+        visitCandidates(child)
         continue
       }
       if (isContentElement(child)) continue
