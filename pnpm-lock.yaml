@@ -3080,6 +3080,9 @@ importers:
       '@forwork/client-ui-file-drag':
         specifier: workspace:*
         version: link:../../client/ui-file-drag
+      '@forwork/client-ui-frame':
+        specifier: workspace:*
+        version: link:../../client/ui-frame
       '@forwork/client-ui-goal':
         specifier: workspace:*
         version: link:../../client/ui-goal
@@ -4686,6 +4689,12 @@ importers:
       react:
         specifier: ^18.2.0
         version: 18.3.1
+
+  packages/client/ui-frame:
+    devDependencies:
+      '@forwork/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
 
   packages/client/ui-goal:
     devDependencies:

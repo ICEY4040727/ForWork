@@ -1,0 +1,46 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/client/ui-frame/README.md
+/:
+  en: 8058aef76efafe0f
+  zh: a943fc62bfdf6927
+/forwork-client-ui-frame:
+  en: b98a09d73ce09da5
+  zh: 70fadce80f5ff28e
+/forwork-client-ui-frame/summary:
+  en: 51f2f065067d9d2f
+  zh: 9c9df52254db02f3
+/forwork-client-ui-frame/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/forwork-client-ui-frame/use-this-package:
+  en: 7e35d682abff6438
+  zh: 4a3b01149d70140d
+/forwork-client-ui-frame/understand-the-implementation:
+  en: 6fd999bd58c7f536
+  zh: 6524d633657cfba6
+/forwork-client-ui-frame/further-exploration:
+  en: 9048285bcc92c7f4
+  zh: 892ec6d42ca75dab
+/forwork-client-ui-frame/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/forwork-client-ui-frame/model-experience/frame-composition:
+  en: f40bcde3bc652a64
+  zh: 48d95449572264f0
+/forwork-client-ui-frame/model-experience/frame-composition/what-the-model-sees:
+  en: 0fd2aca428cb28fb
+  zh: 215b9945cc6d2277
+/forwork-client-ui-frame/model-experience/frame-composition/token-effect:
+  en: 0927f1fb8b28bc46
+  zh: ecbc87a55372278d
+/forwork-client-ui-frame/model-experience/frame-composition/kv-cache-effect:
+  en: 470bd4771cb35151
+  zh: 53e334c0fd7ce80b
+/forwork-client-ui-frame/known-limitations-and-deferred-work:
+  en: 35a565ec9cfee727
+  zh: 5e8d6bf39987129d
+/forwork-client-ui-frame/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 3bb0c20c93f16f98
