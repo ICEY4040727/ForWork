@@ -46,7 +46,7 @@ import type { OfficeTitleProps } from '../src/client/OfficeTitle.tsx'
 import { createOfficeRestore } from '../src/client/restore.ts'
 import type { OfficeRestoreState } from '../src/client/restore.ts'
 import type { OfficeDocumentRemote } from '../src/client/useOfficeDocument.ts'
-import { de, en, es, fr, ja, pt, ru, zh, type OfficeEditorKey } from '../src/client/locales.ts'
+import { en, zh, type OfficeEditorKey } from '../src/client/locales.ts'
 import { stubMeasuredSurface } from './panel.tsx'
 
 const ADDRESS = 'dsh-resource://file/session/s-1/work/budget.xlsx'
@@ -293,7 +293,7 @@ describe('ui-office-editor apply', () => {
     expect(definition?.patterns).toEqual(['*.docx', '*.docm', '*.xlsx', '*.xlsm', '*.doc', '*.xls', '*.ppt'])
     expect(definition?.priority).toBe('builtin')
     expect(definition?.keepMounted).toBe(true)
-    expect(dictionaries.get('officeEditor')).toEqual({ zh, en, ja, es, fr, de, ru, pt })
+    expect(dictionaries.get('officeEditor')).toEqual({ zh, en })
     expect(registered.map(entry => [entry.name, entry.key, entry.locale, entry.component])).toEqual([
       ['sidebar.right.pane.tab', OFFICE_ID, 'officeEditor', OfficePanel],
       ['sidebar.right.pane.tab.title', OFFICE_ID, undefined, OfficeTitle],

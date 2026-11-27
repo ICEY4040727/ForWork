@@ -212,15 +212,13 @@ describe('packageRoot', () => {
 })
 
 describe('readTitles', () => {
-  it('keeps every readable title and skips missing or invalid locale files', () => {
+  it('reads only English and Chinese titles and skips invalid or non-shipped locale files', () => {
     const root = fixture({
       'locale/en.json': '{"meta":{"title":"Mek Git"}}',
-      'locale/zh.json': '{"meta":{"title":"Mek 仓库"}}',
-      'locale/ja.json': '{not json',
-      'locale/es.json': '{"meta":{"title":42}}',
-      'locale/fr.json': '{"meta":{"title":""}}',
+      'locale/zh.json': '{"meta":{"title":42}}',
+      'locale/ja.json': '{"meta":{"title":"Mek Git JA"}}',
     })
-    expect(readTitles(root)).toEqual({ en: 'Mek Git', zh: 'Mek 仓库' })
+    expect(readTitles(root)).toEqual({ en: 'Mek Git' })
   })
 
   it('returns undefined when the package ships no title', () => {

@@ -3,7 +3,7 @@ import type { Context } from '@forwork/cordis'
 import type {} from '../index.ts'
 import type { Config } from '../../config.ts'
 import { LazyExcelBody } from './LazyExcelBody.tsx'
-import { en, ja, es, fr, de, ru, pt, zh } from './locales.ts'
+import { en, zh } from './locales.ts'
 
 /**
  * Register the browser Excel viewer and its lifecycle-owned slot.
@@ -12,7 +12,7 @@ import { en, ja, es, fr, de, ru, pt, zh } from './locales.ts'
  */
 export function apply(ctx: Context, limits: Config['excel']): void {
   const id = '@forwork/client-ui-sidebar-documentpreview/excel'
-  ctx.effect(() => ctx.locale.register('sidebarExcel', { zh, en, ja, es, fr, de, ru, pt }))
+  ctx.effect(() => ctx.locale.register('sidebarExcel', { zh, en }))
   const t = ctx.locale.bind('sidebarExcel')
   ctx.effect(() => ctx.documentPreviews.register({
     id, extensions: ['xlsx', 'xlsm', 'xls', 'csv', 'tsv'], binaryExtensions: ['xlsx', 'xlsm', 'xls'], priority: 'builtin',

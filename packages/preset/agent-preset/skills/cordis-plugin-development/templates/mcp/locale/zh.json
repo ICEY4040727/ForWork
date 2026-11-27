@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "演示 MCP 连接",
+    "description": "连接远程 MCP 服务器，让 Agent 可以使用其工具。"
+  }
+}

@@ -1,4 +1,3 @@
-import { SHIPPED_LOCALE_IDS } from '../../../../scripts/shipped-locales.ts'
 /** locale apply wiring: service + dictionaries provision, declaration-aware
  * Language row registration, snapshot projection into the row store, and
  * recovery after an HMR collapse of the declaring entry. */
@@ -156,7 +155,7 @@ describe('locale apply', () => {
     const { entry, instance, face } = faceOf(b.slots)
     // The inject-time re-sync sealed the init window: the mirror is current.
     expect(instance.getSnapshot().active).toBe('en')
-    expect(instance.getSnapshot().options.map(o => o.id).sort()).toEqual([...SHIPPED_LOCALE_IDS].sort())
+    expect(instance.getSnapshot().options.map(o => o.id).sort()).toEqual(['en', 'zh'])
     // Copy rides the standard locale seat: the entry declares the namespace.
     expect(entry.locale).toBe(SETTINGS_NS)
     expect(locale.bind(SETTINGS_NS)('language.title')).toBe('Language')
@@ -185,27 +184,17 @@ describe('locale apply', () => {
     expect(instance.getSnapshot().options).toEqual([
       { id: 'zh', label: '中文' },
       { id: 'en', label: 'English' },
-      { id: 'ja', label: '日本語' },
-      { id: 'es', label: 'Español' },
-      { id: 'fr', label: 'Français' },
-      { id: 'de', label: 'Deutsch' },
-      { id: 'ru', label: 'Русский' },
-      { id: 'pt', label: 'Português' },
       { id: 'it', label: 'Italiano' },
     ])
 
     await languagePack.dispose()
-    expect(instance.getSnapshot().options.map(option => option.id)).toEqual(['zh', 'en', 'ja', 'es', 'fr', 'de', 'ru', 'pt'])
+    expect(instance.getSnapshot().options.map(option => option.id)).toEqual(['zh', 'en'])
   })
 
   it.each([
-    ['ja', '日本語', '言語', 'キャンセル'],
-    ['es', 'Español', 'Idioma', 'Cancelar'],
-    ['fr', 'Français', 'Langue', 'Annuler'],
-    ['de', 'Deutsch', 'Sprache', 'Abbrechen'],
-    ['ru', 'Русский', 'Язык', 'Отмена'],
-    ['pt', 'Português', 'Idioma', 'Cancelar'],
-  ])('restores %s from the Host and releases its language and dictionaries on unload', async (id, label, languageTitle, cancel) => {
+    ['zh', '语言', '取消'],
+    ['en', 'Language', 'Cancel'],
+  ])('restores built-in %s from the Host and serves its copy', async (id, languageTitle, cancel) => {
     const b = await bench(id)
     onTestFinished(() => b.ctx.fiber.dispose())
     declareItems(b.slots)
@@ -222,11 +211,6 @@ describe('locale apply', () => {
     expect(b.mutate.mock.calls.at(-1)?.[1]).toEqual([{ op: 'set', path: ['preference'], value: id }])
     await fiber.dispose()
     expect(locale.getSnapshot().locales.map(option => option.id)).toEqual(['zh', 'en'])
-    expect(() => { locale.setLocale(id) }).toThrow('not registered')
-    const remove = locale.addLanguage({ id, label, fallback: 'en' })
-    locale.setLocale(id)
-    expect(locale.bind('common')('cancel')).toBe('cancel')
-    remove()
   })
 
   it('loads and refreshes the explicit Host preference after nonblocking activation', async () => {

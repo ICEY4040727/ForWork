@@ -1,5 +1,5 @@
 import { SHIPPED_LOCALE_IDS } from '../../../scripts/shipped-locales.ts'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, onTestFinished, vi } from 'vitest'
@@ -23,13 +23,16 @@ it('uses the confirmed Chinese language for recovery before Host settings are av
   expect(readDesktopLocaleCache(directory)).toBe('en')
 })
 
-it('uses the confirmed Japanese language for recovery before Host settings are available', () => {
+it('falls back to the system language when the cache names a removed language', () => {
   const directory = fixture()
-  writeDesktopLocaleCache(directory, 'ja')
+  mkdirSync(join(directory, 'desktop'))
+  writeFileSync(join(directory, 'desktop', 'locale-cache'), 'ja\n')
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  onTestFinished(() => { warn.mockRestore() })
   const cached = readDesktopLocaleCache(directory)
-  const locale = cached === undefined ? resolveDesktopStartupLocale(null, ['en-US']) : resolveDesktopLocale(cached)
-  expect(locale.id).toBe('ja')
-  expect(locale.messages.getDiagnosticReport).toBe('診断レポートを取得')
+  expect(cached).toBeUndefined()
+  expect(warn).toHaveBeenCalled()
+  expect(resolveDesktopStartupLocale(cached ?? null, ['en-US']).id).toBe('en')
 })
 
 it.each(SHIPPED_LOCALE_IDS)('restores the confirmed shipped language %s before Host settings are available', (id) => {

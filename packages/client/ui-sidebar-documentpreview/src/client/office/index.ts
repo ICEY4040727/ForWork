@@ -7,7 +7,7 @@ import type {} from '@forwork/client-locale/client'
 import type {} from '@forwork/api-workspace-files/remote'
 import { failureLine } from '../failure-line.ts'
 import { documentTabInfoFactory } from '../document/contract.ts'
-import { en, ja, es, fr, de, ru, pt, zh, type OfficePreviewKey } from './locales.ts'
+import { en, zh, type OfficePreviewKey } from './locales.ts'
 import { OfficePreviewCache, type ReadOfficeBytes, type ReadOfficeDocument } from './cache.ts'
 import { pdfBodyRegistration } from '../pdf/index.ts'
 import { LazyPdfBody } from '../pdf/LazyPdfBody.tsx'
@@ -31,7 +31,7 @@ declare module '@forwork/client-ui-slots' {
 export function apply(ctx: Context, config: Config['office']): void {
   const id = '@forwork/client-ui-sidebar-documentpreview/office'
   const extensions = ['doc', 'docx', 'docm', 'ppt', 'pptx']
-  ctx.effect(() => ctx.locale.register('sidebarOffice', { zh, en, ja, es, fr, de, ru, pt }))
+  ctx.effect(() => ctx.locale.register('sidebarOffice', { zh, en }))
   const t = ctx.locale.bind('sidebarOffice')
   const unavailable: ReadOfficeDocument = (_file, signal) => {
     signal.throwIfAborted()

@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makeTranslate } from '@forwork/client-test-runtime'
 import { useDisclosure } from '@forwork/client-ui-chat/src/client/chat/use-disclosure.ts'
-import { ja, zh } from '../src/client/locales.ts'
+import { en, zh } from '../src/client/locales.ts'
 import { QuestionReplyBubble, QuestionReplyView } from '../src/client/QuestionReplyView.tsx'
 import type { QuestionReplyData } from '../src/client/question-reply.ts'
 
@@ -45,9 +45,9 @@ const data = {
   time: 1,
 } satisfies QuestionReplyData
 describe('QuestionReplyView', () => {
-  it('names answered batches in Japanese', () => {
-    render(<QuestionReplyBubble data={data} t={makeTranslate(ja)} />)
-    expect(screen.getByRole('group', { name: '質問と回答' })).toBeTruthy()
+  it('names answered batches in English', () => {
+    render(<QuestionReplyBubble data={data} t={makeTranslate(en)} />)
+    expect(screen.getByRole('group', { name: 'Questions and answers' })).toBeTruthy()
   })
 
   it('shows paired questions and answers immediately without auxiliary option content', () => {
