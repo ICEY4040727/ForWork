@@ -139,7 +139,7 @@ export function buildDocumentSnapshot(payload: DocumentPayload): UnitSnapshot {
  */
 function validateWorkbookPayload(payload: WorkbookPayload): void {
   const sheets = payload.sheets
-  if (Array.isArray(sheets) === false || sheets.length === 0) {
+  if (!Array.isArray(sheets) || sheets.length === 0) {
     throw new SnapshotBuildError('A workbook requires at least one sheet')
   }
   const seenNames = new Set<string>()
@@ -246,7 +246,7 @@ function parseCoordinate(cell: CellPayload): { row: number; column: number } {
  * forbidden control character (`\r`, `\n`, or `\x1A`).
  */
 function validateParagraphs(paragraphs: readonly string[]): void {
-  if (Array.isArray(paragraphs) === false) {
+  if (!Array.isArray(paragraphs)) {
     throw new SnapshotBuildError('A document requires a paragraphs array')
   }
   paragraphs.forEach((paragraph, index) => {

@@ -41,7 +41,7 @@ const OTHER_RECORD = credentialKey('llm-drain', 'beta')
 const cleanups: Array<() => Promise<void>> = []
 
 afterEach(async () => {
-  await setGate(Promise.resolve())
+  setGate(Promise.resolve())
   while (cleanups.length > 0) await cleanups.pop()!()
 })
 
@@ -55,7 +55,7 @@ describe('write-drain teardown', () => {
     const service = ctx.credentials
 
     let release!: () => void
-    await setGate(new Promise<void>((resolveGate) => {
+    setGate(new Promise<void>((resolveGate) => {
       release = resolveGate
     }))
     const first = service.set(KEY, 'one')
@@ -86,7 +86,7 @@ describe('write-drain teardown', () => {
     const service = ctx.credentials
 
     let release!: () => void
-    await setGate(new Promise<void>((resolveGate) => {
+    setGate(new Promise<void>((resolveGate) => {
       release = resolveGate
     }))
     const first = service.modifyRecord(RECORD, () => Promise.resolve({ kind: 'grant', payload: { v: 1 } }))

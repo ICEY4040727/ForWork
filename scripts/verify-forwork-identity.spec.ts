@@ -33,7 +33,7 @@ function write(root: string, relativePath: string, text: string): void {
 
 function fixture(): string {
   const root = mkdtempSync(join(tmpdir(), 'forwork-identity-'))
-  onTestFinished(() => rmSync(root, { recursive: true, force: true }))
+  onTestFinished(() => { rmSync(root, { recursive: true, force: true }) })
   for (const file of REQUIRED_FILES) write(root, file, '')
   return root
 }

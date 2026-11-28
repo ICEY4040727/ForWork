@@ -47,7 +47,7 @@ function write(root: string, file: string, text: string): void {
 /** Write a workspace whose declared @univerjs/core dependency matches the runtime notice. */
 function createRoot(notices = VALID_NOTICES): string {
   const root = mkdtempSync(join(tmpdir(), 'forwork-license-notices-'))
-  onTestFinished(() => rmSync(root, { recursive: true, force: true }))
+  onTestFinished(() => { rmSync(root, { recursive: true, force: true }) })
   write(root, NOTICES, notices)
   write(root, 'LICENSE', MIT_LICENSE)
   write(root, 'package.json', `${JSON.stringify({ name: 'fixture-root', private: true, workspaces: ['packages/*/*'] }, null, 2)}\n`)
