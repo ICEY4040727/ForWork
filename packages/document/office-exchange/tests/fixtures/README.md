@@ -45,8 +45,9 @@ construct class in FR-004 of `specs/002-in-place-ooxml-save`.
 | `generate.mjs` | Regenerates every fixture above. |
 
 Real legacy `.doc` and `.ppt` conversions in `legacy.spec.ts` reuse the Web preview's committed
-fixtures at `apps/web/tests/fixtures/office/preview.doc` and `preview.ppt`, whose provenance is
-documented in that directory's README.
+fixtures at `apps/web/tests/fixtures/office/preview.doc` and `preview.ppt`; that directory's README
+names the upstream LibreOffice Kit fixture files and the Word and PowerPoint 97 export filters that
+produced them.
 
 ## Regenerate
 
@@ -70,8 +71,8 @@ tree prints `fixtures are deterministic (34 checked)`. Run it after editing `gen
 fixture assertion.
 
 The `.doc` and `.ppt` fixtures are not regenerated here: the tests read them from the Web preview's
-committed fixtures at `apps/web/tests/fixtures/office`, whose generator and provenance are
-documented in that directory's README.
+committed fixtures at `apps/web/tests/fixtures/office`; that directory's README names the upstream
+LibreOffice Kit fixtures and their export filters.
 
 Output is byte-for-byte reproducible: archive entries are sorted and written with the fixed
 `FIXED_DATE` timestamp, workbook properties are pinned to the same date, and no random ids or

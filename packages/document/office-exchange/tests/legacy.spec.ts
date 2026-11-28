@@ -13,7 +13,7 @@ import { convertLegacyFile, legacyTarget } from '../src/provider/legacy.ts'
 import { readWorkbook } from '../src/provider/xlsx.ts'
 
 const XLS_FIXTURE = fileURLToPath(new URL('./fixtures/legacy.xls', import.meta.url))
-/** Real legacy documents committed for the Web preview; provenance in `apps/web/tests/fixtures/office/README.md`. */
+/** Real legacy files for the Web preview; upstream Kit fixtures and 97 filters are named in `apps/web/tests/fixtures/office/README.md`. */
 const DOC_FIXTURE = fileURLToPath(new URL('../../../../apps/web/tests/fixtures/office/preview.doc', import.meta.url))
 const PPT_FIXTURE = fileURLToPath(new URL('../../../../apps/web/tests/fixtures/office/preview.ppt', import.meta.url))
 
