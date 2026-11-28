@@ -16,6 +16,7 @@ import type {
 import { SessionId } from '@forwork/session'
 import type { DocumentCommandEventData } from '@forwork/session'
 import { executeToolFixture } from '@forwork/tool-testkit'
+import type { ToolRunContext } from '@forwork/tools'
 import { RemoteError } from '@forwork/typert-protocol'
 import type { JsonValue } from '@forwork/util-values'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -1145,36 +1146,52 @@ describe('execution context', () => {
         currentVersion: () => 0,
         remember: () => {},
       },
+      fs: h.fs,
+      exchange: { write: vi.fn() },
+      sandboxPolicyOf: () => undefined,
+      declareWrite: async () => {},
       turnOf: () => undefined,
     }
     await expect(executeDocumentTool(
       { name: 'document_read', documentId: 'x' },
       runtime,
-      { summaryCells: 10, maxEditSteps: 10 },
-      { signal: SIGNAL },
+      { summaryCells: 10, maxEditSteps: 10, maxCreateBytes: 10 },
+      { signal: SIGNAL } as ToolRunContext,
     )).rejects.toThrow(/require a calling agent/)
   })
 
-  it('registers all four tools with their schemas', () => {
+  it('registers all five tools with their schemas', () => {
     const registered: { name: string; parameters: Record<string, unknown> }[] = []
     const runtime: DocumentToolRuntime = {
       documents: h.server,
       commands: { execute: vi.fn(), currentVersion: () => 0, remember: () => {} },
+      fs: h.fs,
+      exchange: { write: vi.fn() },
+      sandboxPolicyOf: () => undefined,
+      declareWrite: async () => {},
       turnOf: () => undefined,
     }
     registerDocumentTools({ register: (definition) => { registered.push(definition) } }, runtime, {
       summaryCells: 10,
       maxEditSteps: 10,
+      maxCreateBytes: 10,
     })
     expect(registered.map(definition => definition.name)).toEqual([
       'document_read',
       'document_edit_cells',
       'document_edit_paragraph',
       'document_convert',
+      'document_create',
     ])
     expect(registered[0]?.parameters).toHaveProperty('properties.documentId')
     expect(registered[1]?.parameters).toHaveProperty('properties.operations')
     expect(registered[1]?.parameters).toHaveProperty('properties.operations.items.oneOf')
+    expect(registered[4]?.parameters).toHaveProperty('required', ['path'])
+    expect(registered[4]?.parameters).toHaveProperty('properties.sheets.items.required', ['name'])
+    expect(registered[4]?.parameters).toHaveProperty(
+      'properties.sheets.items.properties.cells.items.required',
+      ['cell'],
+    )
   })
 
   it('reports a classified failure when the Remote is mounted without the command broker', async () => {
@@ -1183,6 +1200,7 @@ describe('execution context', () => {
       await bare.plugin(LocalFileSystem, { cwd: h.root })
       await mountAgentLoopTestDependencies(bare)
       await bare.plugin(OfficeDocumentRemote, { maxBytes: 1024 * 1024 })
+      bare.provide('officeExchange', { write: vi.fn() } as never)
       await bare.plugin(ToolOffice)
       const loop = await mountAgentLoopTestHarness(bare)
       const agent = await loop.create(SessionId('no-broker'), {}, { cwd: h.root })
@@ -1205,6 +1223,7 @@ describe('execution context', () => {
     expect(() => { apply(new Context(), {}) }).toThrow(/officeDocument is absent/)
     expect(() => resolveToolConfig({ summaryCells: 0 })).toThrow(/summaryCells/)
     expect(() => resolveToolConfig({ maxEditSteps: 0 })).toThrow(/maxEditSteps/)
-    expect(resolveToolConfig({})).toEqual({ summaryCells: 200, maxEditSteps: 2_000 })
+    expect(() => resolveToolConfig({ maxCreateBytes: 0 })).toThrow(/maxCreateBytes/)
+    expect(resolveToolConfig({})).toEqual({ summaryCells: 200, maxEditSteps: 2_000, maxCreateBytes: 26_214_400 })
   })
 })

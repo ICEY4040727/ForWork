@@ -3,7 +3,9 @@
  * The seam maps Office files to and from unit snapshots and reports features the
  * editable model cannot preserve; the editor and agent tools consume it without
  * importing a concrete conversion library. The package also hosts the
- * `officeDocument` Remote surface over that seam.
+ * `officeDocument` Remote surface over that seam, and the pure creation
+ * snapshot builders (`create.ts`) that turn terse payloads into writable
+ * snapshots.
  * @module @forwork/office-exchange
  */
 
@@ -12,6 +14,17 @@ export type { WriteRoots } from './authority.ts'
 export { OfficeCommandBroker } from './commands.ts'
 export type { DocumentCommandRequest } from './commands.ts'
 export { detectPreserved } from './detect.ts'
+export {
+  SnapshotBuildError,
+  buildDocumentSnapshot,
+  buildWorkbookSnapshot,
+} from './create.ts'
+export type {
+  CellPayload,
+  DocumentPayload,
+  SheetPayload,
+  WorkbookPayload,
+} from './create.ts'
 export { OfficeExchange } from './service.ts'
 export { OfficeExchangeError } from './errors.ts'
 export type { OfficeExchangeErrorCode } from './errors.ts'

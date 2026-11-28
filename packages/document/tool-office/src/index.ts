@@ -1,25 +1,30 @@
 /**
  * Office document tools: `document_read`, `document_edit_cells`,
- * `document_edit_paragraph`, and `document_convert`.
+ * `document_edit_paragraph`, `document_convert`, and `document_create`.
  *
  * The tools are Host-owned. An edit validates the Session, the workspace root,
  * and the caller's version, then dispatches one correlated command to the live
  * editor; the editor applies the operation and the Host performs the single
  * version-guarded save. Without a live editor the call refuses instead of
- * editing a detached copy.
+ * editing a detached copy. Creation regenerates bytes from a compact payload
+ * and writes them through the Host filesystem seam without ever opening a tab.
  * @module @forwork/tool-office
  */
 
 import type {} from '@forwork/agent'
 import type { Context } from '@forwork/cordis'
+import type {} from '@forwork/fs'
 import z from '@forwork/schemastery'
-import type { DocumentCommandRequest, OfficeCommandOutcome } from '@forwork/office-exchange'
-import type { Session } from '@forwork/session'
+import type { DocumentCommandRequest, OfficeCommandOutcome, SheetPayload } from '@forwork/office-exchange'
+import type {} from '@forwork/office-to-pdf'
+import type {} from '@forwork/sandbox-policy'
 import { defineTool } from '@forwork/tools'
-import type { ToolDefinition } from '@forwork/tools'
+import type { ToolDefinition, ToolRunContext } from '@forwork/tools'
 import type { JsonValue } from '@forwork/util-values'
 import { convertDocument } from './convert.ts'
 import type { ConvertOutput } from './convert.ts'
+import { createDocument } from './create.ts'
+import type { CreateDocumentOutput } from './create.ts'
 import { editCells } from './edit-cells.ts'
 import type { SheetEditInput } from './edit-cells.ts'
 import { editParagraphs } from './edit-paragraph.ts'
@@ -29,13 +34,13 @@ import { failure } from './errors.ts'
 import type { OfficeToolResult } from './errors.ts'
 import { readDocument } from './read.ts'
 import type { DocumentReadOutput } from './read.ts'
-import type { DocumentToolCall, DocumentToolConfig, DocumentToolRuntime } from './runtime.ts'
+import type { DocumentToolCall, DocumentToolConfig, DocumentToolRuntime, RenderPdfPort } from './runtime.ts'
 
 /** Cordis plugin name used by loader diagnostics. */
 export const name = 'tool-office'
 
 /** Services required by the Office document tools. */
-export const inject = ['agents', 'tools', 'officeDocument']
+export const inject = ['agents', 'tools', 'officeDocument', 'fs']
 
 /** Deployment caps for the Office document tools. */
 export interface Config {
@@ -43,12 +48,15 @@ export interface Config {
   summaryCells?: number
   /** Largest single edit operation; omitted uses 2000. */
   maxEditSteps?: number
+  /** Largest regenerated file a creation call may write; omitted uses 25 MiB. */
+  maxCreateBytes?: number
 }
 
 /** Validated caps applied to every tool call. */
 export const Config: z<Config> = z.object({
   summaryCells: z.natural().min(1).default(200),
   maxEditSteps: z.natural().min(1).default(2_000),
+  maxCreateBytes: z.natural().min(1).default(26_214_400),
 })
 
 /** Accepted output of any document tool. */
@@ -57,6 +65,7 @@ export type DocumentToolOutput =
   | EditOutput<SheetEditInput>
   | EditOutput<ParagraphEditInput>
   | ConvertOutput
+  | CreateDocumentOutput
 
 /** One invocation after the tool schema validated its arguments. */
 export type DocumentToolInvocation =
@@ -74,14 +83,19 @@ export type DocumentToolInvocation =
     readonly operations: readonly ParagraphEditInput[]
   }
   | { readonly name: 'document_convert'; readonly path: string }
+  | {
+    readonly name: 'document_create'
+    readonly path: string
+    readonly sheets?: readonly SheetPayload[]
+    readonly paragraphs?: readonly string[]
+  }
 
-/** The narrow execution identity a document tool needs. */
-export interface DocumentToolExecutionContext {
-  /** Calling agent; only its Session is read here. */
-  readonly agent?: { readonly session: Session }
-  /** Caller cancellation. */
-  readonly signal: AbortSignal
-}
+/**
+ * The execution identity a document tool needs: the calling agent, its
+ * cancellation, and the execution object the write-intent waterfall fires as
+ * the actor.
+ */
+export type DocumentToolExecutionContext = ToolRunContext
 
 /** The document id convention shared with the editor's draft identity. */
 const DOCUMENT_ID_HELP = 'Session-scoped document id in the form "<sessionId>:<path>", as returned by document_read.'
@@ -163,6 +177,36 @@ const PARAGRAPH_OPERATION_SCHEMA = {
   },
 } as const
 
+const CREATE_CELL_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    cell: { type: 'string', required: true, description: 'A1 coordinate, e.g. B2.' },
+    value: {
+      oneOf: [{ type: 'string' }, { type: 'number' }, { type: 'boolean' }],
+      description: 'Literal cell value; omit when setting a formula.',
+    },
+    formula: { type: 'string', description: 'Formula text; a leading = is optional.' },
+  },
+} as const
+
+const CREATE_SHEET_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    name: {
+      type: 'string',
+      required: true,
+      description: 'Sheet name, 1-31 characters and unique within the workbook.',
+    },
+    cells: {
+      type: 'array',
+      description: 'Cells to write; omitted creates an empty sheet.',
+      items: CREATE_CELL_SCHEMA,
+    },
+  },
+} as const
+
 const DOCUMENT_ID_PARAMETER = {
   type: 'string',
   required: true,
@@ -207,6 +251,7 @@ export async function executeDocumentTool(
     session,
     scope: { sessionId: session.id, workspaceRoot },
     signal: exec.signal,
+    actor: exec,
   }
   switch (invocation.name) {
     case 'document_read':
@@ -225,6 +270,8 @@ export async function executeDocumentTool(
       })
     case 'document_convert':
       return await convertDocument(call, invocation.path)
+    case 'document_create':
+      return await createDocument(call, invocation)
   }
 }
 
@@ -240,7 +287,7 @@ async function runTool(
 }
 
 /**
- * Register the four Office document tools on a tool registry.
+ * Register the Office document tools on a tool registry.
  * @param tools - tool registry receiving the definitions.
  * @param runtime - Host services consumed by every definition.
  * @param config - deployment caps.
@@ -323,6 +370,37 @@ export function registerDocumentTools(
         return await runTool({ name: 'document_convert', path: args.path }, runtime, config, exec)
       },
     }),
+    defineTool({
+      name: 'document_create',
+      description:
+        'Create a new Office file in the workspace. Supports .xlsx workbooks (named sheets whose cells hold literal values or formulas) and .docx documents (ordered paragraphs). Never overwrites an existing file. Returns the workspace-relative path, the format, and the byte size. The file is written to disk only; it is not opened in the editor.',
+      parameters: {
+        path: {
+          type: 'string',
+          required: true,
+          description: 'Workspace-relative target path ending in .xlsx or .docx; the extension selects the format.',
+        },
+        sheets: {
+          type: 'array',
+          description: 'Workbook content; required for .xlsx, rejected for .docx.',
+          items: CREATE_SHEET_SCHEMA,
+        },
+        paragraphs: {
+          type: 'array',
+          description: 'Document content in order; required for .docx, rejected for .xlsx.',
+          items: { type: 'string' },
+        },
+      },
+      output: OUTPUT,
+      async execute(args, exec) {
+        return await runTool({
+          name: 'document_create',
+          path: args.path,
+          ...(args.sheets === undefined ? {} : { sheets: args.sheets }),
+          ...(args.paragraphs === undefined ? {} : { paragraphs: args.paragraphs }),
+        }, runtime, config, exec)
+      },
+    }),
   ]
   for (const definition of definitions) tools.register(definition)
   return definitions
@@ -334,7 +412,15 @@ function runtimeOf(ctx: Context): DocumentToolRuntime {
   if (documents === undefined) {
     throw new Error('tool-office: officeDocument is absent: mount @forwork/office-exchange')
   }
+  const exchange = ctx.get('officeExchange')
+  if (exchange === undefined) {
+    throw new Error('tool-office: officeExchange is absent: mount @forwork/office-exchange')
+  }
   const broker = ctx.get('officeCommandBroker')
+  const renderer = ctx.get('officeToPdf')
+  const renderPdf: RenderPdfPort | undefined = renderer === undefined
+    ? undefined
+    : (scope, path, priority, signal) => renderer.render(scope, path, priority, signal)
   return {
     documents,
     commands: {
@@ -342,6 +428,15 @@ function runtimeOf(ctx: Context): DocumentToolRuntime {
         documents.dispatchCommand(request, signal),
       currentVersion: documentId => broker?.versionOf(documentId) ?? 0,
       remember: (documentId, version) => { broker?.remember(documentId, version) },
+    },
+    fs: ctx.fs,
+    exchange: {
+      write: (snapshot, format, signal) => exchange.write(snapshot, format, undefined, signal),
+    },
+    ...renderPdf === undefined ? {} : { renderPdf },
+    sandboxPolicyOf: session => ctx.get('sandboxPolicy')?.resolve({ session }),
+    declareWrite: async (target, actor) => {
+      await ctx.waterfall('fs/write-intent', target, actor, () => undefined)
     },
     turnOf: (session) => {
       const boundary = ctx.agents.turnBoundaryOf(session)
@@ -359,13 +454,17 @@ function runtimeOf(ctx: Context): DocumentToolRuntime {
 export function resolveToolConfig(config: Config): DocumentToolConfig {
   const summaryCells = config.summaryCells ?? 200
   const maxEditSteps = config.maxEditSteps ?? 2_000
+  const maxCreateBytes = config.maxCreateBytes ?? 26_214_400
   if (!Number.isSafeInteger(summaryCells) || summaryCells < 1) {
     throw new Error('tool-office: summaryCells must be a positive integer')
   }
   if (!Number.isSafeInteger(maxEditSteps) || maxEditSteps < 1) {
     throw new Error('tool-office: maxEditSteps must be a positive integer')
   }
-  return { summaryCells, maxEditSteps }
+  if (!Number.isSafeInteger(maxCreateBytes) || maxCreateBytes < 1) {
+    throw new Error('tool-office: maxCreateBytes must be a positive integer')
+  }
+  return { summaryCells, maxEditSteps, maxCreateBytes }
 }
 
 /**
