@@ -8,7 +8,7 @@
  * @module @forwork/tool-office/documents
  */
 
-import { resolve } from 'node:path'
+import { relative, resolve, sep } from 'node:path'
 import { assertWithinRoots } from '@forwork/office-exchange'
 import { DocumentId } from '@forwork/session'
 import type { DocumentId as DocumentIdValue, SessionId } from '@forwork/session'
@@ -70,4 +70,18 @@ export async function confinePath(absolutePath: string, workspaceRoot: string): 
  */
 export async function confineToolPath(path: string, workspaceRoot: string): Promise<string> {
   return await confinePath(resolve(workspaceRoot, path), workspaceRoot)
+}
+
+/**
+ * Render one confined absolute path as a workspace-relative path for results.
+ *
+ * Paths in tool results are workspace-relative and use `/` separators on every
+ * platform, so a session log recorded on one machine stays meaningful on
+ * another (data-model.md invariant 6).
+ * @param workspaceRoot - root the path was confined to.
+ * @param absolutePath - confined absolute path inside the root.
+ * @returns the relative path with `/` separators.
+ */
+export function workspaceRelativePath(workspaceRoot: string, absolutePath: string): string {
+  return relative(workspaceRoot, absolutePath).split(sep).join('/')
 }

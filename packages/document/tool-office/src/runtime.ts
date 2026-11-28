@@ -6,6 +6,7 @@
  */
 
 import type { WorkspaceFileScope } from '@forwork/api-workspace-files'
+import type { FileSystem, FsBytesWriteOutcome, FsInfo, FsTarget, FsWriteIntent } from '@forwork/fs'
 import type {
   DocumentCommandRequest,
   DocumentSaveAttribution,
@@ -14,8 +15,12 @@ import type {
   OfficeDocumentSaveResult,
   OfficeDocumentSnapshot,
   OfficeFormat,
+  OfficeWriteResult,
+  UnitSnapshot,
 } from '@forwork/office-exchange'
+import type { OfficeToPdfPriority, RenderedDocumentBytes } from '@forwork/office-to-pdf'
 import type { DocumentId, Session } from '@forwork/session'
+import type { ToolRunContext } from '@forwork/tools'
 
 /** File reads, saves, and legacy conversion over the `officeDocument` Remote. */
 export interface OfficeDocumentPort {
@@ -84,12 +89,100 @@ export interface DocumentCommandExecutor {
   remember(documentId: DocumentId, version: number): void
 }
 
+/** The subset of the `fs` service the creation and export capabilities use. */
+export interface DocumentFileSystemPort {
+  /**
+   * Resolve a path into this backend's stable target identity.
+   * @param path - absolute or workspace-relative path.
+   * @param opts - optional cwd base and cancellation.
+   * @returns the resolved target.
+   */
+  resolve(path: string, opts?: { cwd?: string; signal?: AbortSignal }): Promise<FsTarget>
+
+  /**
+   * Observe a target's metadata, or `undefined` when it is absent.
+   * @param target - resolved target.
+   * @param signal - cancels the metadata round-trip.
+   * @returns metadata only, never content.
+   */
+  stat(target: FsTarget, signal?: AbortSignal): Promise<FsInfo | undefined>
+
+  /**
+   * Atomically create or replace raw bytes under a write intent.
+   * @param target - resolved destination.
+   * @param bytes - complete file content, byte for byte.
+   * @param expected - write guard; omit for an unconditional write.
+   * @param signal - aborts before atomic publication.
+   * @param sandboxPolicy - per-call sandbox fence, when the backend enforces one.
+   * @returns the publication outcome and its new version.
+   */
+  writeBytes(
+    target: FsTarget,
+    bytes: Uint8Array,
+    expected?: FsWriteIntent,
+    signal?: AbortSignal,
+    sandboxPolicy?: Parameters<FileSystem['writeBytes']>[4],
+  ): Promise<FsBytesWriteOutcome>
+
+  /**
+   * Return the canonical absolute path subprocesses and capture seams open.
+   * @param target - resolved target.
+   * @returns the path in the backend's execution world.
+   */
+  processPath(target: FsTarget): string
+}
+
+/** Source-less snapshot writer used by `document_create`. */
+export interface OfficeWritePort {
+  /**
+   * Serialize a snapshot back to Office bytes without a source sidecar.
+   * @param snapshot - content to serialize.
+   * @param format - target Office format.
+   * @param signal - optional cancellation.
+   * @returns the encoded bytes and what the save carried or changed.
+   */
+  write(snapshot: UnitSnapshot, format: OfficeFormat, signal?: AbortSignal): Promise<OfficeWriteResult>
+}
+
+/** Workspace-confined PDF render seam used by `document_export_pdf`. */
+export type RenderPdfPort = (
+  scope: WorkspaceFileScope,
+  path: string,
+  priority: OfficeToPdfPriority,
+  signal: AbortSignal,
+) => Promise<RenderedDocumentBytes>
+
 /** Host services the document tools consume. */
 export interface DocumentToolRuntime {
   /** File read, save, and conversion surface. */
   readonly documents: OfficeDocumentPort
   /** Live editor command transport and version observations. */
   readonly commands: DocumentCommandExecutor
+  /** Filesystem seam for paths, metadata, and guarded binary writes. */
+  readonly fs: DocumentFileSystemPort
+  /** Source-less Office snapshot writer. */
+  readonly exchange: OfficeWritePort
+  /** PDF renderer, absent when this deployment mounts no conversion service. */
+  readonly renderPdf?: RenderPdfPort
+  /**
+   * Resolve the calling Session's sandbox policy for the upcoming write.
+   *
+   * Mirrors the `officeDocument` save path: a composition without a policy
+   * service leaves the filesystem backend its own default.
+   * @param session - Session whose mode and workspace root fence the write.
+   * @returns the per-call policy, or `undefined` when no policy service is mounted.
+   */
+  sandboxPolicyOf(session: Session): Parameters<FileSystem['writeBytes']>[4]
+  /**
+   * Announce an upcoming write so per-turn deliverables capture it.
+   *
+   * Fires the `fs/write-intent` waterfall exactly as the fs service does, with
+   * a default next that returns `undefined`; the returned intent is ignored
+   * because creation and export own their write guards.
+   * @param target - resolved destination about to be written.
+   * @param actor - the tool execution identity the capture keys off.
+   */
+  declareWrite(target: FsTarget, actor: ToolRunContext): Promise<void>
   /**
    * The open turn of a Session, when one is running.
    * @param session - Session whose durable turn boundary is read.
@@ -104,9 +197,11 @@ export interface DocumentToolConfig {
   readonly summaryCells: number
   /** Largest single edit operation. */
   readonly maxEditSteps: number
+  /** Largest regenerated file the creation tool may write, in bytes. */
+  readonly maxCreateBytes: number
 }
 
-/** One resolved tool call: runtime, caller Session, signal, and caps. */
+/** One resolved tool call: runtime, caller Session, signal, identity, and caps. */
 export interface DocumentToolCall {
   /** Host services consumed by the operation. */
   readonly runtime: DocumentToolRuntime
@@ -118,4 +213,10 @@ export interface DocumentToolCall {
   readonly scope: WorkspaceFileScope
   /** Caller cancellation. */
   readonly signal: AbortSignal
+  /**
+   * The tool execution object the executor passes to pre-execute hooks.
+   * Fired as the `fs/write-intent` actor so workspace-changes attributes the
+   * destination to this call and its turn.
+   */
+  readonly actor: ToolRunContext
 }

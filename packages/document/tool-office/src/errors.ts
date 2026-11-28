@@ -7,8 +7,10 @@
  * @module @forwork/tool-office/errors
  */
 
+import { FsError } from '@forwork/fs'
 import { OfficeExchangeError } from '@forwork/office-exchange'
 import type { UnsupportedFeature } from '@forwork/office-exchange'
+import type { OfficeToPdfErrorCode } from '@forwork/office-to-pdf'
 import { RemoteError } from '@forwork/typert-protocol'
 
 /** Stable refusal codes the model branches on. */
@@ -23,6 +25,12 @@ export type OfficeToolErrorCode =
   | 'timeout'
   | 'invalid-request'
   | 'conversion-failed'
+  | 'destination-exists'
+  | 'unsupported-format'
+  | 'source-changed'
+  | 'output-too-large'
+  | 'unavailable'
+  | 'write-failed'
 
 /** One refused document operation. */
 export interface OfficeToolFailure {
@@ -128,6 +136,79 @@ export function mapFailure(cause: unknown): OfficeToolFailure {
     }
   }
   throw cause
+}
+
+/**
+ * Convert a filesystem write failure into the creation/export refusal table.
+ *
+ * Only typed {@link FsError} values are classified; cancellation, unknown
+ * provider errors, and any non-filesystem failure are rethrown so the executor
+ * keeps ownership of them.
+ * @param cause - the thrown filesystem failure.
+ * @returns the matching refusal.
+ * @throws the original cause when it carries no mapped filesystem code.
+ */
+export function mapFsFailure(cause: unknown): OfficeToolFailure {
+  if (!(cause instanceof FsError)) throw cause
+  switch (cause.code) {
+    case 'FS_NOT_OBSERVED':
+      return failure('destination-exists', cause.message)
+    case 'FS_STALE_VERSION':
+      return failure('conflict', cause.message)
+    case 'FS_SANDBOX_DENIED':
+    case 'FS_PERMISSION_DENIED':
+      return failure('out-of-scope', cause.message)
+    case 'FS_NOT_FOUND':
+    case 'FS_NOT_DIRECTORY':
+      return failure('invalid-request', cause.message)
+    case 'FS_IO_ERROR':
+      return failure('write-failed', cause.message)
+    default:
+      throw cause
+  }
+}
+
+/**
+ * Convert a PDF render failure into the export refusal table.
+ *
+ * `workspace-file/not-found` means the source vanished; a
+ * `document-render/failed` carries the converter reason in its details.
+ * Cancellation and any unclassified Remote failure are rethrown so the
+ * executor owns cancellation and unexpected transport errors.
+ * @param cause - the thrown render failure.
+ * @returns the matching refusal.
+ * @throws the original cause for cancellation or an unmapped Remote failure.
+ */
+export function mapRenderFailure(cause: unknown): OfficeToolFailure {
+  if (!(cause instanceof RemoteError)) throw cause
+  switch (cause.code) {
+    case 'workspace-file/not-found':
+      return failure('document-missing', cause.message)
+    case 'document-render/failed': {
+      const reason = (cause.details as { readonly reason: OfficeToPdfErrorCode }).reason
+      switch (reason) {
+        case 'unavailable':
+          return failure('unavailable', cause.message)
+        case 'unsupported-format':
+          return failure('unsupported-format', cause.message)
+        case 'source-changed':
+          return failure('source-changed', cause.message)
+        case 'input-too-large':
+          return failure('bound-exceeded', cause.message)
+        case 'output-too-large':
+          return failure('output-too-large', cause.message)
+        case 'invalid-document':
+        case 'invalid-output':
+          return failure('conversion-failed', cause.message)
+        case 'timeout':
+          return failure('timeout', cause.message)
+        default:
+          throw cause
+      }
+    }
+    default:
+      throw cause
+  }
 }
 
 /**
