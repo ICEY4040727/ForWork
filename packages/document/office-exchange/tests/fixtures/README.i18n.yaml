@@ -3,11 +3,11 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/document/office-exchange/tests/fixtures/README.md
 /office-exchange-fixtures:
-  en: 293814299b0716f5
-  zh: db31773bb5f290f3
+  en: c0280250428c6a83
+  zh: 706e4b779ae13c74
 /office-exchange-fixtures/regenerate:
   en: 69cb2a180a0b8e97
   zh: 0c4ae2d6b0b3b49a
 /office-exchange-fixtures/determinism:
-  en: cffedfa808ab4214
-  zh: 5491da006be1bfb5
+  en: 3417b6f738487c32
+  zh: 5c47154dcefa8d96

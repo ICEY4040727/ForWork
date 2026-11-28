@@ -42,6 +42,8 @@
 | `legacy.xls` | 由 SheetJS 写入的 BIFF8 工作簿，包含一个 `Legacy` 工作表。用于演练旧版转换。 |
 | `generate.mjs` | 重新生成上述所有夹具。 |
 
+`legacy.spec.ts` 中的真实旧版 `.doc` 与 `.ppt` 转换复用 Web 预览已提交的夹具 `apps/web/tests/fixtures/office/preview.doc` 与 `preview.ppt`，其来源记录在该目录的 README 中。
+
 ## 重新生成
 
 ```sh
@@ -57,6 +59,8 @@ node packages/document/office-exchange/tests/fixtures/generate.mjs --check
 ```
 
 `--check` 在内存中重建每个夹具并与已检入的二进制比较，不写入文件。任何不一致的夹具会输出 `missing:` 或 `drift:` 并以非零状态退出；干净的工作树会输出 `fixtures are deterministic (34 checked)`。编辑 `generate.mjs` 或任意夹具断言后请运行它。
+
+`.doc` 与 `.ppt` 夹具不在此处重新生成：测试从 Web 预览已提交的夹具 `apps/web/tests/fixtures/office` 读取它们，该目录 README 记录了其生成方式与来源。
 
 输出可逐字节复现：归档条目经过排序，并使用固定的 `FIXED_DATE` 时间戳写入，工作簿属性固定为同一日期，且不使用随机 id 或当前时间值。在干净的工作树上重新运行脚本会得到相同的哈希。
 

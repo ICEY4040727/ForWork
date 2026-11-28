@@ -44,6 +44,10 @@ construct class in FR-004 of `specs/002-in-place-ooxml-save`.
 | `legacy.xls` | BIFF8 workbook written by SheetJS with one `Legacy` sheet. Exercises legacy conversion. |
 | `generate.mjs` | Regenerates every fixture above. |
 
+Real legacy `.doc` and `.ppt` conversions in `legacy.spec.ts` reuse the Web preview's committed
+fixtures at `apps/web/tests/fixtures/office/preview.doc` and `preview.ppt`, whose provenance is
+documented in that directory's README.
+
 ## Regenerate
 
 ```sh
@@ -64,6 +68,10 @@ node packages/document/office-exchange/tests/fixtures/generate.mjs --check
 writing. It exits non-zero and prints `missing:` or `drift:` for any fixture that differs; a clean
 tree prints `fixtures are deterministic (34 checked)`. Run it after editing `generate.mjs` or any
 fixture assertion.
+
+The `.doc` and `.ppt` fixtures are not regenerated here: the tests read them from the Web preview's
+committed fixtures at `apps/web/tests/fixtures/office`, whose generator and provenance are
+documented in that directory's README.
 
 Output is byte-for-byte reproducible: archive entries are sorted and written with the fixed
 `FIXED_DATE` timestamp, workbook properties are pinned to the same date, and no random ids or

@@ -51,7 +51,7 @@ it('resolves the default bounds when nothing is overridden', () => {
     maxFileBytes: 25 * 1024 * 1024,
     maxCells: 2_000_000,
     maxConversionMs: 60_000,
-    commandTimeoutMs: 5_000,
+    commandTimeoutMs: 2_000,
     maxSourceAnchors: 100_000,
     maxSourceAnchorBytes: 8 * 1024 * 1024,
   })
@@ -62,7 +62,7 @@ it('merges each override over the defaults', () => {
     maxFileBytes: 25 * 1024 * 1024,
     maxCells: 10,
     maxConversionMs: 60_000,
-    commandTimeoutMs: 5_000,
+    commandTimeoutMs: 2_000,
     maxSourceAnchors: 100_000,
     maxSourceAnchorBytes: 8 * 1024 * 1024,
   })
@@ -70,7 +70,7 @@ it('merges each override over the defaults', () => {
     maxFileBytes: 1_024,
     maxCells: 2_000_000,
     maxConversionMs: 5,
-    commandTimeoutMs: 5_000,
+    commandTimeoutMs: 2_000,
     maxSourceAnchors: 100_000,
     maxSourceAnchorBytes: 8 * 1024 * 1024,
   })
@@ -100,7 +100,7 @@ it('does not mutate the defaults', () => {
     maxFileBytes: 25 * 1024 * 1024,
     maxCells: 2_000_000,
     maxConversionMs: 60_000,
-    commandTimeoutMs: 5_000,
+    commandTimeoutMs: 2_000,
     maxSourceAnchors: 100_000,
     maxSourceAnchorBytes: 8 * 1024 * 1024,
   })
