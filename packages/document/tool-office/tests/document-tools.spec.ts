@@ -1,6 +1,6 @@
 /** Office document tools: bridge success paths, refusals, save counts, and edit facts. */
 import { createHash } from 'node:crypto'
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Context } from '@forwork/cordis'
 import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@forwork/agent-loop-testkit'
@@ -1127,6 +1127,40 @@ describe('document_convert', () => {
     vi.spyOn(h.server, 'convertLegacy').mockResolvedValue(join(h.root, 'converted.ppt'))
     result = objectOf(await call('document_convert', { path: 'legacy.xls' }))
     expect(result['code']).toBe('conversion-failed')
+  })
+})
+
+describe('registered document production tools', () => {
+  it('creates a workbook through the registered definition', async () => {
+    const value = objectOf(await call('document_create', {
+      path: 'registry-created.xlsx',
+      sheets: [{ name: 'Sheet1', cells: [{ cell: 'A1', value: 42 }] }],
+    }))
+    expect(value).toMatchObject({ status: 'ok', path: 'registry-created.xlsx', format: 'xlsx' })
+    expect((await stat(join(h.root, 'registry-created.xlsx'))).isFile()).toBe(true)
+  })
+
+  it('creates a document through the registered definition when sheets are omitted', async () => {
+    const value = objectOf(await call('document_create', { path: 'registry-memo.docx', paragraphs: ['Hello.'] }))
+    expect(value).toMatchObject({ status: 'ok', path: 'registry-memo.docx', format: 'docx' })
+  })
+
+  it('exports through the registered definition with default and explicit destinations', async () => {
+    const source = await h.copy('preserve-calc-chain.xlsx')
+    const defaulted = objectOf(await call('document_export_pdf', { source }))
+    expect(defaulted).toMatchObject({ status: 'ok', source, path: 'preserve-calc-chain.pdf' })
+    const explicit = objectOf(await call('document_export_pdf', {
+      source,
+      destination: 'explicit-copy.pdf',
+      overwrite: true,
+    }))
+    expect(explicit).toMatchObject({ status: 'ok', source, path: 'explicit-copy.pdf' })
+  })
+
+  it('fails loudly when the Office Exchange service is absent', () => {
+    const bare = new Context()
+    bare.provide('officeDocument', {} as never)
+    expect(() => { apply(bare, {}) }).toThrow(/officeExchange is absent/)
   })
 })
 

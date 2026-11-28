@@ -122,6 +122,12 @@ describe('document command broker', () => {
     }
   })
 
+  it('ignores a detach for a document with no live target', () => {
+    const neverAttached = DocumentId('command-test:never-attached.xlsx')
+    ctx.officeCommandBroker.detachTarget(neverAttached, 'default-target')
+    expect(ctx.officeCommandBroker.hasTarget(neverAttached)).toBe(false)
+  })
+
   it('keeps a document open while any of its target registrations remains', async () => {
     await ctx.officeDocument.registerCommandTarget(scope, DOCUMENT, 'second-target', SIGNAL)
     await ctx.officeDocument.registerCommandTarget(scope, DOCUMENT, 'second-target', SIGNAL)
