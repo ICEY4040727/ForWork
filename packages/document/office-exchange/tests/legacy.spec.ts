@@ -111,28 +111,32 @@ it('rejects an already-aborted request without starting a conversion', async () 
   ).rejects.toBe(reason)
 })
 
-it.each(LEGACY_CONVERSIONS)('converts the .$extension fixture to $target without modifying the source', { timeout: 180_000 }, async ({ input, target }, context) => {
-  const reason = await unavailableReason()
-  if (reason !== undefined) {
-    context.skip(`LibreOffice unavailable: ${reason}`)
-    return
-  }
-  const sourceBefore = new Uint8Array(await readFile(input))
-  const workspace = await mkdtemp(join(tmpdir(), 'dsh-office-exchange-legacy-'))
-  try {
-    const outputDir = join(workspace, 'converted')
-    const outputPath = await convertLegacyFile(input, outputDir, { config: DEFAULT_OFFICE_EXCHANGE_CONFIG })
-    expect(outputPath).toBe(join(outputDir, target))
-    const info = await stat(outputPath)
-    expect(info.isFile()).toBe(true)
-    expect(info.size).toBeGreaterThan(0)
+// A plain loop, not `it.each`: Vitest 4 passes only the fixture to each-case
+// callbacks, so a parametrized case has no TestContext to skip with.
+for (const { extension, input, target } of LEGACY_CONVERSIONS) {
+  it(`converts the .${extension} fixture to ${target} without modifying the source`, { timeout: 180_000 }, async (context) => {
+    const reason = await unavailableReason()
+    if (reason !== undefined) {
+      context.skip(`LibreOffice unavailable: ${reason}`)
+      return
+    }
+    const sourceBefore = new Uint8Array(await readFile(input))
+    const workspace = await mkdtemp(join(tmpdir(), 'dsh-office-exchange-legacy-'))
+    try {
+      const outputDir = join(workspace, 'converted')
+      const outputPath = await convertLegacyFile(input, outputDir, { config: DEFAULT_OFFICE_EXCHANGE_CONFIG })
+      expect(outputPath).toBe(join(outputDir, target))
+      const info = await stat(outputPath)
+      expect(info.isFile()).toBe(true)
+      expect(info.size).toBeGreaterThan(0)
 
-    const sourceAfter = new Uint8Array(await readFile(input))
-    expect(hashOf(sourceAfter)).toBe(hashOf(sourceBefore))
-  } finally {
-    await rm(workspace, { recursive: true, force: true })
-  }
-})
+      const sourceAfter = new Uint8Array(await readFile(input))
+      expect(hashOf(sourceAfter)).toBe(hashOf(sourceBefore))
+    } finally {
+      await rm(workspace, { recursive: true, force: true })
+    }
+  })
+}
 
 it('converts the .xls fixture to a readable workbook', { timeout: 180_000 }, async (context) => {
   const reason = await unavailableReason()
