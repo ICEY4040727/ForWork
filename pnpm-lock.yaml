@@ -8589,6 +8589,9 @@ importers:
       '@forwork/cordis':
         specifier: workspace:~
         version: link:../../../vendor/cordis
+      '@forwork/fs':
+        specifier: workspace:*
+        version: link:../../fs/fs
       '@forwork/fs-local':
         specifier: workspace:*
         version: link:../../fs/fs-local
@@ -8598,6 +8601,9 @@ importers:
       '@forwork/office-exchange':
         specifier: workspace:*
         version: link:../office-exchange
+      '@forwork/office-to-pdf':
+        specifier: workspace:*
+        version: link:../office-to-pdf
       '@forwork/session':
         specifier: workspace:*
         version: link:../../core/session
