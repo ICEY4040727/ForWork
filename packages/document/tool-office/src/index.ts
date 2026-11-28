@@ -1,6 +1,7 @@
 /**
  * Office document tools: `document_read`, `document_edit_cells`,
- * `document_edit_paragraph`, `document_convert`, and `document_create`.
+ * `document_edit_paragraph`, `document_convert`, `document_create`, and
+ * `document_export_pdf`.
  *
  * The tools are Host-owned. An edit validates the Session, the workspace root,
  * and the caller's version, then dispatches one correlated command to the live
@@ -8,6 +9,8 @@
  * version-guarded save. Without a live editor the call refuses instead of
  * editing a detached copy. Creation regenerates bytes from a compact payload
  * and writes them through the Host filesystem seam without ever opening a tab.
+ * Export renders a saved file to PDF beside its source or at a requested
+ * destination and writes only the converter's bytes.
  * @module @forwork/tool-office
  */
 
@@ -30,6 +33,8 @@ import type { SheetEditInput } from './edit-cells.ts'
 import { editParagraphs } from './edit-paragraph.ts'
 import type { ParagraphEditInput } from './edit-paragraph.ts'
 import type { EditOutput } from './edit.ts'
+import { exportDocumentPdf } from './export.ts'
+import type { ExportPdfOutput } from './export.ts'
 import { failure } from './errors.ts'
 import type { OfficeToolResult } from './errors.ts'
 import { readDocument } from './read.ts'
@@ -66,6 +71,7 @@ export type DocumentToolOutput =
   | EditOutput<ParagraphEditInput>
   | ConvertOutput
   | CreateDocumentOutput
+  | ExportPdfOutput
 
 /** One invocation after the tool schema validated its arguments. */
 export type DocumentToolInvocation =
@@ -88,6 +94,12 @@ export type DocumentToolInvocation =
     readonly path: string
     readonly sheets?: readonly SheetPayload[]
     readonly paragraphs?: readonly string[]
+  }
+  | {
+    readonly name: 'document_export_pdf'
+    readonly source: string
+    readonly destination?: string
+    readonly overwrite?: boolean
   }
 
 /**
@@ -272,6 +284,8 @@ export async function executeDocumentTool(
       return await convertDocument(call, invocation.path)
     case 'document_create':
       return await createDocument(call, invocation)
+    case 'document_export_pdf':
+      return await exportDocumentPdf(call, invocation)
   }
 }
 
@@ -398,6 +412,35 @@ export function registerDocumentTools(
           path: args.path,
           ...(args.sheets === undefined ? {} : { sheets: args.sheets }),
           ...(args.paragraphs === undefined ? {} : { paragraphs: args.paragraphs }),
+        }, runtime, config, exec)
+      },
+    }),
+    defineTool({
+      name: 'document_export_pdf',
+      description:
+        'Export a saved Office file from the workspace to PDF. Supports the same formats the local converter opens, including legacy .doc, .xls, and .ppt. By default the PDF is written beside the source with the same base name; an explicit destination may be given. Refuses an existing destination unless overwrite is requested. Converts the file as saved on disk — unsaved editor changes are not included. The source file is never modified. Reports the destination path, the PDF byte size, and any font families the converter could not provide.',
+      parameters: {
+        source: {
+          type: 'string',
+          required: true,
+          description: 'Workspace-relative path of the saved Office file (doc, docx, docm, xls, xlsx, xlsm, ppt, pptx).',
+        },
+        destination: {
+          type: 'string',
+          description: 'Optional workspace-relative .pdf path; defaults to the source name with .pdf beside the source.',
+        },
+        overwrite: {
+          type: 'boolean',
+          description: 'Replace an existing destination file; default false.',
+        },
+      },
+      output: OUTPUT,
+      async execute(args, exec) {
+        return await runTool({
+          name: 'document_export_pdf',
+          source: args.source,
+          ...(args.destination === undefined ? {} : { destination: args.destination }),
+          ...(args.overwrite === undefined ? {} : { overwrite: args.overwrite }),
         }, runtime, config, exec)
       },
     }),

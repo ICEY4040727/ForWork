@@ -1160,7 +1160,7 @@ describe('execution context', () => {
     )).rejects.toThrow(/require a calling agent/)
   })
 
-  it('registers all five tools with their schemas', () => {
+  it('registers all six tools with their schemas', () => {
     const registered: { name: string; parameters: Record<string, unknown> }[] = []
     const runtime: DocumentToolRuntime = {
       documents: h.server,
@@ -1182,6 +1182,7 @@ describe('execution context', () => {
       'document_edit_paragraph',
       'document_convert',
       'document_create',
+      'document_export_pdf',
     ])
     expect(registered[0]?.parameters).toHaveProperty('properties.documentId')
     expect(registered[1]?.parameters).toHaveProperty('properties.operations')
@@ -1192,6 +1193,8 @@ describe('execution context', () => {
       'properties.sheets.items.properties.cells.items.required',
       ['cell'],
     )
+    expect(registered[5]?.parameters).toHaveProperty('required', ['source'])
+    expect(registered[5]?.parameters).toHaveProperty('properties.overwrite.type', 'boolean')
   })
 
   it('reports a classified failure when the Remote is mounted without the command broker', async () => {
