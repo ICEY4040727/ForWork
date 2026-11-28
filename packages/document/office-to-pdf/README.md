@@ -81,7 +81,7 @@ Remote file reads recheck content authorization and source version before consul
 <a id="model-experience"></a>
 ## Model Experience
 
-None, as this package converts bytes without model-facing tools, messages, or Session events.
+None, as this package registers no model-facing tool and creates no Session event; its first model-facing consumer is `document_export_pdf` in [`@forwork/tool-office`](../tool-office/README.md), which calls `render` and writes the returned PDF through the Host file service, and that tool owns the model-visible result and the turn's workspace change record.
 
 #### KV Cache effect
 

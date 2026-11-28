@@ -81,7 +81,7 @@ Remote 文件读取在查询转换缓存前重新检查内容读取授权和源�
 <a id="model-experience"></a>
 ## 模型体验
 
-无，因为此包仅转换字节，不提供面向模型的工具、消息或 Session 事件。
+无，因为此包不注册面向模型的工具，也不创建 Session 事件；它的第一个面向模型消费者是 [`@forwork/tool-office`](../tool-office/README.zh.md) 中的 `document_export_pdf`，该工具调用 `render` 并通过 Host 文件服务写入返回的 PDF，模型可见结果与该 turn 的工作区变更记录由该工具负责。
 
 #### KV Cache effect
 

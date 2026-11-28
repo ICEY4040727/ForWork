@@ -6,8 +6,8 @@
   en: 8fe04746f06479eb
   zh: f9ba7da65f38de5e
 /office-editing/ownership:
-  en: 5894e8ae93cabbbc
-  zh: 13aaacf22fd0db33
+  en: 89c2bcad714cfdec
+  zh: e68a0641c02c0870
 /office-editing/formats-and-the-editable-set:
   en: 4652e8d826c545db
   zh: b56b67dd3e3172ee
@@ -15,17 +15,20 @@
   en: 3825025e4d783972
   zh: 8c0ee5b3411b4a93
 /office-editing/data-paths:
-  en: d16b0b94136d34cd
-  zh: c3f6db2c5555d93d
+  en: b8bd8ef1714fc273
+  zh: 75865a24104eeeb1
 /office-editing/session-facts-and-the-document-projection:
-  en: d4f9282e88284edb
-  zh: 978bfbdae9feca12
+  en: c908d77bb41d248b
+  zh: 9ad0883a6baacfa4
 /office-editing/the-sidebar-editor:
   en: 9454f0063daef7ae
   zh: 8eebe35596720cc3
 /office-editing/the-agent-command-bridge:
   en: 21dac229936ff076
   zh: 2789b6f12a587a92
+/office-editing/creation-and-pdf-export:
+  en: 8203327691c703a8
+  zh: bda932c4a8fd50b8
 /office-editing/drafts-and-recovery:
   en: 21f0fe1de23f6148
   zh: 4ebbf5c0b974c950
