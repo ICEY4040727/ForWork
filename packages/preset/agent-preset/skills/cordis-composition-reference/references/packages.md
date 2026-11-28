@@ -71,7 +71,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@forwork/client-ui-agent-team` | no | Web shared task board for a subagent tree |
 | `@forwork/client-ui-approval` | no | Approval composer takeover over the scoped Remote Event waterfall |
 | `@forwork/client-ui-attachment` | no | Dynamic attachment presentation plugin for conversation input, message-image, and trajectory image slots |
-| `@forwork/client-ui-brand-official` | no | Official ForWork brand artwork and click-triggered home background |
+| `@forwork/client-ui-brand-official` | no | Official ForWork sidebar brand artwork |
 | `@forwork/client-ui-chat` | no | Chat Conversation target, node definitions, renderers, and details surface |
 | `@forwork/client-ui-commands` | no | Client command surface: global directory cache, '/' source, three command UI kinds, popupSelect registry |
 | `@forwork/client-ui-context-menu` | no | Typed, plugin-extensible context menus with captured targets and shared Web presentation |
