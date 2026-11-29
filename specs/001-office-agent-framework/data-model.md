@@ -5,7 +5,7 @@
 
 ## Overview
 
-Seven entities carry the feature: the **Document**, the **Document Session Fact**, the **Document Command**, the **Change Record**, the **Unit Snapshot**, the **Conversion Record**, and the **Document Draft**. The Document Session Fact records `open`, `edit`, `save`, `rebind`, `missing`, and `close`; the Document Command is the transport request that carries no snapshot and appends no content. A **Document Identity Binding** links a stable document id to its current path. All durable state is reconstructable from the session log (Principle III).
+Seven entities carry the feature: the **Document**, the **Document Session Fact**, the **Document Command**, the **Change Record**, the **Unit Snapshot**, the **Conversion Record**, and the **Document Draft**. The Document Session Fact records `open`, `edit`, `save`, `command`, `rebind`, `missing`, and `close`; the Document Command is the transport request behind `command` that carries no snapshot and appends no content. A **Document Identity Binding** links a stable document id to its current path. All durable state is reconstructable from the session log (Principle III).
 
 ## Document
 
@@ -16,7 +16,7 @@ An open office file and its editable state.
 | `documentId` | opaque string | Unique within the session; stable across rename/move (FR-015) |
 | `sessionId` | string | Authorizing session; a document never crosses sessions |
 | `path` | absolute path | Current locator; may be rebound; never used as identity |
-| `format` | `docx`/`xlsx`/`pptx` | Editable or read-only per v1 scope (FR-011) |
+| `format` | `docx`/`docm`/`xlsx`/`xlsm`/`pptx` | Editable `.docx`/`.docm`/`.xlsx`/`.xlsm` or read-only `.pptx` per v1 scope (FR-011; the macro-enabled pair widened by 002) |
 | `contentVersion` | monotonic version | Bumped only by an accepted save; guards conflicts (FR-005) |
 | `status` | enum | See state transitions |
 | `unsupportedFeatures` | list | Non-empty blocks a lossy save (FR-008) |
@@ -30,7 +30,7 @@ A logged, durable fact about a document. The log is the source of truth.
 
 | Field | Type | Rules |
 |---|---|---|
-| `event` | `open`/`edit`/`save`/`close`/`missing`/`rebind` | Closed set; a new member follows the repository format decision and must be safely refused by older readers |
+| `event` | `open`/`edit`/`save`/`command`/`close`/`missing`/`rebind` | Closed set; `command` is request-shaped and appends no content by itself; a new member follows the repository format decision and must be safely refused by older readers |
 | `documentId` | string | References a Document |
 | `sessionId` | string | Authorizing session |
 | `turn` | turn id | Owning turn for model-visible reconstruction |

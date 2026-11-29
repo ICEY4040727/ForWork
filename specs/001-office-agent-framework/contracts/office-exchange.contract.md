@@ -11,7 +11,7 @@
 read(path: string, signal?: AbortSignal): Promise<ExchangeReadResult>
 write(snapshot: UnitSnapshot, format: OfficeFormat, source?: SourcePackage, signal?: AbortSignal): Promise<OfficeWriteResult>
 detectUnsupported(path: string, signal?: AbortSignal): Promise<readonly UnsupportedFeature[]>
-convertLegacy(path: string, signal?: AbortSignal): Promise<string>
+convertLegacy(path: string, signal?: AbortSignal, outputDir?: string): Promise<string>
 ```
 
 `UnitSnapshot.data` is the editor core's native snapshot: `IWorkbookData` for workbooks and `IDocumentData` for documents (Option B). The provider owns the OOXML mapping to and from those native types; no project-owned neutral model is introduced. `write` returns `{ bytes, disposition }`; `source` carries the bytes read at the caller's expected version and selects the in-place writer when the snapshot also carries `data.officeExchange.source`.
@@ -28,7 +28,7 @@ convertLegacy(path: string, signal?: AbortSignal): Promise<string>
 - `write` never drops content it does not explicitly change. **Superseded by [002](../../002-in-place-ooxml-save/contracts/office-exchange-write.contract.md):** a non-empty `unsupported` list no longer refuses a write by itself; refusal is limited to a coupled construct intersecting the edit or an entry the writer cannot preserve.
 - A successful write is the only point that advances the document's persisted version; in-memory commands do not.
 - `write` output is a complete, valid file of the requested format.
-- `convertLegacy` leaves the source untouched and returns the path of a converted editable file.
+- `convertLegacy` leaves the source untouched and returns the path of the converted file: an editable `.docx`/`.xlsx` for a `.doc`/`.xls` source, and a preview-only `.pptx` for a `.ppt` source (FR-011). An omitted `outputDir` writes into a fresh temporary directory.
 
 ## Errors
 

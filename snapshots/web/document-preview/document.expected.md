@@ -90,7 +90,7 @@
 
 ## Office tabs
 
-- Editable office tabs: DOCX | XLSX | LEGACY.DOC | LEGACY.XLS | PPT -> PPTX
+- Editable office tabs: DOCX | XLSX | LEGACY.DOC | LEGACY.XLS
 - DOCX: document text rendered; no legacy notice; save available
 - DOCX save: completed without error; 1 preserved media part unchanged
 - XLSX: workbook canvas mounted; save available

@@ -1416,7 +1416,8 @@ else process.exit(1);
     await preview.getByText(configurationGuide, { exact: true }).waitFor({ timeout: 15_000 })
     expect(await column.locator('[data-office-editor-panel]:visible').count()).toBe(0)
     expect(await column.locator('[data-office-surface]:visible').count()).toBe(0)
-    officeTabs.push('PPT -> PPTX')
+    // `.ppt` opens the read-only preview (below), so the editable set keeps
+    // only the office-tab formats.
     sections.push([
       '## Office tabs', '',
       `- Editable office tabs: ${officeTabs.join(' | ')}`,

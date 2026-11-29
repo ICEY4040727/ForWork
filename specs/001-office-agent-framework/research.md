@@ -128,6 +128,7 @@ This file records the technical decisions that resolve the plan's open questions
 - **Decision**: Convert into the workspace-scoped temp directory and open the converted copy in a new tab with a visible "editing converted copy" notice; the source is never modified.
 - **Rationale**: Keeps identity and save targets unambiguous; matches the T068 conversion location.
 - **Alternatives**: Replace the tab resource in place (confusing identity); force Save As (interrupts the workflow).
+- **Convergence (2026-11-29)**: The converted copy lands in the legacy tab's layout slot: the tab's own `openResource` names itself as `replaceTab`, so the transient legacy tab — which never holds an editor — closes in the same layout entry as the converted copy opens under its own address. No dead source tab remains, the converted copy keeps its own identity and notice, and the source is still never modified (T118).
 
 ## R21. Home animation removal (accepted 2026-11-17)
 

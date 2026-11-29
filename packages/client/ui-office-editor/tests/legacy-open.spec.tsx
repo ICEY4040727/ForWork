@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Opening a legacy `.doc`, `.xls`, or `.ppt` source converts it and opens the
- * copy in a new tab.
+ * copy in the legacy tab's place.
  *
  * The converting body never reads the binary; it asks the `officeDocument`
  * Remote for a converted copy, addresses that copy through the workspace-path
@@ -107,7 +107,7 @@ describe('legacy open', () => {
     await waitFor(() => { expect(remote.convert).toHaveBeenCalledOnce() })
   })
 
-  it('converts the source and opens the copy in a new tab with the source recorded', async () => {
+  it('converts the source, replaces the legacy tab, and records the source', async () => {
     const remote = remoteWith(async () => success(CONVERTED))
     const view = renderPanel({ address: SOURCE_ADDRESS, meta: meta(), remote: remote.face })
     await waitFor(() => { expect(remote.convert).toHaveBeenCalledOnce() })
