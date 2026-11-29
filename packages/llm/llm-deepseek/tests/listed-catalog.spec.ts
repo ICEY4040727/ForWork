@@ -1,5 +1,6 @@
 /** Catalog resolution: version gating, this build's model knowledge, and model overrides. */
 import { describe, expect, it } from 'vitest'
+import { APP_IDENTITY } from '@forwork/llm'
 import { resolveAdapterOptions } from '../src/config.ts'
 import { resolveListedCatalog } from '../src/listed-catalog.ts'
 import type { ModelOverride } from '../src/listed-catalog.ts'
@@ -16,8 +17,8 @@ const PRO = {
   input_modalities: ['text'], output_modalities: ['text'],
   api_capabilities: { anthropic_messages: { system_prompt_update: 'leading-only' } },
 }
-const requires = (version: unknown) => ({ client_requirements: { 'deepseek-harness': { min_version: version } } })
-const shows = (badge: unknown) => ({ client_metadata: { 'deepseek-harness': { badge } } })
+const requires = (version: unknown) => ({ client_requirements: { [APP_IDENTITY.product]: { min_version: version } } })
+const shows = (badge: unknown) => ({ client_metadata: { [APP_IDENTITY.product]: { badge } } })
 const resolve = (rows: object[] | undefined, overrides: Record<string, ModelOverride> = {}) => resolveListedCatalog({
   listing: rows === undefined ? undefined : parseModelListing({ data: rows }).entries,
   supported: resolveAdapterOptions({}).models,
@@ -151,7 +152,7 @@ describe('with a listing', () => {
     expect([...catalog.badges]).toEqual([['deepseek-flash', badge]])
     expect(catalog.offered[0]).not.toHaveProperty('badge')
     expect(catalog.problems).toEqual([
-      expect.stringMatching(/^model "deepseek-v4-pro" shows no badge: client_metadata\["deepseek-harness"\]\.badge\.text is not a string/),
+      expect.stringContaining(`model "deepseek-v4-pro" shows no badge: client_metadata["${APP_IDENTITY.product}"].badge.text is not a string`),
     ])
   })
 
