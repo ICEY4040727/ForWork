@@ -104,7 +104,7 @@ export function testProfileResolution(mode: ExampleMode): void {
       const sharedModules = join(home, 'profiles', 'node_modules')
       const installedPlugin = join(profileDir, 'node_modules', pluginName)
       // npm-link keeps the plugin as a linked root outside the profile tree, so its own node_modules hold the
-      // developer's devDependency dsh-tools copy (stale, never read) and the declared dependency's install.
+      // developer's devDependency tools copy (stale, never read) and the declared dependency's install.
       const pluginDir = layout === 'npm-link' ? join(root, 'work', pluginName) : installedPlugin
       const sharedExternal = join(sharedModules, externalName)
       const externalDir = layout === 'npm-link' ? join(root, 'external', externalName) : sharedExternal
@@ -137,7 +137,7 @@ export function testProfileResolution(mode: ExampleMode): void {
         })
       }
       const staleTools = join(root, 'stale-tools')
-      const staleToolsLink = join(sharedModules, '@forwork', 'dsh-tools')
+      const staleToolsLink = join(sharedModules, '@forwork', 'tools')
       await writePackage(staleTools, { name: '@forwork/tools', version: '0.0.0', exports }, {
         'index.mjs': "export default class Tools {}\nthrow new Error('STALE_DSH_TOOLS')",
         'index.cjs': "throw new Error('STALE_DSH_TOOLS')",
@@ -162,11 +162,11 @@ export function testProfileResolution(mode: ExampleMode): void {
       for (const [target, link] of [
         [staleTools, staleToolsLink],
         [sourceDir, join(profileDir, 'node_modules', sourceProbeName)],
-        [staleTools, join(sourcePackageDir, 'node_modules', '@forwork', 'dsh-tools')],
+        [staleTools, join(sourcePackageDir, 'node_modules', '@forwork', 'tools')],
         ...layout === 'npm-link' ? [
           [externalDir, sharedExternal],
           [pluginDir, installedPlugin],
-          [staleTools, join(pluginDir, 'node_modules', '@forwork', 'dsh-tools')],
+          [staleTools, join(pluginDir, 'node_modules', '@forwork', 'tools')],
           [externalDir, join(pluginDir, 'node_modules', externalName)],
         ] as const : [],
       ] as const) {

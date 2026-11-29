@@ -85,9 +85,11 @@ describe('plugin compatibility', () => {
   it('ignores unrelated names and dependency fields', () => {
     expect(check({
       '@forwork/cordis': 'broken', '@forwork/cordis-plugin-loader': '^99',
-      '@other/dsh': '^99', '@forwork/clix': '^99', dsh: '^99',
+      '@other/dsh': '^99', dsh: '^99',
       constructor: '^99', hasOwnProperty: '^99', ['__proto__']: '^99',
     })).toBeUndefined()
+    // The shared scope no longer marks product packages, so an unknown @forwork/* name fails closed.
+    expect(check({ '@forwork/clix': '^99' })?.requirements).toEqual({ '@forwork/clix': '^99' })
     expect(evaluatePluginCompatibility({ dependencies: { '@forwork/cli': '^99' } }, {}, runtime)).toBeUndefined()
   })
 

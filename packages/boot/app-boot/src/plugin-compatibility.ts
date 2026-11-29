@@ -4,6 +4,19 @@ import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import semver from 'semver'
 
+/**
+ * Independently released packages that keep their upstream identity inside the
+ * shared `@forwork/` scope. A plugin peer on one of these is a vendor dependency,
+ * not a requirement on the running dsh runtime.
+ */
+const SHARED_PACKAGE_BASES = ['@forwork/cordis', '@forwork/cosmokit', '@forwork/schemastery', '@forwork/node-addon-system'] as const
+
+function isRuntimePeer(name: string): boolean {
+  if (name === '@forwork/cli') return true
+  if (!name.startsWith('@forwork/')) return false
+  return !SHARED_PACKAGE_BASES.some(base => name === base || name.startsWith(`${base}-`))
+}
+
 /** Unmet dsh requirements and the exact plugin/runtime exemption decision. */
 export interface PluginCompatibility {
   name: string
@@ -66,7 +79,7 @@ function unmetRequirements(fields: Record<string, unknown>, runtimeVersion: stri
     if (typeof range !== 'string') {
       throw new Error(`Plugin manifest peerDependencies[${JSON.stringify(name)}] must be a string`)
     }
-    if (name !== '@forwork/cli' && !name.startsWith('@forwork/')) continue
+    if (!isRuntimePeer(name)) continue
     const requirement = ['workspace:^', 'workspace:~', 'workspace:*'].includes(range) ? runtimeVersion : range
     if (!satisfies(runtimeVersion, requirement)) unmet[name] = range
   }
@@ -75,7 +88,9 @@ function unmetRequirements(fields: Record<string, unknown>, runtimeVersion: stri
 
 /**
  * Check the plugin's dsh requirements against the runtime. An own `engines.dsh` range decides alone and
- * peerDependencies are ignored; otherwise every @forwork/cli or @forwork/* peer must match.
+ * peerDependencies are ignored; otherwise every @forwork/cli or product @forwork/* peer must match.
+ * Vendored shared bases (@forwork/cordis*, @forwork/cosmokit*, @forwork/schemastery*,
+ * @forwork/node-addon-system*) are independent packages and never constrain the runtime.
  * Prereleases participate in ranges. For peers only, workspace:^, workspace:~, and workspace:* refer to
  * the current runtime; other empty or invalid ranges, including any workspace: `engines.dsh`, are unmet.
  * @param manifest - parsed plugin package.json; inherited fields are ignored.
