@@ -34,7 +34,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@forwork/tool-fs-search` | `glob`, `grep` | `ctx.workingDirectory`, `ctx.tools`, `ctx.subprocess`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | glob and grep are unconditional discovery tools that spawn the packaged ripgrep binary (`@vscode/ripgrep`) through ctx.subprocess as ordinary foreground calls (never background jobs) — no host `rg` install and no shell layer. The catalog uses `sampleOverCapGlobResults: true`; deployments must choose that behavior explicitly. Capped results save the complete formatted list through the optional ctx.spillStore backend; returned locators are follow-up-readable/searchable when the backend exposes local paths in co-located deployments. |
 | `@forwork/tool-terminal` | `terminal_close`, `terminal_list`, `terminal_open`, `terminal_read`, `terminal_send`, `terminal_signal` | `ctx.workingDirectory`, `ctx.tools`, `ctx.terminals`, `ctx.systemPrompt`, `ctx.jobs at call time for run_in_background` | `tool/call`, `tool/result` | - | The six terminal tools are opt-in and complement one-shot shell/filesystem tools. `terminal_send(run_in_background: true)` registers with `ctx.jobs`; TUI, named key sequences, BEL, resize, auto-start, and cross-agent sharing are absent from the schema. |
 | `@forwork/tool-goal` | `create_goal`, `get_goal`, `update_goal` | `ctx.tools`, `ctx.agents`, `ctx.goals`, `ctx.systemPrompt`, `a calling Agent in an authorized open turn` | `tool/call`, `goal/change for mutations`, `tool/result` | - | create, edit, pause, and resume require direct-human root authority; complete and blocked also accept the exact current goal round. The default blocked lower bound is three admitted rounds. |
-| `@forwork/tool-office` | `document_convert`, `document_create`, `document_edit_cells`, `document_edit_paragraph`, `document_export_pdf`, `document_read` | `ctx.tools`, `ctx.officeDocument and its command broker`, `ctx.officeExchange for creation`, `ctx.officeToPdf when document_export_pdf is called`, `a calling Agent with a workspace root` | `tool/call`, `document/command before a live-editor operation`, `document/edit after an accepted save`, `fs/write-intent and fs/write for creation and PDF export`, `tool/result` | - | Reads and edits require a live editor instance; a headless Session refuses with document-not-open instead of editing a detached file. The Host performs one version-guarded save per accepted edit and records the operation with its inverse. Creation regenerates a new .xlsx or .docx from a compact payload without an editor tab, and PDF export renders a saved file locally; both write through the Host filesystem seam. |
+| `@forwork/tool-office` | `document_convert`, `document_create`, `document_edit_cells`, `document_edit_paragraph`, `document_export_pdf`, `document_read`, `document_read_saved` | `ctx.tools`, `ctx.officeDocument and its command broker`, `ctx.officeExchange for creation and saved-file reads`, `ctx.officeToPdf when document_export_pdf is called`, `a calling Agent with a workspace root` | `tool/call`, `document/command before a live-editor operation`, `document/edit after an accepted save`, `fs/write-intent and fs/write for creation and PDF export`, `tool/result` | - | Reads and edits require a live editor instance; a headless Session refuses with document-not-open instead of editing a detached file. The Host performs one version-guarded save per accepted edit and records the operation with its inverse. Creation regenerates a new .xlsx or .docx from a compact payload without an editor tab, and PDF export renders a saved file locally; both write through the Host filesystem seam. A saved-file read parses an existing .xlsx, .xlsm, .docx, or .docm file through the Exchange reader without opening a tab or appending a document fact. |
 | `@forwork/tool-schedule` | `schedule_create`, `schedule_edit`, `schedule_list`, `schedule_view` | `ctx.tools`, `ctx.schedule`, `ctx.systemPrompt` | `tool/call`, `Schedule storage domain create, update, or delete`, `tool/result` | - | A preset or Agent scope mounts this package and decides which agents receive its tools. Management reads and writes Host tasks by id across Sessions. Tasks store an RFC 5545 recurrence and an existing, first-created-and-reused, or per-run-new Session target. Delegated subagents cannot call these tools. |
 | `@forwork/tool-lsp` | `lsp` | `ctx.workingDirectory`, `ctx.tools`, `ctx.lsp`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | The lsp tool keeps provider selection and language-server subprocesses behind ctx.lsp, so its model-visible schema stays stable across providers. Requires a registered provider (e.g. `@forwork/lsp-stdio`) at runtime; without one, a query returns the structured `LSP_UNAVAILABLE` error rather than changing the schema. |
 | `@forwork/tool-ralph` | `ralph` | `ctx.tools`, `ctx.workflowEngine`, `ctx.subagents`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents every fresh round)` | `tool/call`, `tool/result`, `workflow and child session events during execution` | - | A fixed foreground workflow starts one fresh structured child per round; the model selects only the immutable objective and an optional round cap. |
@@ -1885,7 +1885,36 @@ Read the structure of an open Office document: sheets, cells, formulas, paragrap
 
 Source: [`packages/document/tool-office/src/index.ts`](../packages/document/tool-office/src/index.ts)
 
-Reads and edits require a live editor instance; a headless Session refuses with document-not-open instead of editing a detached file. The Host performs one version-guarded save per accepted edit and records the operation with its inverse. Creation regenerates a new .xlsx or .docx from a compact payload without an editor tab, and PDF export renders a saved file locally; both write through the Host filesystem seam.
+### `document_read_saved`
+
+Read a saved Office file in the workspace by path without opening it. Supports `.xlsx`/`.xlsm` workbooks and `.docx`/`.docm` documents. Returns the detected format, the source byte size, and a bounded summary: sheet names, the total non-empty cell count, and cells with their row, column, and literal value or formula; or paragraph text in document order with the total paragraph count. The summary stops at the cell or paragraph cap and sets `truncated` when it does, while totals stay accurate. The result also lists the construct classes an edit-and-save could not preserve (`unsupported`) and those carried through unchanged (`preserved`), so warn the user before editing. The file is never modified and no editor tab opens; use `document_read` only for a document that is already open.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "Workspace-relative path ending in .xlsx, .xlsm, .docx, or .docm; the extension selects the expected format"
+    },
+    "maxCells": {
+      "type": "integer",
+      "description": "Optional cell cap for this call, no greater than the deployment cap; defaults to the deployment cap"
+    },
+    "maxParagraphs": {
+      "type": "integer",
+      "description": "Optional paragraph cap for this call, no greater than the deployment cap; defaults to the deployment cap"
+    }
+  },
+  "required": [
+    "path"
+  ]
+}
+```
+
+Source: [`packages/document/tool-office/src/index.ts`](../packages/document/tool-office/src/index.ts)
+
+Reads and edits require a live editor instance; a headless Session refuses with document-not-open instead of editing a detached file. The Host performs one version-guarded save per accepted edit and records the operation with its inverse. Creation regenerates a new .xlsx or .docx from a compact payload without an editor tab, and PDF export renders a saved file locally; both write through the Host filesystem seam. A saved-file read parses an existing .xlsx, .xlsm, .docx, or .docm file through the Exchange reader without opening a tab or appending a document fact.
 
 <a id="forworktool-schedule"></a>
 

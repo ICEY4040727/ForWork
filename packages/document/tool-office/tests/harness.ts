@@ -169,6 +169,9 @@ export async function createHarness(
     summaryCells?: number
     maxEditSteps?: number
     maxCreateBytes?: number
+    maxReadCells?: number
+    maxReadParagraphs?: number
+    maxReadBytes?: number
     commandTimeoutMs?: number
     renderPdf?: boolean
   } = {},

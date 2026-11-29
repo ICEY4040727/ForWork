@@ -69,7 +69,7 @@ documentation, catalog and subsystem doc updates. No new package.
 | VI. Evidence Over Claims | Behavior tests, refusal tests, and the per-file coverage gate accompany the tool; the ladder is recorded. | Pass — tasks include tests as required work. |
 | VII. License and Dependency Hygiene | No dependency additions. | Pass — reuse of existing packages only. |
 | VIII. Selective Upstream Follow | No upstream synchronization in this feature. | Pass — no vendored or upstream files touched. |
-| Development Workflow | Constitution → spec → plan → tasks → implementation; tests accompany behavior. | Pass — spec committed as `9129cdaf01`; this plan follows. |
+| Development Workflow | Constitution → spec → plan → tasks → implementation; tests accompany behavior. | Pass — the specification precedes this plan in the feature branch history. |
 
 No violations. Complexity Tracking stays empty.
 

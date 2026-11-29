@@ -1,7 +1,7 @@
 /**
  * Office document tools: `document_read`, `document_edit_cells`,
- * `document_edit_paragraph`, `document_convert`, `document_create`, and
- * `document_export_pdf`.
+ * `document_edit_paragraph`, `document_convert`, `document_create`,
+ * `document_export_pdf`, and `document_read_saved`.
  *
  * The tools are Host-owned. An edit validates the Session, the workspace root,
  * and the caller's version, then dispatches one correlated command to the live
@@ -9,7 +9,8 @@
  * version-guarded save. Without a live editor the call refuses instead of
  * editing a detached copy. Creation regenerates bytes from a compact payload
  * and writes them through the Host filesystem seam without ever opening a tab.
- * Export renders a saved file to PDF beside its source or at a requested
+ * A saved read shapes the Exchange snapshot of a file on disk without opening
+ * it. Export renders a saved file to PDF beside its source or at a requested
  * destination and writes only the converter's bytes.
  * @module @forwork/tool-office
  */
@@ -39,6 +40,8 @@ import { failure } from './errors.ts'
 import type { OfficeToolResult } from './errors.ts'
 import { readDocument } from './read.ts'
 import type { DocumentReadOutput } from './read.ts'
+import { readSavedDocument, savedReadTool } from './read-saved.ts'
+import type { SavedDocumentContent } from './read-saved.ts'
 import type { DocumentToolCall, DocumentToolConfig, DocumentToolRuntime, RenderPdfPort } from './runtime.ts'
 
 /** Cordis plugin name used by loader diagnostics. */
@@ -55,6 +58,12 @@ export interface Config {
   maxEditSteps?: number
   /** Largest regenerated file a creation call may write; omitted uses 25 MiB. */
   maxCreateBytes?: number
+  /** Largest cell list a saved-file read returns; omitted uses 200. */
+  maxReadCells?: number
+  /** Largest paragraph list a saved-file read returns; omitted uses 200. */
+  maxReadParagraphs?: number
+  /** Largest saved file a read may parse, in bytes; omitted uses 25 MiB. */
+  maxReadBytes?: number
 }
 
 /** Validated caps applied to every tool call. */
@@ -62,6 +71,9 @@ export const Config: z<Config> = z.object({
   summaryCells: z.natural().min(1).default(200),
   maxEditSteps: z.natural().min(1).default(2_000),
   maxCreateBytes: z.natural().min(1).default(26_214_400),
+  maxReadCells: z.natural().min(1).default(200),
+  maxReadParagraphs: z.natural().min(1).default(200),
+  maxReadBytes: z.natural().min(1).default(26_214_400),
 })
 
 /** Accepted output of any document tool. */
@@ -72,6 +84,7 @@ export type DocumentToolOutput =
   | ConvertOutput
   | CreateDocumentOutput
   | ExportPdfOutput
+  | SavedDocumentContent
 
 /** One invocation after the tool schema validated its arguments. */
 export type DocumentToolInvocation =
@@ -100,6 +113,12 @@ export type DocumentToolInvocation =
     readonly source: string
     readonly destination?: string
     readonly overwrite?: boolean
+  }
+  | {
+    readonly name: 'document_read_saved'
+    readonly path: string
+    readonly maxCells?: number
+    readonly maxParagraphs?: number
   }
 
 /**
@@ -286,6 +305,8 @@ export async function executeDocumentTool(
       return await createDocument(call, invocation)
     case 'document_export_pdf':
       return await exportDocumentPdf(call, invocation)
+    case 'document_read_saved':
+      return await readSavedDocument(call, invocation)
   }
 }
 
@@ -444,6 +465,12 @@ export function registerDocumentTools(
         }, runtime, config, exec)
       },
     }),
+    savedReadTool(async (args, exec) => await runTool({
+      name: 'document_read_saved',
+      path: args.path,
+      ...(args.maxCells === undefined ? {} : { maxCells: args.maxCells }),
+      ...(args.maxParagraphs === undefined ? {} : { maxParagraphs: args.maxParagraphs }),
+    }, runtime, config, exec)),
   ]
   for (const definition of definitions) tools.register(definition)
   return definitions
@@ -474,6 +501,7 @@ function runtimeOf(ctx: Context): DocumentToolRuntime {
     },
     fs: ctx.fs,
     exchange: {
+      read: (path, signal) => exchange.read(path, signal),
       write: (snapshot, format, signal) => exchange.write(snapshot, format, undefined, signal),
     },
     ...renderPdf === undefined ? {} : { renderPdf },
@@ -498,6 +526,9 @@ export function resolveToolConfig(config: Config): DocumentToolConfig {
   const summaryCells = config.summaryCells ?? 200
   const maxEditSteps = config.maxEditSteps ?? 2_000
   const maxCreateBytes = config.maxCreateBytes ?? 26_214_400
+  const maxReadCells = config.maxReadCells ?? 200
+  const maxReadParagraphs = config.maxReadParagraphs ?? 200
+  const maxReadBytes = config.maxReadBytes ?? 26_214_400
   if (!Number.isSafeInteger(summaryCells) || summaryCells < 1) {
     throw new Error('tool-office: summaryCells must be a positive integer')
   }
@@ -507,7 +538,16 @@ export function resolveToolConfig(config: Config): DocumentToolConfig {
   if (!Number.isSafeInteger(maxCreateBytes) || maxCreateBytes < 1) {
     throw new Error('tool-office: maxCreateBytes must be a positive integer')
   }
-  return { summaryCells, maxEditSteps, maxCreateBytes }
+  if (!Number.isSafeInteger(maxReadCells) || maxReadCells < 1) {
+    throw new Error('tool-office: maxReadCells must be a positive integer')
+  }
+  if (!Number.isSafeInteger(maxReadParagraphs) || maxReadParagraphs < 1) {
+    throw new Error('tool-office: maxReadParagraphs must be a positive integer')
+  }
+  if (!Number.isSafeInteger(maxReadBytes) || maxReadBytes < 1) {
+    throw new Error('tool-office: maxReadBytes must be a positive integer')
+  }
+  return { summaryCells, maxEditSteps, maxCreateBytes, maxReadCells, maxReadParagraphs, maxReadBytes }
 }
 
 /**

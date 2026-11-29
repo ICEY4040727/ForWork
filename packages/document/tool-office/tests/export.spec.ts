@@ -23,7 +23,14 @@ import type { DocumentToolCall, DocumentToolRuntime, RenderPdfPort } from '../sr
 import { createHarness, disposeHarness } from './harness.ts'
 import type { ToolTestHarness } from './harness.ts'
 
-const DEFAULT_CONFIG = { summaryCells: 200, maxEditSteps: 2_000, maxCreateBytes: 26_214_400 }
+const DEFAULT_CONFIG = {
+  summaryCells: 200,
+  maxEditSteps: 2_000,
+  maxCreateBytes: 26_214_400,
+  maxReadCells: 200,
+  maxReadParagraphs: 200,
+  maxReadBytes: 26_214_400,
+}
 
 /** The byte sequence the fake renderer returns by default. */
 const FAKE_PDF = new TextEncoder().encode('%PDF-1.4\n%%EOF\n')
@@ -56,6 +63,9 @@ function runtimeOf(): DocumentToolRuntime {
     },
     fs: h.fs,
     exchange: {
+      read: async () => {
+        throw new Error('document_export_pdf never reads saved files')
+      },
       write: async () => {
         throw new Error('document_export_pdf never regenerates snapshots')
       },

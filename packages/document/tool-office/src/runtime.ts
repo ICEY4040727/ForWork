@@ -10,6 +10,7 @@ import type { FileSystem, FsBytesWriteOutcome, FsInfo, FsTarget, FsWriteIntent }
 import type {
   DocumentCommandRequest,
   DocumentSaveAttribution,
+  ExchangeReadResult,
   OfficeCommandOutcome,
   OfficeDocumentReadResult,
   OfficeDocumentSaveResult,
@@ -132,8 +133,16 @@ export interface DocumentFileSystemPort {
   processPath(target: FsTarget): string
 }
 
-/** Source-less snapshot writer used by `document_create`. */
-export interface OfficeWritePort {
+/** Path-based Exchange seam used by `document_create` and `document_read_saved`. */
+export interface OfficeExchangePort {
+  /**
+   * Read a saved editable file into its unit snapshot without opening it.
+   * @param path - `.xlsx`, `.xlsm`, `.docx`, or `.docm` file path.
+   * @param signal - optional cancellation.
+   * @returns the detected format, parsed snapshot, unsupported features, and preserved construct classes.
+   */
+  read(path: string, signal?: AbortSignal): Promise<ExchangeReadResult>
+
   /**
    * Serialize a snapshot back to Office bytes without a source sidecar.
    * @param snapshot - content to serialize.
@@ -160,8 +169,8 @@ export interface DocumentToolRuntime {
   readonly commands: DocumentCommandExecutor
   /** Filesystem seam for paths, metadata, and guarded binary writes. */
   readonly fs: DocumentFileSystemPort
-  /** Source-less Office snapshot writer. */
-  readonly exchange: OfficeWritePort
+  /** Saved-file reader and source-less snapshot writer. */
+  readonly exchange: OfficeExchangePort
   /** PDF renderer, absent when this deployment mounts no conversion service. */
   readonly renderPdf?: RenderPdfPort
   /**
@@ -199,6 +208,12 @@ export interface DocumentToolConfig {
   readonly maxEditSteps: number
   /** Largest regenerated file the creation tool may write, in bytes. */
   readonly maxCreateBytes: number
+  /** Largest cell list a saved-file read may return. */
+  readonly maxReadCells: number
+  /** Largest paragraph list a saved-file read may return. */
+  readonly maxReadParagraphs: number
+  /** Largest saved file the read tool may parse, in bytes. */
+  readonly maxReadBytes: number
 }
 
 /** One resolved tool call: runtime, caller Session, signal, identity, and caps. */

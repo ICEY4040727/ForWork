@@ -29,19 +29,24 @@ is already open.
     },
     "maxCells": {
       "type": "integer",
-      "minimum": 1,
       "description": "Optional cell cap for this call, no greater than the deployment cap; defaults to the deployment cap"
     },
     "maxParagraphs": {
       "type": "integer",
-      "minimum": 1,
       "description": "Optional paragraph cap for this call, no greater than the deployment cap; defaults to the deployment cap"
     }
   },
-  "required": ["path"],
-  "additionalProperties": false
+  "required": ["path"]
 }
 ```
+
+This record is exactly what the tool registers. The parameter DSL declares
+the two caps as `integer` only — it cannot attach a `minimum` — and the
+request object is open, so an unknown extra property is ignored rather than
+refused. The remaining cap rules are enforced at execution: a cap that is not
+a safe integer of at least 1, or that exceeds the deployment cap, is refused
+as `invalid-request`; a non-integer JSON value is rejected by the shared
+argument validator before the handler runs.
 
 ## Success result
 
@@ -101,7 +106,7 @@ size. The source is byte-identical afterwards.
 | `document-missing` | No file exists at the resolved path. |
 | `out-of-scope` | The path resolves outside the Session workspace (including symlink and relative escapes), or the sandbox denies the read. |
 | `unsupported-format` | Extension is legacy `.doc`/`.xls`, presentation `.ppt`/`.pptx`, unknown, or absent. A legacy refusal names `document_convert` as the next step; the message lists the supported formats. |
-| `invalid-request` | Path is empty, or names a directory or non-regular file; a cap override is not a positive integer or exceeds the deployment cap. |
+| `invalid-request` | Path is empty, or names a directory or non-regular file; a cap override is not a safe integer of at least 1 or exceeds the deployment cap (a non-integer value fails the shared argument validator first). |
 | `malformed-document` | The file cannot be parsed into a workbook or document snapshot, including a package whose content does not match its extension. |
 | `bound-exceeded` | The source size exceeds the configured read byte cap; refused before content parsing, and the message names the cap. |
 

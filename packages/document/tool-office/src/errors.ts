@@ -9,7 +9,7 @@
 
 import { FsError } from '@forwork/fs'
 import { OfficeExchangeError } from '@forwork/office-exchange'
-import type { UnsupportedFeature } from '@forwork/office-exchange'
+import type { OfficeExchangeErrorCode, UnsupportedFeature } from '@forwork/office-exchange'
 import type { OfficeToPdfErrorCode } from '@forwork/office-to-pdf'
 import { RemoteError } from '@forwork/typert-protocol'
 
@@ -27,6 +27,7 @@ export type OfficeToolErrorCode =
   | 'conversion-failed'
   | 'destination-exists'
   | 'unsupported-format'
+  | 'malformed-document'
   | 'source-changed'
   | 'output-too-large'
   | 'unavailable'
@@ -136,6 +137,37 @@ export function mapFailure(cause: unknown): OfficeToolFailure {
     }
   }
   throw cause
+}
+
+/**
+ * Refusal codes for the saved-file read, keyed by the Exchange code it reports.
+ *
+ * A malformed package is the read-side face of a failed conversion: the file
+ * cannot become an editable snapshot, so the model is told to inspect or
+ * convert it rather than treat the content as editable.
+ */
+const READ_FAILURE_CODES: Record<OfficeExchangeErrorCode, OfficeToolErrorCode> = {
+  'conversion-failed': 'malformed-document',
+  'too-large': 'bound-exceeded',
+  'unsupported-format': 'unsupported-format',
+  'unsupported-feature': 'unsupported-feature',
+  'not-implemented': 'unavailable',
+  'out-of-scope': 'out-of-scope',
+}
+
+/**
+ * Convert a thrown Exchange read failure into a saved-read refusal.
+ *
+ * Only typed {@link OfficeExchangeError} values are classified; cancellation
+ * and any unexpected provider failure are rethrown so the executor keeps
+ * ownership of them.
+ * @param cause - the thrown Exchange failure.
+ * @returns the matching refusal.
+ * @throws the original cause when it is not an Exchange failure.
+ */
+export function mapReadFailure(cause: unknown): OfficeToolFailure {
+  if (!(cause instanceof OfficeExchangeError)) throw cause
+  return failure(READ_FAILURE_CODES[cause.code], cause.message)
 }
 
 /**

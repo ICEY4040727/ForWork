@@ -80,6 +80,17 @@ function withCell(
   return copy
 }
 
+/** Copy a read snapshot and replace one sheet's recorded cells. */
+function withCells(
+  snapshot: OfficeDocumentSnapshot,
+  sheetId: string,
+  cells: Record<string, JsonValue>,
+): OfficeDocumentSnapshot {
+  const copy = structuredClone(snapshot)
+  objectOf(sheetsOf(copy)[sheetId])['cellData'] = cells
+  return copy
+}
+
 /** Read one workbook cell value. */
 function cellValue(snapshot: OfficeDocumentSnapshot, sheetId: string, row: number, column: number): JsonValue {
   const sheet = objectOf(sheetsOf(snapshot)[sheetId])
@@ -920,10 +931,14 @@ describe('document_edit_cells', () => {
       { sheetId: 's', row: 0, column: 0 },
       { sheetId: 's', row: 0, column: 0, value: 1, formula: '=A1' },
       { sheetId: 's', row: 0, column: 0, formula: '' },
+      { kind: 'row', sheetId: '', row: 0, count: 1, action: 'insert' },
       { kind: 'row', sheetId: 's', row: -1, count: 1, action: 'insert' },
       { kind: 'row', sheetId: 's', row: 0, count: 0, action: 'delete' },
       { kind: 'column', sheetId: '', column: 0, count: 1, action: 'insert' },
+      { kind: 'column', sheetId: 's', column: -1, count: 1, action: 'insert' },
       { kind: 'column', sheetId: 's', column: 0, count: -1, action: 'delete' },
+      { kind: 'style', sheetId: '', startRow: 0, startColumn: 0, endRow: 0, endColumn: 0, style: {} },
+      { kind: 'style', sheetId: 's', startRow: 0, startColumn: -1, endRow: 0, endColumn: 0, style: {} },
       { kind: 'style', sheetId: 's', startRow: 1, startColumn: 0, endRow: 0, endColumn: 0, style: {} },
       { kind: 'style', sheetId: 's', startRow: 0, startColumn: 0, endRow: 0, endColumn: 0, style: 5 },
     ]
@@ -936,6 +951,77 @@ describe('document_edit_cells', () => {
       expect(result['code']).toBe('invalid-request')
     }
     expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it('restores only well-formed recorded cells in a structural inverse', async () => {
+    const path = await copyMergeFreeWorkbook('roundtrip.xlsx')
+    const read = await readWorkbook(path)
+    const sheetId = firstSheet(read.snapshot)
+    const crafted = withCells(read.snapshot, sheetId, {
+      'not-a-row': { '0': { v: 'ignored' } },
+      '1': 'not-an-object',
+      '2': {
+        'not-a-column': { v: 'ignored' },
+        '0': 'not-a-cell',
+        '1': {},
+        '2': { v: 'kept', s: { bold: true } },
+      },
+    })
+    vi.spyOn(h.server, 'read').mockResolvedValue({ ...read, snapshot: crafted })
+    vi.spyOn(h.server, 'dispatchCommand').mockImplementation(async request => ({
+      status: 'applied',
+      snapshot: read.snapshot,
+      contentVersion: request.fromVersion + 1,
+    }))
+
+    const result = objectOf(await call('document_edit_cells', {
+      documentId: documentIdFor(h, path),
+      fromVersion: 0,
+      operations: [{ kind: 'row', sheetId, row: 2, count: 1, action: 'delete' }],
+    }))
+
+    expect(result['status']).toBe('ok')
+    expect(firstEdit().data.inverse).toEqual([
+      { kind: 'row', sheetId, row: 2, count: 1, action: 'insert' },
+      { kind: 'cell', sheetId, row: 2, column: 2, value: 'kept' },
+      { kind: 'style', sheetId, startRow: 2, startColumn: 2, endRow: 2, endColumn: 2, style: { bold: true } },
+    ])
+  })
+
+  it('restores only recorded styles when reversing a range style', async () => {
+    const path = await h.copy('roundtrip.xlsx')
+    const read = await readWorkbook(path)
+    const sheetId = firstSheet(read.snapshot)
+    const crafted = withCells(read.snapshot, sheetId, {
+      '0': 'not-an-object',
+      '1': { '0': { v: 'plain' }, '1': { s: { bold: true } } },
+    })
+    vi.spyOn(h.server, 'read').mockResolvedValue({ ...read, snapshot: crafted })
+    vi.spyOn(h.server, 'dispatchCommand').mockImplementation(async request => ({
+      status: 'applied',
+      snapshot: read.snapshot,
+      contentVersion: request.fromVersion + 1,
+    }))
+
+    const result = objectOf(await call('document_edit_cells', {
+      documentId: documentIdFor(h, path),
+      fromVersion: 0,
+      operations: [{
+        kind: 'style',
+        sheetId,
+        startRow: 0,
+        startColumn: 0,
+        endRow: 1,
+        endColumn: 1,
+        style: { italic: true },
+      }],
+    }))
+
+    expect(result['status']).toBe('ok')
+    expect(firstEdit().data.inverse).toEqual([
+      { kind: 'style', sheetId, startRow: 0, startColumn: 0, endRow: 1, endColumn: 1, style: null },
+      { kind: 'style', sheetId, startRow: 1, startColumn: 1, endRow: 1, endColumn: 1, style: { bold: true } },
+    ])
   })
 
   it('rejects an unsupported operation shape before dispatch', async () => {
@@ -1181,7 +1267,7 @@ describe('execution context', () => {
         remember: () => {},
       },
       fs: h.fs,
-      exchange: { write: vi.fn() },
+      exchange: { read: vi.fn(), write: vi.fn() },
       sandboxPolicyOf: () => undefined,
       declareWrite: async () => {},
       turnOf: () => undefined,
@@ -1189,18 +1275,18 @@ describe('execution context', () => {
     await expect(executeDocumentTool(
       { name: 'document_read', documentId: 'x' },
       runtime,
-      { summaryCells: 10, maxEditSteps: 10, maxCreateBytes: 10 },
+      { summaryCells: 10, maxEditSteps: 10, maxCreateBytes: 10, maxReadCells: 10, maxReadParagraphs: 10, maxReadBytes: 10 },
       { signal: SIGNAL } as ToolRunContext,
     )).rejects.toThrow(/require a calling agent/)
   })
 
-  it('registers all six tools with their schemas', () => {
+  it('registers all seven tools with their schemas', () => {
     const registered: { name: string; parameters: Record<string, unknown> }[] = []
     const runtime: DocumentToolRuntime = {
       documents: h.server,
       commands: { execute: vi.fn(), currentVersion: () => 0, remember: () => {} },
       fs: h.fs,
-      exchange: { write: vi.fn() },
+      exchange: { read: vi.fn(), write: vi.fn() },
       sandboxPolicyOf: () => undefined,
       declareWrite: async () => {},
       turnOf: () => undefined,
@@ -1209,6 +1295,9 @@ describe('execution context', () => {
       summaryCells: 10,
       maxEditSteps: 10,
       maxCreateBytes: 10,
+      maxReadCells: 10,
+      maxReadParagraphs: 10,
+      maxReadBytes: 10,
     })
     expect(registered.map(definition => definition.name)).toEqual([
       'document_read',
@@ -1217,6 +1306,7 @@ describe('execution context', () => {
       'document_convert',
       'document_create',
       'document_export_pdf',
+      'document_read_saved',
     ])
     expect(registered[0]?.parameters).toHaveProperty('properties.documentId')
     expect(registered[1]?.parameters).toHaveProperty('properties.operations')
@@ -1229,6 +1319,9 @@ describe('execution context', () => {
     )
     expect(registered[5]?.parameters).toHaveProperty('required', ['source'])
     expect(registered[5]?.parameters).toHaveProperty('properties.overwrite.type', 'boolean')
+    expect(registered[6]?.parameters).toHaveProperty('required', ['path'])
+    expect(registered[6]?.parameters).toHaveProperty('properties.maxCells.type', 'integer')
+    expect(registered[6]?.parameters).toHaveProperty('properties.maxParagraphs.type', 'integer')
   })
 
   it('reports a classified failure when the Remote is mounted without the command broker', async () => {
@@ -1261,6 +1354,16 @@ describe('execution context', () => {
     expect(() => resolveToolConfig({ summaryCells: 0 })).toThrow(/summaryCells/)
     expect(() => resolveToolConfig({ maxEditSteps: 0 })).toThrow(/maxEditSteps/)
     expect(() => resolveToolConfig({ maxCreateBytes: 0 })).toThrow(/maxCreateBytes/)
-    expect(resolveToolConfig({})).toEqual({ summaryCells: 200, maxEditSteps: 2_000, maxCreateBytes: 26_214_400 })
+    expect(() => resolveToolConfig({ maxReadCells: 0 })).toThrow(/maxReadCells/)
+    expect(() => resolveToolConfig({ maxReadParagraphs: 0 })).toThrow(/maxReadParagraphs/)
+    expect(() => resolveToolConfig({ maxReadBytes: 0 })).toThrow(/maxReadBytes/)
+    expect(resolveToolConfig({})).toEqual({
+      summaryCells: 200,
+      maxEditSteps: 2_000,
+      maxCreateBytes: 26_214_400,
+      maxReadCells: 200,
+      maxReadParagraphs: 200,
+      maxReadBytes: 26_214_400,
+    })
   })
 })

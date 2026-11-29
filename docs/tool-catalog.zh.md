@@ -38,7 +38,7 @@
 | `@forwork/tool-fs-search` | `glob`、`grep` | `ctx.workingDirectory`、`ctx.tools`、`ctx.subprocess`、`ctx.systemPrompt` | `tool/call`、`tool/result` | - | glob 和 grep 是无条件可用的发现工具，通过 ctx.subprocess spawn 随包提供的 ripgrep 二进制文件（`@vscode/ripgrep`），并作为普通前台调用运行，绝不作为后台任务；无需在宿主机安装 `rg`，也不经过 shell 层。本目录使用 `sampleOverCapGlobResults: true`；部署必须显式选择该行为。结果超过上限时，会通过可选的 ctx.spillStore 后端保存完整的格式化列表；在共置部署中，如果后端公开本地路径，返回的定位信息可供后续读取／搜索。 |
 | `@forwork/tool-terminal` | `terminal_close`、`terminal_list`、`terminal_open`、`terminal_read`、`terminal_send`、`terminal_signal` | `ctx.workingDirectory`、`ctx.tools`、`ctx.terminals`、`ctx.systemPrompt`、`ctx.jobs at call time for run_in_background` | `tool/call`、`tool/result` | - | 这 6 个终端工具需要选择启用，用于补充一次性 bash／文件系统工具。`terminal_send(run_in_background: true)` 会注册到 `ctx.jobs`；schema 不包含 TUI、具名按键序列、BEL、调整尺寸、自动启动和跨 agent 共享。 |
 | `@forwork/tool-goal` | `create_goal`、`get_goal`、`update_goal` | `ctx.tools`、`ctx.agents`、`ctx.goals`、`ctx.systemPrompt`、`a calling Agent in an authorized open turn` | `tool/call`、`goal/change for mutations`、`tool/result` | - | create、edit、pause 和 resume 要求直接来自人类的根权限；complete 和 blocked 也接受确切的当前 Goal Round。blocked 的默认下限是 3 个获准的 Round。 |
-| `@forwork/tool-office` | `document_convert`、`document_create`、`document_edit_cells`、`document_edit_paragraph`、`document_export_pdf`、`document_read` | `ctx.tools`、`ctx.officeDocument and its command broker`、`ctx.officeExchange for creation`、`ctx.officeToPdf when document_export_pdf is called`、`a calling Agent with a workspace root` | `tool/call`、`document/command before a live-editor operation`、`document/edit after an accepted save`、`fs/write-intent and fs/write for creation and PDF export`、`tool/result` | - | 读取与编辑需要活跃的编辑器实例；无头 Session 会以 document-not-open 拒绝，而不是编辑脱离的文件。Host 对每次接受的编辑执行一次带版本守卫的保存，并记录该操作及其逆操作。创建会从紧凑的内容载荷重新生成新的 .xlsx 或 .docx，无需编辑器标签页；PDF 导出则在本地渲染已保存的文件；两者都通过 Host 文件系统 seam 写入。 |
+| `@forwork/tool-office` | `document_convert`、`document_create`、`document_edit_cells`、`document_edit_paragraph`、`document_export_pdf`、`document_read`、`document_read_saved` | `ctx.tools`、`ctx.officeDocument and its command broker`、`ctx.officeExchange for creation and saved-file reads`、`ctx.officeToPdf when document_export_pdf is called`、`a calling Agent with a workspace root` | `tool/call`、`document/command before a live-editor operation`、`document/edit after an accepted save`、`fs/write-intent and fs/write for creation and PDF export`、`tool/result` | - | 读取与编辑需要活跃的编辑器实例；无头 Session 会以 document-not-open 拒绝，而不是编辑脱离的文件。Host 对每次接受的编辑执行一次带版本守卫的保存，并记录该操作及其逆操作。创建会从紧凑的内容载荷重新生成新的 .xlsx 或 .docx，无需编辑器标签页；PDF 导出则在本地渲染已保存的文件；两者都通过 Host 文件系统 seam 写入。已保存文件读取通过 Exchange 读取器解析已有的 .xlsx、.xlsm、.docx 或 .docm 文件，不打开 tab，也不追加文档事实。 |
 | `@forwork/tool-schedule` | `schedule_create`、`schedule_edit`、`schedule_list`、`schedule_view` | `ctx.tools`、`ctx.schedule`、`ctx.systemPrompt` | `tool/call`、Schedule storage domain 创建、更新或删除、`tool/result` | - | preset 或 Agent scope 挂载本包，并决定哪些 Agent 获得工具。管理工具按 id 跨会话读写 Host 的任务。任务保存 RFC 5545 重复规则，执行位置可选已有会话、首次创建后复用的会话或每次运行新建的会话。委派子 Agent 不能调用这些工具。 |
 | `@forwork/tool-lsp` | `lsp` | `ctx.workingDirectory`、`ctx.tools`、`ctx.lsp`、`ctx.systemPrompt` | `tool/call`、`tool/result` | - | lsp 工具将提供方选择和语言服务器子进程置于 ctx.lsp 之后，因此其模型可见 schema 在更换提供方时保持稳定。运行时要求已注册提供方，例如 `@forwork/lsp-stdio`；如果没有提供方，查询会返回结构化 `LSP_UNAVAILABLE` 错误，而不会改变 schema。 |
 | `@forwork/tool-ralph` | `ralph` | `ctx.tools`、`ctx.workflowEngine`、`ctx.subagents`、`ctx.systemPrompt`、`a calling Agent (exec.agent parents every fresh round)` | `tool/call`、`tool/result`、`workflow and child session events during execution` | - | 固定的前台工作流会在每个 Round 启动一个全新的结构化子级；模型只能选择不可变目标和可选的 Round 上限。 |
@@ -1891,7 +1891,36 @@ create、edit、pause 和 resume 要求直接来自人类的根权限；complete
 
 来源：[`packages/document/tool-office/src/index.ts`](../packages/document/tool-office/src/index.ts)
 
-读取与编辑需要活跃的编辑器实例；无头 Session 会以 document-not-open 拒绝，而不是编辑脱离的文件。Host 对每次接受的编辑执行一次带版本守卫的保存，并记录该操作及其逆操作。创建会从紧凑的内容载荷重新生成新的 .xlsx 或 .docx，无需编辑器标签页；PDF 导出则在本地渲染已保存的文件；两者都通过 Host 文件系统 seam 写入。
+### `document_read_saved`
+
+按工作区路径读取已保存的 Office 文件，不打开它。支持 `.xlsx`/`.xlsm` 工作簿与 `.docx`/`.docm` 文档。返回检测到的格式、源字节数，以及有界摘要：工作表名、非空单元格总数，以及带行、列与字面值或公式的单元格；或按文档顺序的段落文本与段落总数。摘要到达单元格或段落上限时停止，并在停止时设置 `truncated`，而总数保持准确。结果还列出编辑并保存可能无法保留的构造类（`unsupported`）与原样携带的构造类（`preserved`），因此编辑前应先警告用户。文件绝不会被修改，也不会打开编辑器 tab；只对已打开的文档使用 `document_read`。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "Workspace-relative path ending in .xlsx, .xlsm, .docx, or .docm; the extension selects the expected format"
+    },
+    "maxCells": {
+      "type": "integer",
+      "description": "Optional cell cap for this call, no greater than the deployment cap; defaults to the deployment cap"
+    },
+    "maxParagraphs": {
+      "type": "integer",
+      "description": "Optional paragraph cap for this call, no greater than the deployment cap; defaults to the deployment cap"
+    }
+  },
+  "required": [
+    "path"
+  ]
+}
+```
+
+来源：[`packages/document/tool-office/src/index.ts`](../packages/document/tool-office/src/index.ts)
+
+读取与编辑需要活跃的编辑器实例；无头 Session 会以 document-not-open 拒绝，而不是编辑脱离的文件。Host 对每次接受的编辑执行一次带版本守卫的保存，并记录该操作及其逆操作。创建会从紧凑的内容载荷重新生成新的 .xlsx 或 .docx，无需编辑器标签页；PDF 导出则在本地渲染已保存的文件；两者都通过 Host 文件系统 seam 写入。已保存文件读取通过 Exchange 读取器解析已有的 .xlsx、.xlsm、.docx 或 .docm 文件，不打开 tab，也不追加文档事实。
 
 <a id="forworktool-schedule"></a>
 

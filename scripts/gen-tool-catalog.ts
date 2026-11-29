@@ -481,7 +481,7 @@ const TOOL_PACKAGES: ToolPackage[] = [
     requires: [
       'ctx.tools',
       'ctx.officeDocument and its command broker',
-      'ctx.officeExchange for creation',
+      'ctx.officeExchange for creation and saved-file reads',
       'ctx.officeToPdf when document_export_pdf is called',
       'a calling Agent with a workspace root',
     ],
@@ -501,7 +501,7 @@ const TOOL_PACKAGES: ToolPackage[] = [
       await ctx.plugin(ToolOffice)
     },
     note:
-      'Reads and edits require a live editor instance; a headless Session refuses with document-not-open instead of editing a detached file. The Host performs one version-guarded save per accepted edit and records the operation with its inverse. Creation regenerates a new .xlsx or .docx from a compact payload without an editor tab, and PDF export renders a saved file locally; both write through the Host filesystem seam.',
+      'Reads and edits require a live editor instance; a headless Session refuses with document-not-open instead of editing a detached file. The Host performs one version-guarded save per accepted edit and records the operation with its inverse. Creation regenerates a new .xlsx or .docx from a compact payload without an editor tab, and PDF export renders a saved file locally; both write through the Host filesystem seam. A saved-file read parses an existing .xlsx, .xlsm, .docx, or .docm file through the Exchange reader without opening a tab or appending a document fact.',
   },
   {
     pkg: '@forwork/tool-schedule',

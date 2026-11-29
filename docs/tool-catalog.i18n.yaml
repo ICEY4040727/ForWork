@@ -9,8 +9,8 @@
   en: 6cc2cd9ced70bb09
   zh: 1c0e6cb4ba2ed637
 /tool-schema-catalog/tool-package-map:
-  en: fff44cef61abbb11
-  zh: 53f8c1fcfa3b0da2
+  en: 79a0efcec33be478
+  zh: a920cead8e8c154d
 /tool-schema-catalog/forwork-plugin-manager:
   en: f2ce2536c6fa8aa9
   zh: f2ce2536c6fa8aa9
@@ -204,8 +204,11 @@
   en: cde61f8c9bdc24a5
   zh: eb60f97ec25e030d
 /tool-schema-catalog/forwork-tool-office/document-read:
-  en: 266b8cd354ae6b11
-  zh: 17a9c0076631b2d2
+  en: eb9421645c8630f2
+  zh: 3886dfd527e695a2
+/tool-schema-catalog/forwork-tool-office/document-read-saved:
+  en: 248be8bb88c16e04
+  zh: ba782fbc73c8aa37
 /tool-schema-catalog/forwork-tool-schedule:
   en: bdabee48c6768e0e
   zh: bdabee48c6768e0e

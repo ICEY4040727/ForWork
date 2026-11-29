@@ -4243,7 +4243,7 @@ export interface Config {
 ## `@forwork/tool-office`
 
 - `inject`: `agents` · `tools` · `officeDocument` · `fs`
-- `source`: [`packages/document/tool-office/src/index.ts:51`](../packages/document/tool-office/src/index.ts)
+- `source`: [`packages/document/tool-office/src/index.ts:54`](../packages/document/tool-office/src/index.ts)
 
 ```ts config-catalog
 /** Deployment caps for the Office document tools. */
@@ -4254,6 +4254,12 @@ export interface Config {
   maxEditSteps?: number
   /** Largest regenerated file a creation call may write; omitted uses 25 MiB. */
   maxCreateBytes?: number
+  /** Largest cell list a saved-file read returns; omitted uses 200. */
+  maxReadCells?: number
+  /** Largest paragraph list a saved-file read returns; omitted uses 200. */
+  maxReadParagraphs?: number
+  /** Largest saved file a read may parse, in bytes; omitted uses 25 MiB. */
+  maxReadBytes?: number
 }
 ```
 <!-- END GENERATED config-catalog:@forwork/tool-office -->

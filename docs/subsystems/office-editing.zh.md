@@ -10,7 +10,7 @@ Office 编辑把 Session 中打开的 Word 或 Excel 文件变成实时编辑单
 |---|---|
 | [office-exchange](../../packages/document/office-exchange/README.zh.md) | `ctx.officeExchange` 转换 seam、`LocalOfficeExchange`、`officeDocument` Remote 与 `officeCommandBroker` 命令注册表 |
 | [session-document](../../packages/session/session-document/README.zh.md) | `DocumentId` 绑定、版本守卫的变更记录、`document/*` 事实写入器、`document` 投影，以及打开集合恢复与草稿恢复规则 |
-| [tool-office](../../packages/document/tool-office/README.zh.md) | `document_read`、`document_edit_cells`、`document_edit_paragraph`、`document_convert`、`document_create` 与 `document_export_pdf` |
+| [tool-office](../../packages/document/tool-office/README.zh.md) | `document_read`、`document_edit_cells`、`document_edit_paragraph`、`document_convert`、`document_create`、`document_export_pdf` 与 `document_read_saved` |
 | [ui-office-editor](../../packages/client/ui-office-editor/README.zh.md) | `office` Sidebar tab、Univer adapter、保存与冲突处理、草稿调度与命令应答 |
 | [ui-sidebar-right](../../packages/client/ui-sidebar-right/README.zh.md) | tab 类型注册、每 Session 的 tab 布局，以及未保存关闭的否决 |
 | [ui-sidebar-documentpreview](../../packages/client/ui-sidebar-documentpreview/README.zh.md) | 只读预览，包括通过 Host 渲染 PDF 呈现的 `.pptx` |
@@ -39,13 +39,14 @@ Office 编辑把 Session 中打开的 Word 或 Excel 文件变成实时编辑单
 | 智能体编辑 | 工具按身份中的工作区相对路径读取文件以计算逆操作，把步骤作为一条命令派发，在收到 `applied` 应答后以 `agent` actor 与打开 turn 执行一次守卫保存（追加带处置的 `document/save`），并追加携带步骤与逆操作的 `document/edit`，随后报告新的数字版本 |
 | 创建 | `document_create` 校验 payload 与扩展名，检查目标不存在，并以 `createIfAbsent` 写入一次；它返回工作区相对路径、格式与字节数，且不打开 tab |
 | 导出 | `document_export_pdf` 把已保存的源文件字节转换为源文件旁或指定目标的 PDF，通过 Host 文件服务写入 PDF，并报告缺失字体；源文件保持不变 |
+| 已保存文件读取 | `document_read_saved` 按扩展名选择格式、限制路径、约束源大小，并通过 `ctx.officeExchange.read` 读取；它返回有界摘要与构造类，不打开 tab，也不追加事实 |
 | 旧格式打开 | `convertLegacy` 在 `.dsh/office-tmp/` 下写入可编辑副本；tab 打开该副本并显示提示，原文件保持不变 |
 | 草稿恢复 | 空闲的脏单元调用 `writeDraft`；下次打开调用 `readDraft` 并应用恢复决策 |
 | 恢复 | 缓存的 `document` 投影提供 `restoreSet`，tab 按投影顺序重新打开；缺失文档通过提示报告 |
 
 ## Session 事实与 document 投影
 
-七个 `document/*` 事件承载持久记录：`open`、`save`、`edit`、`rebind`、`missing`、`close` 与 `command`。它们是仅追加的。`document/command` 记录请求而非变更；每次接受的写入追加带 actor、致因 turn（若有）与写入器保存处置的 `document/save`，接受的智能体变更还会追加携带精确逆操作的 `document/edit`。该处置是可选的：没有携带 span 计划的保存，或在处置存在之前记录的保存，会省略它。打开身份是工作区相对定位符，因此同一文件的绝对与相对拼写是同一个文档。`session-document` 定义 payload 与事实写入器。创建与 PDF 导出不向此词汇表添加事实；它们由工具事件与该 turn 的工作区变更记录记录。
+七个 `document/*` 事件承载持久记录：`open`、`save`、`edit`、`rebind`、`missing`、`close` 与 `command`。它们是仅追加的。`document/command` 记录请求而非变更；每次接受的写入追加带 actor、致因 turn（若有）与写入器保存处置的 `document/save`，接受的智能体变更还会追加携带精确逆操作的 `document/edit`。该处置是可选的：没有携带 span 计划的保存，或在处置存在之前记录的保存，会省略它。打开身份是工作区相对定位符，因此同一文件的绝对与相对拼写是同一个文档。`session-document` 定义 payload 与事实写入器。创建、PDF 导出与已保存文件读取不向此词汇表添加事实；创建与导出由工具事件与该 turn 的工作区变更记录记录，已保存文件读取只观察文件。
 
 `document` 投影把这些事实折叠为 `{ order, documents }`：显示顺序，以及每个打开文档的一条条目，包含其身份、当前路径、格式、数字内容版本、`open` 或 `missing` 状态与不支持特性。`document/open` 插入或更新条目，`document/save` 与 `document/edit` 推进其版本，`document/rebind` 替换路径，`document/missing` 标记为不可用，`document/close` 删除它；无关事件返回同一个 state 引用。该插件还把打开集合渲染为 prompt 区段，并向 Client 暴露 `restoreSet` 与 `recoveryDecision`。[Session Projection](session-projection.zh.md) 拥有投影 seam，[persistence catalog](../persistence-catalog.zh.md) 承载生成的事件类型。
 
@@ -70,6 +71,10 @@ Office 编辑把 Session 中打开的 Word 或 Excel 文件变成实时编辑单
 `document_export_pdf` 把已保存的工作区 Office 文件转换为 PDF。它接受本地转换器可打开的所有格式——`.doc`、`.docx`、`.docm`、`.xls`、`.xlsx`、`.xlsm`、`.ppt` 与 `.pptx`——并在转换开始前以 `unsupported-format` 拒绝其他扩展名。目标默认位于源文件旁，使用相同基名与 `.pdf`；显式目标必须以 `.pdf` 结尾，且其父目录必须已存在。没有 `overwrite` 时，已存在的目标以 `destination-exists` 拒绝；有 `overwrite` 时，写入受版本守卫，因此并发写入器会得到 `conflict`。工具只通过 Host 文件服务写入完整的返回 PDF，因此失败不会留下部分目标文件。它拒绝 `document-missing`、`source-changed`、`bound-exceeded`、`output-too-large`、携带引擎原因的 `conversion-failed`、`timeout`、转换服务未挂载时的 `unavailable`、`out-of-scope` 与 `write-failed`，并在成功时报告任何缺失字体族。它只转换已保存的文件字节；未保存的编辑器状态不会被包含，源文件绝不会被修改。
 
 两个工具都以工具的执行 actor 触发 `fs/write-intent` waterfall，并通过 Host 文件服务写入。调用工具事件与该 turn 的工作区变更记录会捕获每次写入，因此创建或导出在重启后仍然存在并对模型可见。两者都不追加 `document/*` 事实：七事实词汇表与打开文档投影保持不变，因为创建或导出的文件只有在用户把它作为普通工作区文件打开时才会进入该集合。
+
+## 已保存文件读取
+
+`document_read_saved` 读取工作区中已存在但未打开的文件。扩展名决定预期格式（`.xlsx`、`.xlsm`、`.docx` 或 `.docm`）；旧版 `.doc` 或 `.xls` 源文件会以点名 `document_convert` 的消息拒绝，其他扩展名以 `unsupported-format` 拒绝。路径经过与创建相同的 workspace 限制，文件系统元数据在 Exchange 解析前以 `maxReadBytes`（默认 26,214,400 字节）约束源大小。`ctx.officeExchange.read` 返回原生快照、不支持特性与原样保留类别；工具据此整理有界摘要——工作表名、真实的非空单元格总数，以及前 `maxReadCells`（默认 200）个带行、列与字面值或公式的单元格；或前 `maxReadParagraphs`（默认 200）个段落字符串与真实段落总数。`truncated` 标志标记被截断的列表，`unsupported` 与 `preserved` 指出编辑并保存可能危及或原样携带的构造类。文件缺失、路径不是普通文件、包无法解析或内容与扩展名不一致、源文件过大，各有一个稳定的拒绝代码。工具不写入任何内容、不打开 tab，也不追加 `document/*` 事实。
 
 ## 草稿与恢复
 

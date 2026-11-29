@@ -3,26 +3,26 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/document/tool-office/README.md
 /:
-  en: 484fb2610e6e687f
-  zh: 60eefd68977fa930
+  en: 601b58b1bdeb2128
+  zh: 8a1b0fcb8a1aec68
 /forwork-tool-office:
   en: 076c0d7f720761d8
   zh: dc5bff5e85aae638
 /forwork-tool-office/summary:
-  en: 5c91319121472605
-  zh: 14bdc3e41c9bea68
+  en: 89e6245f3e8faaf1
+  zh: fad9fe4297f6a8be
 /forwork-tool-office/table-of-contents:
   en: d152484eb41ac6b4
   zh: 5ea16c73684ce99f
 /forwork-tool-office/use-this-package:
-  en: 3d7930aa61e6f4fd
-  zh: ac357e5fa64f9c30
+  en: f466b126816a0317
+  zh: 91db534fc425a28b
 /forwork-tool-office/understand-the-implementation:
-  en: e63e181ad7e9940d
-  zh: 638fefccbf964b14
+  en: 964dfcfef9ee21f5
+  zh: d8061fd0cf8fda53
 /forwork-tool-office/further-exploration:
-  en: 778e960f9a702858
-  zh: d4e7b1d8110fc1b3
+  en: 0460db7ace74ed3b
+  zh: aafd37789a75cabe
 /forwork-tool-office/model-experience:
   en: 215e7ba838619b7b
   zh: a311da3843709f90
@@ -30,17 +30,17 @@
   en: c5524ed13b3a63cb
   zh: 509750d2ce9efec7
 /forwork-tool-office/model-experience/document-tools/what-the-model-sees:
-  en: 8e3cb8f955d5fea0
-  zh: 5fc4a07ab6257a2c
+  en: 5c8b45730832237a
+  zh: 4b9cd5dc17d27275
 /forwork-tool-office/model-experience/document-tools/token-effect:
-  en: 3958aee584b55379
-  zh: e31e3b2fad38861a
+  en: d994ce4688d90771
+  zh: 35ee8d4d79869b5f
 /forwork-tool-office/model-experience/document-tools/kv-cache-effect:
   en: 7593cf5d0d2cedd6
   zh: ff48128cb67c1624
 /forwork-tool-office/known-limitations-and-deferred-work:
-  en: 6ab0b95537708b46
-  zh: 720d63634836eaa7
+  en: 1987da4e72c3ef47
+  zh: 790e77bda16eb4a1
 /forwork-tool-office/known-limitations-and-deferred-work/dev-note:
-  en: e0e56e59f3c0f852
-  zh: 9b7c50ac6d0ea80c
+  en: 63125e71c2e15cd0
+  zh: 2119def35270f430

@@ -24,7 +24,14 @@ import type { DocumentToolCall, DocumentToolRuntime } from '../src/runtime.ts'
 import { createHarness, disposeHarness } from './harness.ts'
 import type { ToolTestHarness } from './harness.ts'
 
-const DEFAULT_CONFIG = { summaryCells: 200, maxEditSteps: 2_000, maxCreateBytes: 26_214_400 }
+const DEFAULT_CONFIG = {
+  summaryCells: 200,
+  maxEditSteps: 2_000,
+  maxCreateBytes: 26_214_400,
+  maxReadCells: 200,
+  maxReadParagraphs: 200,
+  maxReadBytes: 26_214_400,
+}
 
 let h: ToolTestHarness
 let controller: AbortController
@@ -58,6 +65,9 @@ function runtimeOf(): DocumentToolRuntime {
     },
     fs: h.fs,
     exchange: {
+      read: async () => {
+        throw new Error('document_create never reads saved files')
+      },
       write: (snapshot, format, signal) => h.exchange.write(snapshot, format, undefined, signal),
     },
     sandboxPolicyOf: () => undefined,
