@@ -349,7 +349,7 @@ export function SidebarRoot({
                 })}
               </span>
               <span className={css.brandName}>
-                {renderSlot('sidebar.brand.name', { t }, {
+                {renderSlot('sidebar.brand.name', {}, {
                   fallback: buildVersion === undefined
                     ? <span className={css.fallbackBrandName}>{t('brand.localBuild')}</span>
                     : (

@@ -17,9 +17,12 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 import type {} from '../src/index.ts'
 import { apply } from '../src/host/share-host.ts'
 
-const START = Date.parse('2026-10-15T00:00:00.000Z')
-const PAST = new Date(START).toISOString()
-const LIVE = new Date(START + 30 * 24 * 60 * 60_000).toISOString()
+// The fixture horizon is relative to the real clock: PAST must sit before "now" so the stored
+// credential reads as expired, and LIVE must sit well after it so the adopted horizon reads as
+// verified. A fixed calendar anchor silently crossed into the past and inverted both states.
+const NOW = Date.now()
+const PAST = new Date(NOW - 60_000).toISOString()
+const LIVE = new Date(NOW + 30 * 24 * 60 * 60_000).toISOString()
 const STORED_TOKEN = 'stored-payload.stored-signature'
 
 /**
