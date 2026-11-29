@@ -17,6 +17,8 @@ interface DocumentsDirectoryInternals {
   readonly platform?: NodeJS.Platform
   readonly home?: string
   readonly run?: NativeCommandRunner
+  readonly lstat?: (path: string) => Promise<unknown>
+  readonly rename?: (from: string, to: string) => Promise<void>
 }
 
 /**
@@ -37,11 +39,15 @@ export function validateDocumentsDirectory(directory: string, platform: NodeJS.P
 /**
  * Test whether a path exists without following a final symlink.
  * @param path - absolute path to inspect.
+ * @param stat - filesystem observation, replaceable in tests.
  * @returns whether the path exists.
  */
-async function pathExists(path: string): Promise<boolean> {
+async function pathExists(
+  path: string,
+  stat: (path: string) => Promise<unknown> = lstat,
+): Promise<boolean> {
   try {
-    await lstat(path)
+    await stat(path)
     return true
   } catch (error) {
     if (isNotFoundError(error)) return false
@@ -65,20 +71,24 @@ function isNotFoundError(error: unknown): boolean {
  * directory because the other process completed the same migration.
  * @param documentsDirectory - validated parent of the Workspace parent.
  * @param paths - path implementation for the Host platform.
+ * @param stat - filesystem observation, replaceable in tests.
+ * @param move - directory rename, replaceable in tests.
  * @returns the absolute current parent directory.
  */
 async function resolveWorkspaceParent(
   documentsDirectory: string,
   paths: typeof posix,
+  stat: (path: string) => Promise<unknown>,
+  move: (from: string, to: string) => Promise<void>,
 ): Promise<string> {
   const current = paths.join(documentsDirectory, WORKSPACE_PARENT_DIRECTORY)
-  if (await pathExists(current)) return current
+  if (await pathExists(current, stat)) return current
   const legacy = paths.join(documentsDirectory, LEGACY_WORKSPACE_PARENT_DIRECTORY)
-  if (!(await pathExists(legacy))) return current
+  if (!(await pathExists(legacy, stat))) return current
   try {
-    await rename(legacy, current)
+    await move(legacy, current)
   } catch (error) {
-    if (!(await pathExists(current))) {
+    if (!(await pathExists(current, stat))) {
       throw new Error(
         `failed to migrate the legacy Workspace directory '${legacy}' to '${current}'`,
         { cause: error },
@@ -138,7 +148,12 @@ export async function defaultWorkspaceDirectory(
   }
   directory = validateDocumentsDirectory(directory, platform)
   signal.throwIfAborted()
-  const parent = await resolveWorkspaceParent(directory, paths)
+  const parent = await resolveWorkspaceParent(
+    directory,
+    paths,
+    internals.lstat ?? lstat,
+    internals.rename ?? rename,
+  )
   signal.throwIfAborted()
   return paths.join(parent, DEFAULT_WORKSPACE_DIRECTORY)
 }

@@ -87,6 +87,48 @@ describe('default Workspace parent', () => {
     expect(readFileSync(join(directory, 'forwork', 'default-workspace', 'sentinel.txt'), 'utf8')).toBe('preserved')
   })
 
+  it('reports a parent it cannot inspect', async () => {
+    const denied = Object.assign(new Error('denied'), { code: 'EACCES' })
+    const lstat = vi.fn(async () => { throw denied })
+    await expect(defaultWorkspaceDirectory('/documents', new AbortController().signal, {
+      platform: 'linux',
+      lstat,
+    })).rejects.toThrow("cannot inspect Workspace directory '/documents/forwork'")
+  })
+
+  it('uses the current parent when a concurrent process wins the migration race', async () => {
+    const existing = new Set(['/documents/deepseek-harness'])
+    const lstat = async (path: string) => {
+      if (!existing.has(path)) throw Object.assign(new Error('missing'), { code: 'ENOENT' })
+      return {}
+    }
+    // The other process completes the same rename between our failed call and the re-inspection.
+    const rename = async (from: string, to: string) => {
+      existing.delete(from)
+      existing.add(to)
+      throw Object.assign(new Error('busy'), { code: 'EPERM' })
+    }
+    await expect(defaultWorkspaceDirectory('/documents', new AbortController().signal, {
+      platform: 'linux',
+      lstat,
+      rename,
+    })).resolves.toBe('/documents/forwork/default-workspace')
+  })
+
+  it('reports a legacy migration that leaves no current parent', async () => {
+    const existing = new Set(['/documents/deepseek-harness'])
+    const lstat = async (path: string) => {
+      if (!existing.has(path)) throw Object.assign(new Error('missing'), { code: 'ENOENT' })
+      return {}
+    }
+    const rename = async () => { throw Object.assign(new Error('locked'), { code: 'EPERM' }) }
+    await expect(defaultWorkspaceDirectory('/documents', new AbortController().signal, {
+      platform: 'linux',
+      lstat,
+      rename,
+    })).rejects.toThrow("failed to migrate the legacy Workspace directory '/documents/deepseek-harness' to '/documents/forwork'")
+  })
+
   it('uses the ForWork-named parent and leaves a co-existing legacy parent untouched', async () => {
     const directory = documentsDirectory()
     const legacy = join(directory, 'deepseek-harness')
