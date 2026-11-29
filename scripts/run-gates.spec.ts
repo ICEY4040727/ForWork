@@ -382,6 +382,7 @@ describe('gate graph validation', () => {
       'optional-dependency-imports', 'client-packages', 'installer-locales', 'locale-metadata', 'client-ui-i18n', 'client-route-resolution', 'no-bare-dispatcher',
       'plugin-record-callers', 'no-unknown-casts', 'no-top-level-await',
       'forwork-identity',
+      'brand-assets',
       'cordis-config', 'runtime-closure',
     ])
   })
