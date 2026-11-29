@@ -181,6 +181,29 @@ describe('useDocumentRestore', () => {
     expect(first.openResource).toHaveBeenCalledOnce()
   })
 
+  it('leaves the pass unclaimed until the projection carries a document', () => {
+    const remote = makeDraftRemote()
+    const restore = createOfficeRestore()
+    const fixture = panelFixture({
+      projection: { order: [], documents: {} },
+      remote: remote.face,
+      restore,
+    })
+    const view = render(<OfficePanel {...fixture.props} />)
+
+    expect(fixture.openResource).not.toHaveBeenCalled()
+    expect(restore.source.getSnapshot().restored).toEqual([])
+
+    const populated = {
+      ...fixture.props,
+      useProjection: (key: string) => key === 'document' ? projectionOf([REPORT]) : undefined,
+    } as OfficePanelProps
+    view.rerender(<OfficePanel {...populated} />)
+
+    expect(fixture.openResource).toHaveBeenCalledExactlyOnceWith(addressOf(REPORT))
+    expect(restore.source.getSnapshot().restored).toEqual([SESSION_ID])
+  })
+
   it('reports a missing document instead of opening it and hides the notice on dismissal', async () => {
     const remote = makeDraftRemote()
     const view = renderPanel({

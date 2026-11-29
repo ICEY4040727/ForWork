@@ -165,7 +165,10 @@ export interface DocumentRestorePassInput {
 /**
  * Run one Session's restore pass if it still needs it.
  *
- * The pass is claimed before any tab opens, so later projection updates and
+ * The pass is claimed only when the projection carries at least one document to
+ * open or report, so a body that mounts before the Host publishes the
+ * projection does not consume the Session's one pass: the populated projection
+ * that arrives later still restores. Once claimed, later projection updates and
  * every other trigger are no-ops. A document that already has an Office tab is
  * skipped rather than revealed; one that is missing is reported, not opened.
  * Each address is bound to its projected identity before the open, so the tab
@@ -175,8 +178,9 @@ export interface DocumentRestorePassInput {
 export function restoreDocuments(input: DocumentRestorePassInput): void {
   const { sessionId, projection, openTabs, bindDocument, openResource, restore } = input
   if (projection === undefined) return
-  if (!restore.claim(sessionId)) return
   const plan = restorePlan(projection)
+  if (plan.open.length === 0 && plan.missing.length === 0) return
+  if (!restore.claim(sessionId)) return
   const opened = new Set(openTabs
     .filter(tab => tab.sessionId === sessionId && tab.kind === OFFICE_KIND)
     .map(tab => tab.contentId))

@@ -9,7 +9,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { Mock } from 'vitest'
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, waitFor, type RenderResult } from '@testing-library/react'
 import { Context } from '@forwork/cordis'
 import { brandString } from '@forwork/brand'
 import type { SessionId } from '@forwork/session/types'
@@ -82,6 +82,19 @@ function success<T>(value: T): RemoteResult<T> {
 
 function failure<T>(code: 'office-document/conflict' | 'office-document/out-of-scope'): RemoteResult<T> {
   return { ok: false, error: new RemoteError(code, code, { path: '/work/budget.xlsx' }) }
+}
+
+/**
+ * Wait until the body mounts the editor surface, which alone enables the save
+ * controls; a click before the mount would hand `save` no live snapshot and be
+ * refused instead of reaching the Remote.
+ * @param view - the rendered panel.
+ * @param selector - the save control to enable; the header save by default.
+ */
+async function enableSave(view: RenderResult, selector = '[data-office-save]'): Promise<void> {
+  await waitFor(() => {
+    expect(view.container.querySelector(selector)?.hasAttribute('disabled')).toBe(false)
+  })
 }
 
 function fakeRemote(options: { factFailure?: boolean; rebindFailure?: boolean } = {}): {
@@ -507,6 +520,7 @@ describe('OfficePanel', () => {
       remote: remote.face,
     })} />)
     await waitFor(() => { expect(remote.save).not.toHaveBeenCalled() })
+    await enableSave(view)
     const save = view.container.querySelector('[data-office-save]')
     expect(save?.hasAttribute('disabled')).toBe(false)
     fireEvent.click(view.getByText(en.save))
@@ -523,6 +537,7 @@ describe('OfficePanel', () => {
       remote: remote.face,
     })} />)
     await waitFor(() => { expect(remote.save).not.toHaveBeenCalled() })
+    await enableSave(view)
     const save = view.container.querySelector('[data-office-save]')
     expect(save?.hasAttribute('disabled')).toBe(false)
     fireEvent.click(view.getByText(en.save))
@@ -547,6 +562,7 @@ describe('OfficePanel', () => {
       expect(label).not.toBe('')
       expect(label).not.toBe(kind)
       expect(Object.values(en)).toContain(label)
+      await enableSave(view)
       const save = view.container.querySelector('[data-office-save]')
       expect(save?.hasAttribute('disabled')).toBe(false)
     },
@@ -622,6 +638,7 @@ describe('OfficePanel', () => {
       remote: remote.face,
       onClose: close,
     })} />)
+    await enableSave(view, '[data-office-save-close]')
     fireEvent.click(await view.findByText(en.saveAndClose))
     await waitFor(() => { expect(close).toHaveBeenCalledOnce() })
   })
@@ -633,6 +650,7 @@ describe('OfficePanel', () => {
       value: { absolutePath: '/work/budget.xlsx', version: 'v1' },
       remote: remote.face,
     })} />)
+    await enableSave(view)
     fireEvent.click(await view.findByText(en.save))
     expect(await view.findByText(en['error.conflict'])).toBeDefined()
     fireEvent.click(view.getByText(en.reload))
@@ -646,6 +664,7 @@ describe('OfficePanel', () => {
       value: { absolutePath: '/work/budget.xlsx', version: 'v1' },
       remote: remote.face,
     })} />)
+    await enableSave(view)
     fireEvent.click(await view.findByText(en.save))
     expect(await view.findByText(en['error.outOfScope'])).toBeDefined()
   })

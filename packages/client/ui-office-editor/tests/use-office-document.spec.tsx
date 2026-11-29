@@ -203,7 +203,7 @@ describe('useOfficeDocument save', () => {
     expect(result.current.version).toBe('v2')
   })
 
-  it('saves a document snapshot with its own format and the read snapshot when no edit is passed', async () => {
+  it('saves a document snapshot with its own format from the mounted unit', async () => {
     const remote = makeRemote()
     const documentSnapshot: OfficeDocumentSnapshot = { kind: 'document', data: { id: 'doc' } }
     remote.read.mockResolvedValueOnce(success(readResult('v1', { format: 'docx', snapshot: documentSnapshot })))
@@ -212,10 +212,22 @@ describe('useOfficeDocument save', () => {
     })
     await waitFor(() => { expect(result.current.status).toBe('ready') })
     let outcome: string | undefined
-    await act(async () => { outcome = await result.current.save() })
+    await act(async () => { outcome = await result.current.save(documentSnapshot) })
     expect(outcome).toBe('saved')
     expect(remote.save.mock.calls[0]?.[2]).toBe(documentSnapshot)
     expect(remote.save.mock.calls[0]?.[3]).toBe('docx')
+  })
+
+  it('refuses a save until the mounted unit reports its live snapshot', async () => {
+    const remote = makeRemote()
+    const { result } = renderHook((props: UseOfficeDocumentInput) => useOfficeDocument(props), {
+      initialProps: input(remote.face),
+    })
+    await waitFor(() => { expect(result.current.status).toBe('ready') })
+    let outcome: string | undefined
+    await act(async () => { outcome = await result.current.save() })
+    expect(outcome).toBe('refused')
+    expect(remote.save).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -228,7 +240,7 @@ describe('useOfficeDocument save', () => {
       initialProps: input(remote.face),
     })
     await waitFor(() => { expect(result.current.status).toBe('ready') })
-    await act(async () => { await result.current.save() })
+    await act(async () => { await result.current.save(opened) })
     expect(remote.save.mock.calls[0]?.[3]).toBe(format)
   })
 
