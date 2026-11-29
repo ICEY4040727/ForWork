@@ -102,7 +102,7 @@ describe('RepositoryCleaner', () => {
 
     await new RepositoryCleaner(root).clean()
 
-    expect(readdirSync(join(hoisted, '@forwork'))).toEqual(['dsh-live'])
+    expect(readdirSync(join(hoisted, '@forwork'))).toEqual(['live'])
     expect(readdirSync(hoisted)).toEqual(['@forwork'])
     expect(readdirSync(join(root, 'node_modules/@forwork'))).toEqual([])
     expect(existsSync(join(hoisted, '@forwork/live/package.json'))).toBe(true)
