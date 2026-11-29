@@ -727,7 +727,7 @@ describe('headless runner', () => {
     expect(await test.run()).toMatchObject({
       code: 1,
       out: '\n',
-      err: 'forwork: reasoning:\ntrying recovery\ndsh: SERVER: provider unavailable\n',
+      err: 'forwork: reasoning:\ntrying recovery\nforwork: SERVER: provider unavailable\n',
     })
     await test.ctx.fiber.dispose()
   })
