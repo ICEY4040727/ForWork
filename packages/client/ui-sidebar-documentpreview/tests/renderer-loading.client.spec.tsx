@@ -80,6 +80,25 @@ it('lets a non-Office renderer load content, report its version, and reload thro
   expect(h.instance.getSnapshot().byTab[TAB_ID]?.complete).toBeUndefined()
 })
 
+it('offers the converted-source notice seat while loading, loaded, and failed', async () => {
+  const h = setup()
+  render(<h.View />)
+  expect(h.noticeCalls.length).toBeGreaterThan(0)
+  expect(h.noticeCalls[0]).toBe(ADDRESS)
+  await act(async () => { h.pending[0]!.deferred.resolve(result()) })
+  expect(screen.getByText('PDF v1')).toBeTruthy()
+  expect(screen.getByText(`notice:${ADDRESS}`)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'reload' }))
+  await act(async () => {
+    h.pending[1]!.deferred.resolve({
+      ok: false, error: new RemoteError('document-render/failed', 'Conversion failed', { reason: 'failed' }),
+    })
+  })
+  expect(screen.getByText('Conversion failed')).toBeTruthy()
+  expect(screen.getByText(`notice:${ADDRESS}`)).toBeTruthy()
+  expect(h.noticeCalls.every(address => address === ADDRESS)).toBe(true)
+})
+
 const definition: DocumentPreviewDefinition = {
   id: 'office', extensions: ['md'], binaryExtensions: ['md'], title: () => 'Office', loading: 'renderer',
 }
@@ -111,6 +130,7 @@ function setup() {
   }
   const injected = officeFace(read, error => error.message)(SESSION, office.actions)
   let request: Extract<DocumentContent, { kind: 'renderer' }> | undefined
+  const noticeCalls: string[] = []
   const slots: TextPreviewProps['renderSlot'] = (key: string, input: unknown, options?: { hookContext?: unknown }) => {
     if (key === 'sidebar.right.tab.document.action') {
       return <OfficeFontAction {...{ ...input as OwnerOf<'sidebar.right.tab.document.action'>, useTabInfo: options?.hookContext, useStore: useOffice,
@@ -123,9 +143,15 @@ function setup() {
     // The component fixture supplies the standard seats used by Office; the real slot binding is exercised by the browser scenario.
     const props = { ...h.props(), ...owner, useTabInfo: options?.hookContext, useStore: useOffice,
       actions: office.actions, ...injected, retainTab,
-      t: makeTranslate(en), renderSlot: (_name: string, child: { content: DocumentContent }) => (
-        <p data-test-pdf>{child.content.kind === 'bytes' ? new TextDecoder().decode(child.content.data) : ''}</p>
-      ),
+      t: makeTranslate(en), renderSlot: (name: string, child: unknown) => {
+        if (name === 'sidebar.right.tab.document.office.notice') {
+          const seat = child as { resourceAddress: string }
+          noticeCalls.push(seat.resourceAddress)
+          return <p data-test-notice>{`notice:${seat.resourceAddress}`}</p>
+        }
+        const pdf = child as { content: DocumentContent }
+        return <p data-test-pdf>{pdf.content.kind === 'bytes' ? new TextDecoder().decode(pdf.content.data) : ''}</p>
+      },
     } as OfficeBodyProps
     return <OfficeBody {...props} />
   }
@@ -138,7 +164,7 @@ function setup() {
     for (const { deferred } of pending) deferred.resolve(result())
     await Promise.allSettled(pending.map(item => item.deferred.promise))
   })
-  return { h, office, pending, read, View, request: () => request! }
+  return { h, office, pending, read, View, request: () => request!, noticeCalls }
 }
 
 it('retains renderer content across remounts and waits for reload when automatic refresh is paused', async () => {

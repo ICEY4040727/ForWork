@@ -11,7 +11,7 @@ import type { OfficeDocumentSnapshot } from '@forwork/office-exchange/types'
 import { createOfficeTabChanges } from '../src/client/changes.ts'
 import { createOfficeLegacyNotices } from '../src/client/notices.ts'
 import { createOfficeRestore } from '../src/client/restore.ts'
-import { officePanelInjected } from '../src/client/face.ts'
+import { legacyNoticeSeatInjected, officePanelInjected } from '../src/client/face.ts'
 
 const TAB = brandString<TabId>('tab-1')
 const snapshot: OfficeDocumentSnapshot = { kind: 'workbook', data: { id: 'book' } }
@@ -81,5 +81,17 @@ describe('officePanelInjected', () => {
     expect(restore.source.getSnapshot().missing['s-1']).toBeUndefined()
     expect(face.hooks.sidebarTabs).toBe(openTabs)
     handle.dispose()
+  })
+})
+
+describe('legacyNoticeSeatInjected', () => {
+  it('reads and dismisses through the one shared notice store', () => {
+    const notices = createOfficeLegacyNotices()
+    const seat = legacyNoticeSeatInjected(notices)
+    const address = 'dsh-resource://file/session/s-1/.dsh/office-tmp/convert-abc/report.docx'
+    expect(seat.hooks.legacyNotice).toBe(notices.source)
+    notices.remember(address, 'work/report.doc')
+    seat.dismissLegacyNotice(address)
+    expect(notices.source.getSnapshot()[address]).toEqual({ source: 'work/report.doc', dismissed: true })
   })
 })

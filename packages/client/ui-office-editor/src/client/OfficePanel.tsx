@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@forwork/client-ui-slots'
+import { LegacyNoticeBanner } from './LegacyNoticeBanner.tsx'
 import type { PreservedConstructKind } from '@forwork/office-exchange/types'
 import type {} from '@forwork/client-resources/client'
 import type {} from '@forwork/api-workspace-files/client'
@@ -301,17 +302,11 @@ export function OfficePanel({
         </div>
       )}
       {notice !== undefined && !notice.dismissed && (
-        <p className={css.banner} data-office-legacy-notice>
-          <span>{t('legacyNotice', { source: notice.source })}</span>
-          <button
-            type="button"
-            className={css.bannerAction}
-            data-office-dismiss-legacy
-            onClick={() => { dismissLegacyNotice(tab.contentId) }}
-          >
-            {t('dismiss')}
-          </button>
-        </p>
+        <LegacyNoticeBanner
+          source={notice.source}
+          onDismiss={() => { dismissLegacyNotice(tab.contentId) }}
+          t={t}
+        />
       )}
       {missing.length > 0 && (
         <p className={css.banner} data-office-restore-missing>

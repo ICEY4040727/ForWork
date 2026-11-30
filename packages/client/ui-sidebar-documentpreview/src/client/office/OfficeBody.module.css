@@ -4,3 +4,11 @@
   height: 100%;
   min-height: 0;
 }
+
+/* The PDF, loading, or failure presentation fills what a notice leaves. */
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}

@@ -36,6 +36,7 @@
         "@forwork/client-resources",
         "@forwork/client-store",
         "@forwork/client-ui-session",
+        "@forwork/client-ui-sidebar-documentpreview",
         "@forwork/client-ui-sidebar-right"
       ],
       "platform": "web"

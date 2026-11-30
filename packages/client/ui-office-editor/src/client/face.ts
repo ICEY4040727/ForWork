@@ -170,3 +170,27 @@ export function officePanelInjected(deps: OfficePanelDeps): OfficePanelInjected 
     },
   }
 }
+
+/** The preview seat's injected face: the one shared notice store. */
+export interface LegacyNoticeSeatInjected {
+  /**
+   * Hide the converted-copy notice for one converted address.
+   * @param address - the converted resource's address.
+   */
+  readonly dismissLegacyNotice: (address: string) => void
+  readonly hooks: {
+    readonly legacyNotice: HostObservable<OfficeLegacyNoticeSnapshot>
+  }
+}
+
+/**
+ * Build the preview seat's injected face.
+ * @param notices - the plugin-owned converted-copy notices.
+ * @returns the dismissal callback and the shared record source.
+ */
+export function legacyNoticeSeatInjected(notices: OfficeLegacyNotices): LegacyNoticeSeatInjected {
+  return {
+    dismissLegacyNotice: (address) => { notices.dismiss(address) },
+    hooks: { legacyNotice: notices.source },
+  }
+}

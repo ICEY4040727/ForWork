@@ -95,7 +95,7 @@
 - DOCX save: completed without error; 1 preserved media part unchanged
 - XLSX: workbook canvas mounted; save available
 - Legacy DOC and XLS: converted copy opens in the office tab with a legacy-source notice
-- Legacy PPT: converted copy is a .pptx and opens the read-only preview with no office edit surface
+- Legacy PPT: converted copy is a .pptx and opens the read-only preview with a dismissible legacy-source notice
 
 ## Delimited spreadsheets
 

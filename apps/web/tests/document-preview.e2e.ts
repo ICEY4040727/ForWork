@@ -1414,6 +1414,12 @@ else process.exit(1);
     await column.locator('[data-files-entry="file"]').getByRole('button', { name: 'legacy.ppt', exact: true }).click()
     await expect.poll(async () => (await preview.getAttribute('data-textpreview-url'))?.endsWith('/legacy.pptx'), { timeout: 60_000 }).toBe(true)
     await preview.getByText(configurationGuide, { exact: true }).waitFor({ timeout: 15_000 })
+    // The read-only preview seats the same converted-source notice: it names the
+    // legacy `.ppt`, shares the dismissal store, and can be closed from the preview.
+    await expect.poll(() => preview.locator('[data-office-legacy-notice]').isVisible(), { timeout: 60_000 }).toBe(true)
+    expect(await preview.locator('[data-office-legacy-notice]').innerText()).toContain('legacy.ppt')
+    await preview.locator('[data-office-dismiss-legacy]').click()
+    await expect.poll(() => preview.locator('[data-office-legacy-notice]').isVisible()).toBe(false)
     expect(await column.locator('[data-office-editor-panel]:visible').count()).toBe(0)
     expect(await column.locator('[data-office-surface]:visible').count()).toBe(0)
     // `.ppt` opens the read-only preview (below), so the editable set keeps
@@ -1425,7 +1431,7 @@ else process.exit(1);
       '- DOCX save: completed without error; 1 preserved media part unchanged',
       '- XLSX: workbook canvas mounted; save available',
       '- Legacy DOC and XLS: converted copy opens in the office tab with a legacy-source notice',
-      '- Legacy PPT: converted copy is a .pptx and opens the read-only preview with no office edit surface',
+      '- Legacy PPT: converted copy is a .pptx and opens the read-only preview with a dismissible legacy-source notice',
     ].join('\n'))
 
     const excel = preview.locator('[data-excel-preview]')

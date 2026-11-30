@@ -55,9 +55,12 @@ export function apply(ctx: Context, config: Config['office']): void {
   )
   ctx.effect(() => ctx.slots.inject('sidebar.right.tab.document', () => ctx.slots.register({
     name: 'sidebar.right.tab.document', key: id, locale: 'sidebarOffice', store,
-    children: { 'sidebar.right.tab.document.office.pdf': {
-      kind: 'keyed', scope: 'session', inject: { hooks: { tabInfo: documentTabInfoFactory } },
-    } },
+    children: {
+      'sidebar.right.tab.document.office.pdf': {
+        kind: 'keyed', scope: 'session', inject: { hooks: { tabInfo: documentTabInfoFactory } },
+      },
+      'sidebar.right.tab.document.office.notice': { kind: 'list', scope: 'session' },
+    },
     inject: (sessionId, actions): OfficeBodyInjected => ({
       ...face(sessionId, actions),
       retainTab: (tabId, signal) => { retainTab(tabId, signal, actions.forget) },
