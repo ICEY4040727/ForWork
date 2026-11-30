@@ -12,14 +12,14 @@ This folder holds the exported visual design for the new frame (FR-010b). It is 
 
 Naming: zero-padded order prefix + surface slug, e.g. `02-conversation.png`, `07-office-editor.png`.
 
-## Penpot
+## Paper
 
-The source design lives in Penpot, linked here once the project is created:
+The source design lives in the Paper file `01M7W00FZQP71YENPNG7RQRWKF` (50 surface boards, per `../ia-design.md`):
 
-- Penpot project: _TBD (add URL)_
+- Paper document: `01M7W00FZQP71YENPNG7RQRWKF`
 - Tooling note: `.agents/notes/proposed/process/2026-11-18-visual-design-tooling-for-frame-replacement.md`
 
-Penpot is a design tool only. It is not a runtime or build dependency, and its MPL-2.0 code is never copied into the product.
+Paper is a design tool only. It is not a runtime or build dependency, and its boards are not imported by any code. Boards exported from the Paper file land in this folder.
 
 ## Rules
 

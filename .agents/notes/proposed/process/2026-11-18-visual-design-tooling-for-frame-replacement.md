@@ -16,14 +16,15 @@ Adopt a dev-only visual design workflow for this feature. Nothing in it is added
 
 | Tool | Role | License | Notes |
 |------|------|---------|-------|
-| Penpot | Primary design canvas for the IA, layout, panel organization, and annotations | MPL-2.0 | Cross-platform (browser/self-hosted). Use hosted `design.penpot.app` for speed, or self-host via Docker when offline design work is required. Reference only; never copy its code into the product |
+| Paper | Primary design canvas for the IA, layout, panel organization, and annotations | — | The real-time design canvas used for this feature's IA/layout work. Paper boards carry the current design (see `specs/002-replace-desktop-frame/ia-design.md`) |
 | OpenUI | Pre-stage generative ideation from prompts | Apache-2.0 | Output is throwaway: Tailwind-based and not shippable (the repo bans Tailwind). Rebuild any chosen direction in the real stack |
 | Onlook | Optional live checks against the real repo (macOS only) | Apache-2.0 | Edits real files through an agent; run it on a throwaway git worktree and never commit its changes |
+| Penpot | Not adopted — historically considered as primary canvas | MPL-2.0 | See "Alternatives considered". Kept only as a historical/optional reference |
 | tldraw | Not adopted | tldraw license | Free in development but paid for production, so it conflicts with the dependency-license rule |
 
 ### Artifact form
 
-The reviewed design is committed as `specs/002-replace-desktop-frame/ia-design.md` plus exported PNG/SVG frames and annotations under `specs/002-replace-desktop-frame/design/`. The Penpot file is linked from `design/README.md`, not treated as the sole source. Every designed region maps to a slot key in `contracts/frame-slots.md`.
+The reviewed design is committed as `specs/002-replace-desktop-frame/ia-design.md` plus exported PNG/SVG frames and annotations under `specs/002-replace-desktop-frame/design/`. The Paper file is linked from `design/README.md`, not treated as the sole source. Every designed region maps to a slot key in `contracts/frame-slots.md`.
 
 ### Review gate
 
@@ -37,7 +38,7 @@ No design-token pipeline is introduced. `packages/client/ui-theme/src/styles/` r
 - **A design-token pipeline from Penpot into `ui-theme`.** It would create a second token authority, add build/gate machinery, and the feature needs no new tokens; the frame reuses existing aliases.
 - **Embedding a visual editor (Puck, MIT) in the product.** That is a new user-facing capability with permission, state, and persistence questions, not design tooling, and would need its own specification.
 - **tldraw as the design canvas.** Production use requires a paid license, which conflicts with license hygiene for a shipped dependency.
-- **Onlook as the primary tool.** Its desktop build is macOS-only today, while the product targets Windows and macOS; Penpot is the cross-platform choice.
+- **Onlook as the primary tool.** Its desktop build is macOS-only today, while the product targets Windows and macOS; Paper is the cross-platform choice.
 - **OpenUI as the production generator.** Its output is Tailwind-based and not polished; it stays an ideation-only spike.
 
 ## Acceptance criteria
@@ -50,8 +51,8 @@ No design-token pipeline is introduced. `packages/client/ui-theme/src/styles/` r
 ## Risks
 
 - **Onlook edits real files through an agent** — use a throwaway worktree; never commit; treat output as screenshots only.
-- **Hosted Penpot needs a cloud account for design work** — acceptable because it is not the product; self-host when offline design work is required.
+- **Hosted Paper needs a cloud account for design work** — acceptable because it is not the product; self-host when offline design work is required.
 - **OpenUI output is Tailwind-based and not shippable** — ideation only; rebuild in the real stack.
-- **MPL-2.0 Penpot code** — reference only; never copy into product code.
-- **Windows developers** — Onlook desktop is macOS-only; use Penpot and the committed exports.
+- **Canvas code** — the design canvas is a separate tool; never copy its code into the product.
+- **Windows developers** — Onlook desktop is macOS-only; use Paper and the committed exports.
 - **Design drift** — map every region to a slot key and do not invent tokens; update `ia-design.md` when the IA changes.

@@ -16,14 +16,15 @@ frame 替换（spec `002-replace-desktop-frame`）要求在实现新 frame 之�
 
 | 工具 | 角色 | 许可证 | 说明 |
 |------|------|--------|------|
-| Penpot | 主要设计画布，用于 IA、layout、面板组织与标注 | MPL-2.0 | 跨平台（浏览器/自托管）。为提速可用托管版 `design.penpot.app`；需要离线设计时用 Docker 自托管。仅作参考，绝不把其代码复制进产品 |
+| Paper | 主要设计画布，用于 IA、layout、面板组织与标注 | — | 本特性 IA/layout 工作使用的实时设计画布。Paper 画板承载当前设计（见 `specs/002-replace-desktop-frame/ia-design.md`） |
 | OpenUI | 前置的提示式生成发散 | Apache-2.0 | 产物一次性：基于 Tailwind，不可发布（仓库禁止 Tailwind）。选定的方向要回到真实技术栈重写 |
 | Onlook | 可选的、针对真实仓库的实时检查（仅 macOS） | Apache-2.0 | 通过 agent 修改真实文件；在一次性 git worktree 上运行，且绝不提交其改动 |
+| Penpot | 未采用——历史上曾作为主画布被考虑 | MPL-2.0 | 参见"Alternatives considered"。仅作为历史/可选参考保留 |
 | tldraw | 不采用 | tldraw license | 开发免费、生产收费，与依赖许可证规则冲突 |
 
 ### 产物形式
 
-评审用的设计以 `specs/002-replace-desktop-frame/ia-design.md` 加上 `specs/002-replace-desktop-frame/design/` 下导出的 PNG/SVG 画面与标注形式提交。Penpot 文件从 `design/README.md` 链接，不作为唯一来源。每个设计区域都要映射到 `contracts/frame-slots.md` 中的 slot key。
+评审用的设计以 `specs/002-replace-desktop-frame/ia-design.md` 加上 `specs/002-replace-desktop-frame/design/` 下导出的 PNG/SVG 画面与标注形式提交。Paper 文件从 `design/README.md` 链接，不作为唯一来源。每个设计区域都要映射到 `contracts/frame-slots.md` 中的 slot key。
 
 ### 评审门槛
 
@@ -37,7 +38,7 @@ frame 替换（spec `002-replace-desktop-frame`）要求在实现新 frame 之�
 - **从 Penpot 到 `ui-theme` 的设计令牌管线。** 会制造第二个令牌权威、增加构建与门槛机制，而本特性不需要新令牌；frame 复用现有别名即可。
 - **把可视化编辑器（Puck，MIT）嵌入产品。** 那是新的用户能力，涉及权限、状态与持久化，不属于设计工具，需要单独规范。
 - **以 tldraw 作设计画布。** 生产使用需付费许可证，与已发布依赖的许可证约束冲突。
-- **以 Onlook 为主工具。** 其桌面版目前仅支持 macOS，而产品目标是 Windows 与 macOS；Penpot 是跨平台选择。
+- **以 Onlook 为主工具。** 其桌面版目前仅支持 macOS，而产品目标是 Windows 与 macOS；Paper 是跨平台选择。
 - **用 OpenUI 直接生成生产代码。** 产物基于 Tailwind 且不成熟；只作前置发散。
 
 ## Acceptance criteria
@@ -50,8 +51,8 @@ frame 替换（spec `002-replace-desktop-frame`）要求在实现新 frame 之�
 ## Risks
 
 - **Onlook 通过 agent 修改真实文件** —— 使用一次性 worktree；绝不提交；只把产出当截图。
-- **托管版 Penpot 需要设计用途的云账号** —— 可接受，因为它不是产品；需要离线设计时自托管。
+- **托管版 Paper 需要设计用途的云账号** —— 可接受，因为它不是产品；需要离线设计时自托管。
 - **OpenUI 产物基于 Tailwind、不可发布** —— 仅作发散；回到真实技术栈重写。
-- **MPL-2.0 的 Penpot 代码** —— 仅作参考；绝不复制进产品代码。
-- **Windows 开发者** —— Onlook 桌面版仅支持 macOS；改用 Penpot 与已提交的导出物。
+- **画布代码** —— 设计画布是独立工具；绝不把其代码复制进产品。
+- **Windows 开发者** —— Onlook 桌面版仅支持 macOS；改用 Paper 与已提交的导出物。
 - **设计与 slot 漂移** —— 每个区域都映射到 slot key，不要自造令牌；IA 变化时更新 `ia-design.md`。

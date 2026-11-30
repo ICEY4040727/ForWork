@@ -10,7 +10,7 @@ Replace the desktop client's UI frame — the renderer frame (shell) that owns l
 
 ### Design tooling (dev-only)
 
-The FR-010 design is produced with dev-only visual tooling: Penpot as the primary cross-platform design canvas, OpenUI for pre-stage generative ideation (output discarded), and optionally Onlook (macOS only) on a throwaway worktree for live checks. None of them is a product or build dependency. The reviewed artifact is `ia-design.md` plus PNG/SVG exports under `design/`; the Penpot file is linked, not the sole source. No design-token pipeline is introduced — `ui-theme` remains the sole `--dsw-*` authority. See `.agents/notes/proposed/process/2026-11-18-visual-design-tooling-for-frame-replacement.md`.
+The FR-010 design is produced with dev-only visual tooling: Paper as the primary cross-platform design canvas, OpenUI for pre-stage generative ideation (output discarded), and optionally Onlook (macOS only) on a throwaway worktree for live checks. None of them is a product or build dependency. The reviewed artifact is `ia-design.md` plus PNG/SVG exports under `design/`; the Paper file is linked, not the sole source. No design-token pipeline is introduced — `ui-theme` remains the sole `--dsw-*` authority. See `.agents/notes/proposed/process/2026-11-18-visual-design-tooling-for-frame-replacement.md`.
 
 ## Technical Context
 
@@ -64,7 +64,7 @@ specs/002-replace-desktop-frame/
 ├── surface-inventory.md # Authoritative shipped-surface enumeration (FR-003/SC-001)
 ├── ia-design.md         # Reviewed IA/layout design (FR-010)
 ├── parity-checklist.md  # Surface -> seat -> verification command acceptance list
-├── design/              # Exported Penpot boards (PNG/SVG) and annotations
+├── design/              # Exported Paper boards (PNG/SVG) and annotations
 ├── contracts/
 │   └── frame-slots.md   # Frame <-> panel composition contract
 ├── checklists/

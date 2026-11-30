@@ -12,14 +12,14 @@
 
 命名：补零的顺序前缀 + 功能面 slug，例如 `02-conversation.png`、`07-office-editor.png`。
 
-## Penpot
+## Paper
 
-源设计存放在 Penpot，项目创建后在此登记链接：
+源设计存放在 Paper 文件 `01M7W00FZQP71YENPNG7RQRWKF`（50 个功能面画板，见 `../ia-design.md`）：
 
-- Penpot 项目：_待定（填入 URL）_
+- Paper 文档：`01M7W00FZQP71YENPNG7RQRWKF`
 - 工具决策记录：`.agents/notes/proposed/process/2026-11-18-visual-design-tooling-for-frame-replacement.md`
 
-Penpot 只是设计工具，不是运行时或构建依赖，其 MPL-2.0 代码绝不复制进产品。
+Paper 只是设计工具，不是运行时或构建依赖，其画板不会被任何代码导入。从 Paper 文件导出的画板放在本目录。
 
 ## 规则
 
