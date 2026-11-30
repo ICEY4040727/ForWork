@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for 2026-11-18-visual-design-tooling-for-frame-replacement.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/process/2026-11-18-visual-design-tooling-for-frame-replacement.md
+/agent-note-use-dev-only-visual-design-tooling-for-the-frame-replacement-ia-design:
+  en: 995ee39bb07cda2a
+  zh: 44997ef0feec15b0
+/agent-note-use-dev-only-visual-design-tooling-for-the-frame-replacement-ia-design/problem:
+  en: 00962cafafcdf6a3
+  zh: 7c95e3afcbaeb534
+/agent-note-use-dev-only-visual-design-tooling-for-the-frame-replacement-ia-design/proposal:
+  en: 6a631fb91ede48c9
+  zh: a9499f237bf4c3d2
+/agent-note-use-dev-only-visual-design-tooling-for-the-frame-replacement-ia-design/proposal/tool-roles-licenses-and-hosting:
+  en: c548eae704d7badc
+  zh: 5f727239b70bd40e
+/agent-note-use-dev-only-visual-design-tooling-for-the-frame-replacement-ia-design/proposal/artifact-form:
+  en: 909a7ceac80ec16b
+  zh: 586324a41c267d4d
+/agent-note-use-dev-only-visual-design-tooling-for-the-frame-replacement-ia-design/proposal/review-gate:
+  en: a54a1fbd54c3d685
+  zh: 7b5269643e225c00
+/agent-note-use-dev-only-visual-design-tooling-for-the-frame-replacement-ia-design/alternatives-considered:
+  en: 4e7de8547071f00c
+  zh: 26a61fc580f4a7f8
+/agent-note-use-dev-only-visual-design-tooling-for-the-frame-replacement-ia-design/acceptance-criteria:
+  en: b62646b3f4962966
+  zh: 5b083a747d818403
+/agent-note-use-dev-only-visual-design-tooling-for-the-frame-replacement-ia-design/risks:
+  en: 7472400a11f2cf04
+  zh: a62af02643a377a4

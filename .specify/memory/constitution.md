@@ -1,20 +1,30 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 3.1.0 -> 3.2.0 (MINOR)
-Rationale: The in-place OOXML save feature (specs/002-in-place-ooxml-save) requires two recorded expansions of the
-Technology Constraints. Macro-enabled `.docm`/`.xlsm` join the editable v1 format set (FR-022, SC-011), and the save
-path gains a Host-only package writer over `node:zlib` that copies untouched ZIP records and splices only edited parts,
-while ExcelJS stays the `.xlsx` read mapper and the legacy regeneration writer stays for source-less snapshots
-(FR-001..FR-006, FR-013). Both were outside the previous wording; this amendment records the chosen design rather than
-diluting the constraint.
+Version change: 3.2.0 -> 3.3.0 (MINOR)
+Rationale: consolidates two independently recorded 3.2.0 amendments into one document. The first is the in-place OOXML
+save feature (specs/002-in-place-ooxml-save), which requires two recorded expansions of the Technology Constraints.
+Macro-enabled `.docm`/`.xlsm` join the editable v1 format set (FR-022, SC-011), and the save path gains a Host-only
+package writer over `node:zlib` that copies untouched ZIP records and splices only edited parts, while ExcelJS stays the
+`.xlsx` read mapper and the legacy regeneration writer stays for source-less snapshots (FR-001..FR-006, FR-013). The
+second is new Principle IX, Replaceable Desktop Frame, which records the frame-replacement goal decided for this
+worktree: the desktop client's UI frame (layout, information architecture, navigation, panel organization) is
+replaceable as one unit; a replacement frame breaks the old layout and IA deliberately; the old frame is deleted
+completely after the new frame is verified, as one scheduled, revertible step per Principle V. Development Workflow
+item 4 names desktop frame deletion as a gated destructive step alongside the identity-landing phase. The OOXML
+amendment landed on protective-talk and the Replaceable Desktop Frame amendment was recorded on frame-2; this document
+keeps both.
 
-Affected requirements: FR-022 and SC-011 of `specs/002-in-place-ooxml-save/spec.md`; it also supersedes the format set
-of FR-001 and the file-level refusal behaviour of FR-008 in `specs/001-office-agent-framework/spec.md` where the
-construct lies outside the edited range.
+Affected requirements: FR-022 and SC-011 of `specs/002-in-place-ooxml-save/spec.md`; the OOXML amendment also
+supersedes the format set of FR-001 and the file-level refusal behaviour of FR-008 in
+`specs/001-office-agent-framework/spec.md` where the construct lies outside the edited range.
 
 Affected principles:
-- Technology Constraints (format set and conversion stack) only; Core Principles I-VIII are unchanged.
+- Technology Constraints (format set and conversion stack) from the OOXML in-place save amendment.
+- IX. Replaceable Desktop Frame — added.
+
+Affected sections:
+- Development Workflow item 4 — extended to cover desktop frame deletion.
 
 Migration note: no data, configuration, schema, package, or session-format migration is required. `.docx`/`.xlsx`
 files remain readable and editable; `.docm`/`.xlsm` become editable under the same preservation rules and keep their
@@ -71,6 +81,9 @@ Decision order: a security fix is taken; a change to a file this fork has diverg
 
 Product changes still extend shared seams or add packages rather than rewriting upstream modules in place when an additive option exists. A cherry-pick that touches a diverged file uses a preserved-work recovery copy, a clean tree, and no shared stash, and records the conflict resolution.
 
+### IX. Replaceable Desktop Frame
+The desktop client's UI frame — the renderer shell that owns layout, information architecture, navigation, and panel organization (the ui-layout and ui-dockkit family) — is replaceable as one unit, not an accretion onto the existing layout. A replacement frame is expected to break the old layout and IA deliberately. Replacement is additive-first per Principle V: the new frame lands and is verified as an independent working surface before any destructive step; the old frame is then deleted completely in one scheduled, reviewable, revertible step. Complete deletion is a hard gate: after the swap, no shipped surface may reach the old frame — no fallback path, compatibility shim, or residual layout code survives, and the deletion is verified by executed checks rather than inspection. Durable state stays in the session log per Principle III; the swap reorganizes the UI and MUST NOT make any durable state frame-owned.
+
 ## Technology Constraints
 
 - Node >= 24.9, TypeScript strict, ESM everywhere, pnpm workspaces.
@@ -85,11 +98,11 @@ Product changes still extend shared seams or add packages rather than rewriting 
 1. Constitution -> specification -> plan -> tasks -> implementation.
 2. Each phase is independently verifiable and independently deliverable.
 3. Tests and snapshots accompany behavior; a model-visible or user-visible change without coverage is incomplete.
-4. Destructive repository operations (rename, scope, vendored re-scope, signature) form the identity-landing phase: last, scripted, reviewed, and gated on a green additive baseline.
+4. Destructive repository operations (rename, scope, vendored re-scope, signature) form the identity-landing phase, and desktop frame deletion is a gated destructive step per Principle IX: last, scripted, reviewed, and gated on a green additive baseline.
 5. Upstream synchronization cherry-picks per Principle VIII; a cherry-pick that touches a diverged file uses a verified recovery copy and a clean tree (no shared stash) and re-applies the local change.
 
 ## Governance
 
 This constitution supersedes ad-hoc preference. Amendments require a recorded rationale, the affected requirement, and a migration note. Every change review verifies the principles above; a violation MUST be justified in the review or removed. Versioning follows semantic versioning: MAJOR for principle removal or incompatible redefinition, MINOR for a new principle or material expansion, PATCH for clarification. Ratified and amended dates use ISO `YYYY-MM-DD`.
 
-**Version**: 3.2.0 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-11-18
+**Version**: 3.3.0 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-11-21

@@ -1,5 +1,5 @@
 import { makeTranslate } from '@forwork/client-test-runtime'
-import { es, pt } from '../src/client/locales.ts'
+import { en, zh } from '../src/client/locales.ts'
 // @vitest-environment jsdom
 /** Trajectory ledger selection, details, status, and fold behavior. */
 
@@ -1614,6 +1614,6 @@ describe('TrajectoryTable', () => {
 })
 
 it('preserves seconds and token units in translated metric labels', () => {
-  expect(makeTranslate(es)('unit.seconds', { value: '1.25' })).toBe('1.25 s')
-  expect(makeTranslate(pt)('unit.tokens', { value: 42 })).toBe('42 tok')
+  expect(makeTranslate(en)('unit.seconds', { value: '1.25' })).toBe('1.25 s')
+  expect(makeTranslate(zh)('unit.tokens', { value: 42 })).toBe('42 tok')
 })

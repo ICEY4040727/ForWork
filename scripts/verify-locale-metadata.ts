@@ -51,13 +51,14 @@ export function localeMetadataProblems(root: string): string[] {
       const description = en['meta.description']
       if (description !== undefined && !/[.!?]$/u.test(description)) problems.push(`${directory}/en.json: meta.description must end with sentence punctuation`)
       const expected = { ...zh, ...en }
-      for (const language of SHIPPED_LOCALE_IDS.filter(id => id !== 'en' && id !== 'zh')) {
+      const translatedLanguages = (SHIPPED_LOCALE_IDS as readonly string[]).filter(id => id !== 'en' && id !== 'zh')
+      for (const language of translatedLanguages) {
         const translated = read(language)
         for (const key of new Set([...Object.keys(expected), ...Object.keys(translated)])) {
           if (translated[key] === undefined) problems.push(`${directory}/${language}.json: missing ${key}`)
           else if (expected[key] === undefined) problems.push(`${directory}/${language}.json: unexpected ${key}`)
           else {
-            if (language !== 'ja' && key === 'meta.description' && ((zh[key] !== undefined && /\p{Script=Han}/u.test(zh[key]) && translated[key] === zh[key])
+            if (key === 'meta.description' && ((zh[key] !== undefined && /\p{Script=Han}/u.test(zh[key]) && translated[key] === zh[key])
               || (en[key] !== undefined && translated[key] === en[key]))) {
               problems.push(`${directory}/${language}.json: ${key} contains untranslated source text`)
             }

@@ -1,0 +1,221 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" fill="none" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1440" height="900" fill="#ffffff"/>
+
+  <!-- window chrome (Windows caption, 40px) -->
+  <g id="window-chrome">
+    <rect x="0" y="0" width="1440" height="40" fill="#f9fafb"/>
+    <text x="84" y="25" font-size="12.5" fill="#61666b" letter-spacing="0.2">ForWork</text>
+    <text x="1268" y="25" font-size="10" fill="#adb2b8" letter-spacing="0.3" text-anchor="end">window chrome / 40px</text>
+    <path d="M1320 26h12" stroke="#61666b" stroke-width="1"/>
+    <rect x="1366" y="19" width="11" height="11" stroke="#61666b" stroke-width="1"/>
+    <path d="M1411 19l11 11M1422 19l-11 11" stroke="#61666b" stroke-width="1"/>
+    <line x1="1302" y1="8" x2="1302" y2="32" stroke="#000000" stroke-opacity="0.08"/>
+    <line x1="1348" y1="8" x2="1348" y2="32" stroke="#000000" stroke-opacity="0.08"/>
+    <line x1="1394" y1="8" x2="1394" y2="32" stroke="#000000" stroke-opacity="0.08"/>
+    <line x1="0" y1="40" x2="1440" y2="40" stroke="#000000" stroke-opacity="0.12" stroke-width="1"/>
+  </g>
+
+  <!-- left sidebar (280px, sidebar fill) -->
+  <g id="sidebar">
+    <rect x="0" y="40" width="280" height="860" fill="#f9fafb"/>
+    <line x1="280" y1="40" x2="280" y2="900" stroke="#000000" stroke-opacity="0.12" stroke-width="1"/>
+
+    <!-- brand row -->
+    <rect x="16" y="52" width="24" height="24" rx="8" fill="#4176e6"/>
+    <rect x="23" y="58" width="10" height="2.5" rx="1.25" fill="#ffffff"/>
+    <rect x="23" y="63" width="6" height="2.5" rx="1.25" fill="#ffffff"/>
+    <rect x="23" y="68" width="8" height="2.5" rx="1.25" fill="#ffffff"/>
+    <text x="47" y="69" font-size="18" font-weight="600" fill="#0f1115" letter-spacing="0.3">ForWork</text>
+    <rect x="236" y="52" width="28" height="28" rx="8" fill="none"/>
+    <rect x="243" y="59" width="14" height="13" rx="2" stroke="#61666b" stroke-width="1.2"/>
+    <line x1="248" y1="59" x2="248" y2="72" stroke="#61666b" stroke-width="1.2"/>
+
+    <!-- new session -->
+    <rect x="12" y="92" width="256" height="38" rx="12" fill="#ffffff" stroke="#000000" stroke-opacity="0.12"/>
+    <path d="M96 105v12M90 111h12" stroke="#0f1115" stroke-width="1.5" stroke-linecap="round"/>
+    <text x="110" y="117" font-size="14" font-weight="500" fill="#0f1115">New Session</text>
+
+    <!-- panel list -->
+    <g fill="#0f1115">
+      <rect x="20" y="152" width="14" height="14" rx="3" stroke="#61666b" stroke-width="1.2" fill="none"/>
+      <circle cx="27" cy="159" r="2.5" stroke="#61666b" stroke-width="1.2" fill="none"/>
+      <text x="44" y="164" font-size="14" font-weight="500">Plugins</text>
+      <circle cx="22" cy="187" r="1.6" fill="#61666b"/>
+      <circle cx="27" cy="187" r="1.6" fill="#61666b"/>
+      <circle cx="32" cy="187" r="1.6" fill="#61666b"/>
+      <text x="44" y="192" font-size="14" font-weight="500" fill="#61666b">More</text>
+    </g>
+
+    <!-- workspaces section -->
+    <text x="20" y="241" font-size="13" font-weight="500" fill="#61666b">Workspaces</text>
+    <path d="M246 237v10M241 242h10" stroke="#61666b" stroke-width="1.2" stroke-linecap="round"/>
+    <g>
+      <path d="M20 269h7l2 3h9v14H20z" stroke="#61666b" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+      <text x="44" y="283" font-size="14" font-weight="600" fill="#0f1115">forwork</text>
+      <path d="M250 274l4 4 4-4" stroke="#61666b" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+      <path d="M20 317h7l2 3h9v14H20z" stroke="#61666b" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+      <text x="44" y="331" font-size="14" font-weight="500" fill="#0f1115">playground</text>
+      <path d="M250 322l4 4 4-4" stroke="#61666b" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    </g>
+
+    <!-- sessions section -->
+    <text x="20" y="374" font-size="13" font-weight="500" fill="#61666b">Sessions</text>
+    <g>
+      <rect x="12" y="390" width="256" height="32" rx="12" fill="#263148" fill-opacity="0.06"/>
+      <path d="M22 400h10v9h-6l-3 3v-3h-1z" stroke="#0f1115" stroke-width="1.1" fill="none" stroke-linejoin="round"/>
+      <text x="44" y="411" font-size="13.5" fill="#0f1115">Fix the build pipeline</text>
+
+      <path d="M22 432h10v9h-6l-3 3v-3h-1z" stroke="#61666b" stroke-width="1.1" fill="none" stroke-linejoin="round"/>
+      <text x="44" y="443" font-size="13.5" fill="#0f1115">Terminal resize flicker</text>
+
+      <path d="M22 464h10v9h-6l-3 3v-3h-1z" stroke="#61666b" stroke-width="1.1" fill="none" stroke-linejoin="round"/>
+      <text x="44" y="475" font-size="13.5" fill="#0f1115">Snapshot harness</text>
+
+      <path d="M22 496h10v9h-6l-3 3v-3h-1z" stroke="#61666b" stroke-width="1.1" fill="none" stroke-linejoin="round"/>
+      <text x="44" y="507" font-size="13.5" fill="#0f1115">Docs: web styling</text>
+    </g>
+
+    <!-- settings foot -->
+    <circle cx="24" cy="866" r="7" stroke="#61666b" stroke-width="1.2" fill="none"/>
+    <circle cx="24" cy="866" r="2.5" stroke="#61666b" stroke-width="1.2" fill="none"/>
+    <text x="44" y="871" font-size="14" fill="#0f1115">Settings</text>
+
+    <text x="16" y="893" font-size="9.5" fill="#adb2b8" letter-spacing="0.3">sidebar / 280px</text>
+  </g>
+
+  <!-- centre column (512px) -->
+  <g id="center">
+    <rect x="280" y="40" width="512" height="860" fill="#ffffff"/>
+
+    <!-- conversation header -->
+    <text x="300" y="71" font-size="14" font-weight="600" fill="#0f1115">Fix the build pipeline</text>
+    <g stroke="#61666b" stroke-width="1.2" fill="none">
+      <path d="M700 62v-6h6" stroke-linecap="round"/>
+      <rect x="699" y="60" width="10" height="9" rx="2"/>
+      <circle cx="740" cy="64" r="1.4" fill="#61666b" stroke="none"/>
+      <circle cx="746" cy="64" r="1.4" fill="#61666b" stroke="none"/>
+      <circle cx="752" cy="64" r="1.4" fill="#61666b" stroke="none"/>
+    </g>
+    <text x="296" y="101" font-size="13" font-weight="600" fill="#0f1115">Chat</text>
+    <text x="340" y="101" font-size="13" fill="#61666b">Trajectory</text>
+    <rect x="296" y="109" width="24" height="2" rx="1" fill="#4176e6"/>
+    <line x1="280" y1="116" x2="792" y2="116" stroke="#000000" stroke-opacity="0.12" stroke-width="1"/>
+
+    <!-- transcript -->
+    <rect x="500" y="142" width="276" height="56" rx="16" fill="#edf3fe"/>
+    <text x="756" y="166" font-size="13" fill="#0f1115" text-anchor="end">The desktop frame regressed</text>
+    <text x="756" y="184" font-size="13" fill="#0f1115" text-anchor="end">after the sidebar change.</text>
+
+    <circle cx="307" cy="232" r="11" fill="#f1f3f5"/>
+    <circle cx="307" cy="232" r="3" fill="#4176e6"/>
+    <text x="328" y="228" font-size="12" font-weight="600" fill="#0f1115">Assistant</text>
+    <text x="392" y="228" font-size="11" fill="#adb2b8">12:41</text>
+    <text x="328" y="252" font-size="13" fill="#0f1115">I'll inspect the column solver and the sidebar</text>
+    <text x="328" y="270" font-size="13" fill="#0f1115">CSS, then rebuild the frame from its tokens.</text>
+
+    <rect x="328" y="288" width="372" height="64" rx="8" fill="#f9fafb" stroke="#000000" stroke-opacity="0.08"/>
+    <text x="344" y="312" font-size="11" fill="#61666b" font-family="Consolas, monospace">$ pnpm run test:gui</text>
+    <text x="344" y="334" font-size="11" fill="#0f1115" font-family="Consolas, monospace">2 failed | 128 passed</text>
+    <text x="684" y="312" font-size="10" fill="#adb2b8" text-anchor="end">shell</text>
+
+    <text x="328" y="380" font-size="13" fill="#0f1115">Both failures come from fixed pixel widths in the</text>
+    <text x="328" y="398" font-size="13" fill="#0f1115">old frame snapshot.</text>
+
+    <rect x="600" y="414" width="176" height="42" rx="16" fill="#edf3fe"/>
+    <text x="760" y="440" font-size="13" fill="#0f1115" text-anchor="end">Great - ship it.</text>
+
+    <rect x="328" y="478" width="300" height="44" rx="8" fill="#ffffff" stroke="#000000" stroke-opacity="0.12"/>
+    <rect x="340" y="492" width="16" height="16" rx="4" fill="#f1f3f5"/>
+    <circle cx="348" cy="500" r="3" fill="#61666b"/>
+    <text x="364" y="505" font-size="12" font-weight="600" fill="#0f1115">Read</text>
+    <text x="400" y="505" font-size="12" fill="#61666b">ui-layout/columns.ts</text>
+    <circle cx="612" cy="497" r="3" fill="#22c55e"/>
+
+    <text x="328" y="548" font-size="13" fill="#0f1115">The new frame will replace the fixed tracks with</text>
+    <text x="328" y="566" font-size="13" fill="#0f1115">the solver's resolved widths.</text>
+
+    <!-- composer -->
+    <rect x="296" y="792" width="480" height="80" rx="20" fill="#ffffff" stroke="#000000" stroke-opacity="0.12"/>
+    <text x="316" y="824" font-size="13" fill="#81858c">Message or run a task, / commands, @ files or sessions</text>
+    <circle cx="316" cy="850" r="9" stroke="#61666b" stroke-width="1.2" fill="none"/>
+    <path d="M312 850h8M316 846v8" stroke="#61666b" stroke-width="1.2" stroke-linecap="round"/>
+    <rect x="334" y="840" width="50" height="20" rx="6" fill="none" stroke="#000000" stroke-opacity="0.12"/>
+    <text x="346" y="854" font-size="11" fill="#61666b">Plan</text>
+    <rect x="630" y="840" width="104" height="20" rx="6" fill="#f9fafb"/>
+    <text x="642" y="854" font-size="11" fill="#61666b">deepseek-flash</text>
+    <circle cx="756" cy="850" r="13" fill="#0f1115"/>
+    <path d="M756 856v-10M751 851l5-5 5 5" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <text x="296" y="893" font-size="9.5" fill="#adb2b8" letter-spacing="0.3">centre / 512px</text>
+  </g>
+
+  <!-- right column (648px, tab strip + preview) -->
+  <g id="rightbar">
+    <rect x="792" y="40" width="648" height="860" fill="#ffffff"/>
+    <line x1="792.5" y1="40" x2="792.5" y2="900" stroke="#000000" stroke-opacity="0.16" stroke-width="1"/>
+
+    <!-- tab strip -->
+    <rect x="802" y="50" width="60" height="28" rx="8" fill="#f1f3f5"/>
+    <text x="816" y="68" font-size="13" font-weight="600" fill="#0f1115">Guide</text>
+    <line x1="872" y1="57" x2="872" y2="71" stroke="#000000" stroke-opacity="0.16" stroke-width="1"/>
+    <text x="884" y="68" font-size="13" fill="#61666b">Workspace files</text>
+    <g stroke="#61666b" stroke-width="1.3" stroke-linecap="round">
+      <path d="M1356 59v10M1351 64h10"/>
+      <rect x="1382" y="59" width="12" height="10" rx="2" fill="none"/>
+      <path d="M1388 59v10"/>
+      <rect x="1409" y="58" width="14" height="12" rx="2" fill="none"/>
+      <path d="M1409 62h14"/>
+    </g>
+
+    <!-- pane header -->
+    <text x="812" y="101" font-size="13" font-weight="600" fill="#0f1115">Workspace files</text>
+    <g stroke="#61666b" stroke-width="1.3" fill="none" stroke-linecap="round">
+      <path d="M1368 96a5 5 0 1 0 0.1 0"/><path d="M1373 100l4 4"/>
+      <rect x="1392" y="93" width="12" height="12" rx="2"/>
+      <path d="M1409 99l6 3-6 3z"/>
+      <path d="M1422 96l8 8M1430 96l-8 8"/>
+    </g>
+    <line x1="792" y1="116" x2="1440" y2="116" stroke="#000000" stroke-opacity="0.12" stroke-width="1"/>
+
+    <!-- file list -->
+    <text x="812" y="142" font-size="11" fill="#adb2b8" letter-spacing="0.3">SRC</text>
+    <path d="M812 160h6l2 3h9v11h-17z" stroke="#61666b" stroke-width="1.1" fill="none" stroke-linejoin="round"/>
+    <text x="834" y="172" font-size="12.5" font-weight="500" fill="#0f1115">ui-layout</text>
+    <rect x="800" y="184" width="176" height="28" rx="6" fill="#f1f3f5"/>
+    <text x="824" y="203" font-size="12.5" fill="#0f1115">columns.ts</text>
+    <text x="824" y="231" font-size="12.5" fill="#0f1115">AppFrame.tsx</text>
+    <text x="824" y="259" font-size="12.5" fill="#0f1115">AppFrame.module.css</text>
+    <text x="824" y="287" font-size="12.5" fill="#0f1115">index.ts</text>
+    <line x1="812" y1="304" x2="976" y2="304" stroke="#000000" stroke-opacity="0.08"/>
+    <path d="M812 320h6l2 3h9v11h-17z" stroke="#61666b" stroke-width="1.1" fill="none" stroke-linejoin="round"/>
+    <text x="834" y="332" font-size="12.5" font-weight="500" fill="#0f1115">ui-sidebar</text>
+    <text x="824" y="360" font-size="12.5" fill="#0f1115">SidebarRoot.tsx</text>
+    <text x="824" y="388" font-size="12.5" fill="#0f1115">SidebarRoot.module.css</text>
+    <line x1="984" y1="116" x2="984" y2="900" stroke="#000000" stroke-opacity="0.08"/>
+
+    <!-- document preview -->
+    <rect x="984" y="116" width="456" height="784" fill="#ebeef2"/>
+    <text x="1004" y="140" font-size="11" fill="#61666b">src / ui-layout / columns.ts</text>
+    <rect x="1060" y="160" width="304" height="660" rx="4" fill="#ffffff" stroke="#000000" stroke-opacity="0.08"/>
+    <text x="1086" y="198" font-size="16" font-weight="600" fill="#0f1115">Column geometry</text>
+    <text x="1086" y="218" font-size="11" fill="#81858c">Resolved widths for one frame</text>
+    <line x1="1086" y1="234" x2="1338" y2="234" stroke="#000000" stroke-opacity="0.08"/>
+    <text x="1086" y="258" font-size="11.5" fill="#0f1115">The right column shrinks, then loses its</text>
+    <text x="1086" y="274" font-size="11.5" fill="#0f1115">track, before the center drops below its</text>
+    <text x="1086" y="290" font-size="11.5" fill="#0f1115">minimum. The sidebar never concedes here.</text>
+    <rect x="1086" y="308" width="252" height="112" rx="6" fill="#f9fafb" stroke="#000000" stroke-opacity="0.08"/>
+    <text x="1098" y="328" font-size="10" fill="#0f1115" font-family="Consolas, monospace">export const CENTER_MIN = 400</text>
+    <text x="1098" y="346" font-size="10" fill="#0f1115" font-family="Consolas, monospace">export const SIDEBAR_MIN = 264</text>
+    <text x="1098" y="364" font-size="10" fill="#0f1115" font-family="Consolas, monospace">export const SIDEBAR_MAX = 420</text>
+    <text x="1098" y="382" font-size="10" fill="#61666b" font-family="Consolas, monospace">export const SIDEBAR_DEFAULT = 280</text>
+    <text x="1098" y="400" font-size="10" fill="#61666b" font-family="Consolas, monospace">export const SIDEBAR_COLLAPSED = 56</text>
+    <text x="1086" y="444" font-size="11.5" fill="#0f1115">The sidebar keeps its 280px default while the</text>
+    <text x="1086" y="460" font-size="11.5" fill="#0f1115">right panel opens at 45% of the frame, so the</text>
+    <text x="1086" y="476" font-size="11.5" fill="#0f1115">centre keeps its protected 400px minimum.</text>
+    <rect x="1086" y="496" width="252" height="8" rx="4" fill="#edf0f4"/>
+    <rect x="1086" y="512" width="252" height="8" rx="4" fill="#edf0f4"/>
+    <rect x="1086" y="528" width="178" height="8" rx="4" fill="#edf0f4"/>
+
+    <text x="1424" y="893" font-size="9.5" fill="#adb2b8" letter-spacing="0.3" text-anchor="end">rightbar / 648px</text>
+  </g>
+</svg>

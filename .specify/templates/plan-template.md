@@ -42,6 +42,18 @@
 
 [Gates determined based on constitution file]
 
+## UI Redesign Gate
+
+> **Fill ONLY when the feature replaces or restructures shipped UI** — a new frame, a different information architecture or navigation model, or a product-wide visual language. Local UI changes use the lightweight path in the [client UI skill](../../.agents/skills/dsh-client-ui-ux/SKILL.md); delete this section otherwise. Stage definitions and exit criteria live in the [redesign stages](../../.agents/skills/dsh-client-ui-ux/references/redesign-workflow.md).
+
+| Record | Value |
+|---|---|
+| Redesign stage | [The stages this feature covers, 0–5] |
+| Approved direction (Stage 2) | [Chosen direction, decision owner, date, and the artifact that records the options and rejected alternatives] |
+| Archetype and state coverage (Stage 3) | [Location of the archetype × state matrix and the surfaces each archetype covers] |
+
+No implementation tasks are generated for a redesign scope before the Stage 2 direction is approved and recorded. Re-check this gate after Phase 1 design.
+
 ## Project Structure
 
 ### Documentation (this feature)

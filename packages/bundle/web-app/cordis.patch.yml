@@ -270,6 +270,9 @@
     - id: ui-layout
       name: '@forwork/client-ui-layout'
 
+    - id: ui-frame
+      name: '@forwork/client-ui-frame'
+
     - id: ui-renderer
       name: '@forwork/client-ui-renderer'
 

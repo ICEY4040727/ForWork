@@ -1,0 +1,97 @@
+# Implementation Plan: Replace Desktop UI Frame
+
+**Branch**: `002-replace-desktop-frame` | **Date**: 2026-11-18 | **Spec**: [spec.md](./spec.md)
+
+**Input**: Feature specification from `/specs/002-replace-desktop-frame/spec.md`
+
+## Summary
+
+Replace the desktop client's UI frame — the renderer frame (shell) that owns layout, information architecture (IA), navigation, and panel organization — with a new frame that deliberately breaks the old layout and IA, then delete the old frame completely. The current frame is a slot composition (`ui-layout` three-column `AppFrame` + `ui-sidebar` navigation + `ui-sidebar-right` docking + `ui-dockkit` engine). Because the shell (the frame) alone renders the `root` slot, the replacement is a new `@forwork/client-ui-frame` package that owns `root` and declares the new IA as a new set of slot keys; the preserved surface panels (`ui-conversation`, `ui-office-editor`, `ui-workspace`, `ui-settings*`, and the remaining `ui-*` packages) remount through their existing seams. The old frame packages are deleted in a single revertible step only after the new frame is verified against a parity checklist (`parity-checklist.md`) and an automated reachability check that is wired into an executed `pnpm` gate and remains a standing invariant after the removal (Principles V, VI, IX). The plugin market surface is out of scope and may be removed. The frame owns no durable state: the session log remains the source of truth.
+
+### Design tooling (dev-only)
+
+The FR-010 design is produced with dev-only visual tooling: Paper as the primary cross-platform design canvas, OpenUI for pre-stage generative ideation (output discarded), and optionally Onlook (macOS only) on a throwaway worktree for live checks. None of them is a product or build dependency. The reviewed artifact is `ia-design.md` plus PNG/SVG exports under `design/`; the Paper file is linked, not the sole source. No design-token pipeline is introduced — `ui-theme` remains the sole `--dsw-*` authority. See `.agents/notes/proposed/process/2026-11-18-visual-design-tooling-for-frame-replacement.md`.
+
+## Technical Context
+
+**Language/Version**: TypeScript 5.x (`strict: true`, `noImplicitAny`), ESM everywhere (`"type": "module"`), Node >= 24.9, pnpm workspaces.
+
+**Primary Dependencies**: Cordis (plugin framework), React, the existing `@forwork/client-*` stack (`ui-slots`, `ui-renderer`, `ui-theme`, `locale`, `store`), Univer (document editor, embedded), Electron (desktop shell).
+
+**Storage**: None new. The frame owns no durable state; the session log (session packages) and the filesystem seam remain the only persistence.
+
+**Testing**: Vitest — `pnpm run test:gui` (inner loop), `pnpm run test:coverage` (per-file 100% gate), keyless recorded-session snapshots `DSH_SNAPSHOT=replay pnpm run test:web`, `pnpm run typecheck`, `pnpm run lint`, `pnpm run verify-client-ui-i18n`.
+
+**Target Platform**: Windows and macOS Electron desktop (independently signed); the client stack also builds for Web (`apps/web`).
+
+**Project Type**: Desktop app (Electron) + web GUI, plugin/slot composition.
+
+**Performance Goals**: No measurable regression versus the current frame on startup and first render, measured as a recorded baseline before the swap and a comparison after it on both desktop platforms (Windows and macOS); keep interaction (drag, panel resize) responsive with reduced-motion support.
+
+**Constraints**: Additive-first then single revertible deletion (Principles V, IX); locale-owned copy; slot/export discipline (`packages/client/AGENTS.md`); no literal colors or Tailwind; per-file 100% coverage; ESM-only.
+
+**Scale/Scope**: ~40 existing `@forwork/client-*` packages; all shipped desktop surfaces except the plugin market; two platforms.
+
+## Constitution Check
+
+*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+
+| Principle | Gate | Status |
+|-----------|------|--------|
+| I. Independent Identity | New frame package(s) publish as `@forwork/client-*`, `forwork` branding, no reachable DeepSeek reference | PASS |
+| II. Offline, Local-First | Frame adds no network dependency, cloud account, or server round-trip | PASS |
+| III. Documents First-Class | Frame is a projection of the session log; no durable state becomes frame-owned (FR-007) | PASS |
+| IV. Lossless Editing | Editing behavior preserved through existing seams; frame changes organization, not capability (FR-008) | PASS |
+| V. Incremental, Reversible | New frame lands additively and is verified before the old frame is deleted in one revertible step (FR-004/005) | PASS |
+| VI. Evidence Over Claims | Deletion verified by an executed reachability check wired into a `pnpm` gate, not inspection (FR-006, SC-002) | PASS |
+| VII. License/Dependency Hygiene | No new dependency imposing copyleft or a cloud account | PASS |
+| VIII. Selective Upstream Follow | Frame replacement is fork-local divergence; no upstream merge expected | NOTE |
+| IX. Replaceable Desktop Frame | This feature instantiates the principle | PASS |
+
+No violations require justification.
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/002-replace-desktop-frame/
+├── plan.md              # This file
+├── spec.md              # Feature specification
+├── research.md          # Phase 0 output
+├── data-model.md        # Phase 1 output
+├── quickstart.md        # Phase 1 output
+├── surface-inventory.md # Authoritative shipped-surface enumeration (FR-003/SC-001)
+├── ia-design.md         # Reviewed IA/layout design (FR-010)
+├── parity-checklist.md  # Surface -> seat -> verification command acceptance list
+├── design/              # Exported Paper boards (PNG/SVG) and annotations
+├── contracts/
+│   └── frame-slots.md   # Frame <-> panel composition contract
+├── checklists/
+│   └── requirements.md  # Spec quality checklist
+└── tasks.md             # Phase 2 output (/speckit.tasks)
+```
+
+### Source Code (repository root)
+
+```text
+packages/client/
+├── ui-frame/                      # NEW: replacement frame — owns the root slot and the new IA
+│   ├── src/client/               # root registration, navigation, panel organization
+│   └── tests/
+├── ui-conversation/              # preserved — remounted into the new frame's slots
+├── ui-office-editor/             # preserved
+├── ui-workspace/                 # preserved
+├── ui-settings*/                 # preserved
+├── ui-<domain>/                  # preserved surface packages remounted via slots
+├── ui-layout/                    # DELETED in the removal step (old frame)
+├── ui-sidebar/                   # DELETED in the removal step (old frame)
+├── ui-sidebar-right/             # DELETED in the removal step (old frame)
+└── ui-dockkit/                   # DELETED only if the new IA drops the docking metaphor
+```
+
+**Structure Decision**: The new frame lands as a new `@forwork/client-ui-frame` package (additive). The old frame packages (`ui-layout`, `ui-sidebar`, `ui-sidebar-right`) are deleted in the removal step after verification; `ui-dockkit` is deleted in the same step only if the new IA does not use a docking metaphor (design decision, FR-010). Panel packages are preserved and remounted through slots; the plugin market is removed.
+
+## Complexity Tracking
+
+No Constitution Check violations; no entries.

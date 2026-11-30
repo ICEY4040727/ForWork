@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect width="1440" height="900" fill="#ffffff"/>
+
+  <!-- chrome -->
+  <rect x="0" y="0" width="1440" height="40" fill="#eef0f3"/>
+  <text x="16" y="25" font-size="12" fill="#4a4f57">Window controls</text>
+  <text x="720" y="25" font-size="12" fill="#4a4f57" text-anchor="middle">Title</text>
+  <text x="1424" y="25" font-size="12" fill="#4a4f57" text-anchor="end">Global actions</text>
+  <text x="16" y="34" font-size="0" fill="none">chrome</text>
+  <line x1="0" y1="40" x2="1440" y2="40" stroke="#c9ced6" stroke-width="1"/>
+
+  <!-- rail -->
+  <rect x="0" y="40" width="240" height="832" fill="#f7f8fa"/>
+  <line x1="240" y1="40" x2="240" y2="872" stroke="#d9dce1" stroke-width="1"/>
+  <text x="16" y="66" font-size="11" fill="#6b7280">frame.rail · 240px (collapsed 64)</text>
+  <rect x="12" y="80" width="216" height="36" rx="6" fill="#e8eaf0"/>
+  <text x="28" y="103" font-size="13" fill="#1f2937">Workspace / Sessions</text>
+  <rect x="12" y="124" width="216" height="36" rx="6" fill="#ffffff"/>
+  <text x="28" y="147" font-size="13" fill="#1f2937">Documents</text>
+  <rect x="12" y="168" width="216" height="36" rx="6" fill="#ffffff"/>
+  <text x="28" y="191" font-size="13" fill="#1f2937">Plugins</text>
+  <rect x="12" y="212" width="216" height="36" rx="6" fill="#ffffff"/>
+  <text x="28" y="235" font-size="13" fill="#1f2937">Schedules</text>
+  <rect x="12" y="256" width="216" height="36" rx="6" fill="#ffffff"/>
+  <text x="28" y="279" font-size="13" fill="#1f2937">Settings</text>
+
+  <!-- canvas -->
+  <rect x="240" y="40" width="880" height="832" fill="#fbfcfd"/>
+  <line x1="1120" y1="40" x2="1120" y2="872" stroke="#e3e6ea" stroke-width="1"/>
+  <text x="256" y="66" font-size="11" fill="#6b7280">frame.canvas · one active surface (default: conversation)</text>
+  <text x="680" y="430" font-size="18" fill="#9aa1ab" text-anchor="middle">Conversation (default canvas surface)</text>
+  <text x="680" y="458" font-size="12" fill="#aab0b9" text-anchor="middle">or: Documents browser · Plugins · Schedules · Settings</text>
+
+  <!-- inspector -->
+  <rect x="1120" y="40" width="320" height="832" fill="#f4f5f7"/>
+  <rect x="1136" y="56" width="288" height="800" rx="8" fill="#ffffff" stroke="#a0a6b0" stroke-dasharray="6 4"/>
+  <text x="1136" y="72" font-size="11" fill="#6b7280">frame.inspector · 320px (contextual, collapsible → 0)</text>
+  <text x="1152" y="104" font-size="13" fill="#1f2937">Document • Files • Terminal • Deliverables</text>
+  <text x="1152" y="128" font-size="11" fill="#8a909a">Second pane: open doc beside conversation</text>
+
+  <!-- status -->
+  <rect x="0" y="872" width="1440" height="28" fill="#e9ecf0"/>
+  <line x1="0" y1="872" x2="1440" y2="872" stroke="#c9ced6" stroke-width="1"/>
+  <text x="16" y="891" font-size="11" fill="#4a4f57">frame.status · 28px · background jobs / status · zero height when empty</text>
+
+  <!-- open decisions callout -->
+  <rect x="264" y="88" width="380" height="176" rx="8" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.5"/>
+  <text x="280" y="112" font-size="12" font-weight="600" fill="#5b21b6">Open decisions — settle in Penpot</text>
+  <text x="280" y="136" font-size="12" fill="#374151">① Documents = rail entry?</text>
+  <text x="280" y="158" font-size="12" fill="#374151">② Inspector contextual only?</text>
+  <text x="280" y="180" font-size="12" fill="#374151">③ Status strip keep?</text>
+  <text x="280" y="202" font-size="12" fill="#374151">④ One canvas + inspector = second pane?</text>
+  <text x="280" y="224" font-size="12" fill="#374151">⑤ Drop ui-dockkit?</text>
+  <text x="280" y="248" font-size="11" fill="#6b7280">Edit these regions directly; this SVG is a start board.</text>
+
+  <!-- overlay note -->
+  <text x="1424" y="60" font-size="10" fill="#aab0b9" text-anchor="end">frame.overlay covers all regions</text>
+</svg>

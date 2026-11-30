@@ -1,6 +1,6 @@
 ---
 name: dsh-client-ui-ux
-description: "Design and review DSH user-visible UI: alignment, spacing, icons, visual foundation, geometry and interaction. Use before UI changes in client, experimental and app packages; verify affected rendered results before handoff."
+description: "Design and review DSH user-visible UI: alignment, spacing, icons, visual foundation, geometry and interaction. Use before UI changes in client, experimental and app packages; start frame replacements, information-architecture changes and product-wide visual changes at the redesign stages, and verify affected rendered results before handoff."
 ---
 
 # DeepSeek Harness UI development
@@ -14,6 +14,7 @@ Use applicable design rules for UI changes, including visible loading, error, di
 
 | Change | Required inspection | Additional records |
 |---|---|---|
+| New frame, information architecture, navigation model or product-wide visual language | Follow the [redesign stages](references/redesign-workflow.md) in order; each landed stage still meets the minimum checks below for what it ships. | Record the stage, the approved visual direction and the archetype/state coverage in the feature design document; a Spec-Kit plan adds the UI redesign gate. |
 | Local copy, icon reuse, color or spacing | Inspect the actual page, affected neighbors and relevant states; run applicable tests. Apply the minimum checks below. | Briefly report results and material gaps. No separate plan, axis drawing, scene inventory, source snapshot or screenshot report is required by default. |
 | Page layout, shared components or global styles | Identify affected relationships and consumers; inspect distinct affected layout, content and state variants in assembled pages. Reuse evidence only for justified equivalents. | Briefly state scope. Preserve the starting version and comparable images when requested or needed to explain broad changes or assess regression risk. |
 | Explicit comprehensive review | Cover the agreed regions and relevant states; distinguish inspected results, defects and uninspected scope. | Use the [review cookbook](../../../docs/cookbook/reviewing-ui-design.md) for coverage records, findings and supporting evidence. A comparison request alone does not require a product-wide audit. |
@@ -43,6 +44,7 @@ For layout changes, read the alignment and spacing references. Read the icon ref
 
 | Decision needed before implementation | Section or reference |
 |---|---|
+| 0-to-1 redesign: new frame, information architecture, navigation model or product-wide visual language | [Redesign stages](references/redesign-workflow.md) |
 | Shared axes, text starts, centering, tree indentation, complete icon boxes | [Alignment](references/alignment.md) |
 | Semantic groups, inner/outer gaps, repeated rhythm, section separation | [Spacing and grouping](references/spacing.md) |
 | Interface icon selection and artwork; icon buttons and icon-only actions, tooltips, informational hover content, accessible labels and focus | [Icons](references/icons.md) |
@@ -56,7 +58,7 @@ For layout changes, read the alignment and spacing references. Read the icon ref
 
 ## Reuse before adding
 
-Extend existing components, containers and interactions when the capability fits. Register right-sidebar content through a slot in the existing sidebar; do not create a separate sidebar. Follow [icon reuse](references/icons.md#reuse-existing-icons-first). Before restructuring, read [client instructions](../../../packages/client/AGENTS.md) and [client defensive patterns](../../../docs/defensive-patterns/client-components.md) for component/state ownership and layering.
+Extend existing components, containers and interactions when the capability fits. Register content into the owning frame's declared slot; do not create a parallel navigation surface, a second frame or an undeclared region. Follow [icon reuse](references/icons.md#reuse-existing-icons-first). Before restructuring, read [client instructions](../../../packages/client/AGENTS.md) and [client defensive patterns](../../../docs/defensive-patterns/client-components.md) for component/state ownership and layering.
 
 ## Visual foundation
 
@@ -116,4 +118,4 @@ Rule changes state applicability, decisions, exceptions and observable verificat
 
 ## Design review escalation
 
-- A PR with extensive UI changes, or any clearly user-perceivable change to UI or interaction, must get a designer or product review. When no approver holds that role, suggest requesting one from the design/product reviewers (roster as of 2026-09: yx zhang, yifffan, zhangziya, gaokaige; update this list here when membership changes).
+- A PR with extensive UI changes, or any clearly user-perceivable change to UI or interaction, must get a product-owner review, with a designer when one is available. A redesign additionally needs the Stage 2 direction decision recorded in the repository — options, chosen direction, why, decider and date — before implementation tasks start. An agent may prepare options and evidence but never approves its own design or substitutes its judgment for the owner's decision.
