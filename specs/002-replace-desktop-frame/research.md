@@ -47,9 +47,9 @@ The concrete inventory is a deliverable of FR-010a, not this research note; this
 
 ## R5. Fate of the docking engine (`ui-dockkit`)
 
-- **Decision**: Deferred to the IA design (FR-010b). If the new IA keeps a split/panel docking metaphor, the new frame may reuse `ui-dockkit` or replace it; if the new IA drops docking, `ui-dockkit` is deleted with the old frame.
-- **Rationale**: `ui-dockkit` is statically linked by the old sidebar and is "an internal engine, not a stable API". Its survival is a property of the new IA, not a standalone decision.
-- **Alternatives considered**: Retain unconditionally — rejected (would leave old-frame surface reachable); delete unconditionally — rejected (may be reusable).
+- **Decision**: Resolved in [`ia-design.md`](ia-design.md) §11: `ui-dockkit` is dropped and deleted with the old frame because the new Stage-Adaptive IA uses a pure `frame.canvas.tab` strip and unified `frame.rail.files` instead of split-tree docking.
+- **Rationale**: `ui-dockkit` is statically linked by the old sidebar and is "an internal engine, not a stable API". Dropping split-tree docking eliminates unnecessary chrome complexity and prevents old-frame layout semantics from lingering.
+- **Alternatives considered**: Retain unconditionally — rejected (would leave old-frame surface reachable); keep docking for multi-pane canvas splits — rejected (conflicts with single active artifact stage and spreadsheet readability).
 
 ## R6. Theme and localization are reused
 
@@ -59,12 +59,20 @@ The concrete inventory is a deliverable of FR-010a, not this research note; this
 
 ## R7. Deletion verification approach
 
-- **Decision**: The old-frame removal is verified by a scripted scan asserting no shipped client artifact imports or references `@forwork/client-ui-layout`, `@forwork/client-ui-sidebar`, or `@forwork/client-ui-sidebar-right` (and `ui-dockkit` if deleted), analogous to the identity scan in Principle I.
+- **Decision**: The old-frame removal is verified by a scripted scan (`scripts/verify-frame-removal.ts`) asserting no shipped client artifact imports or references `@forwork/client-ui-layout`, `@forwork/client-ui-sidebar`, `@forwork/client-ui-sidebar-right`, `@forwork/client-ui-dockkit`, `@forwork/client-ui-plugin-market`, or `@forwork/client-ui-entry-customization`, analogous to the identity scan in Principle I.
 - **Rationale**: FR-006 requires executed checks, not inspection. A reachability scan is the narrowest check that proves "no shipped surface may reach the old frame" (FR-005, SC-002).
 - **Alternatives considered**: Manual grep/inspection — rejected (violates FR-006 and Principle VI).
 
 ## R8. Ephemeral frame state
 
-- **Decision**: The frame keeps its viewing state (active panel, sidebar/rail state, panel widths, arrangement) in a declared store and does not persist it to the session log.
-- **Rationale**: The web layer is pure presentation; "nothing that is only how to draw enters the session log". Durable state stays in the session log (FR-007).
-- **Alternatives considered**: Persisting layout into the session log — rejected (violates web-layer purity and FR-007).
+- **Decision**: The frame keeps its viewing state (`activeCanvasKey`, `navigationCollapsed`, `navigationPinned`, `chatPanelOpen`, `chatPanelWidth`, `canvasTabOrder`) in a declared store and does not persist it to the session log. Explore vs. Document Stage mode is derived purely from `activeCanvasKey === null`.
+- **Rationale**: The web layer is pure presentation; "nothing that is only how to draw enters the session log". Durable state stays in the session log (FR-007), and deriving mode from `activeCanvasKey` eliminates state drift.
+- **Alternatives considered**: Persisting layout into the session log — rejected (violates web-layer purity and FR-007); storing a separate mutable mode boolean — rejected (can drift from the active artifact tab).
+
+## R9. Stage-Adaptive Workbench and Tiered Surface Governance (2026-12-03 revision)
+
+- **Decision**: Replace the earlier fixed-split `240 + 764 + 436` document-first draft and flat 50-surface chrome with a Stage-Adaptive Office Workbench (`Explore Mode` when `activeCanvasKey === null`, `Document Stage Mode` when `activeCanvasKey !== null`), unify project files into `frame.rail.files`, keep Settings as a modal in `frame.overlay` (triggered by `frame.rail.settings`), and govern all 51 inventoried surfaces under four tiers (`25 P0 Core Office`, `8 P1 Contextual`, `15 P1 Advanced / Demoted`, `3 Excluded` plus `ui-plugin-market`).
+- **Rationale**: ForWork's target workflow begins with raw source-file intake and natural-language schema design before opening live `.xlsx`/`.docx` workbooks. A fixed three-column split wastes `764px` on an empty document home during intake and pinches wide spreadsheets to `764px` during editing; flattening coding-agent harness features (`Trajectory`, `Schedules`, `Subagent`, `Team`, `Terminal`, `Plugins`) into primary chrome obscures the three-object office mental model, while retaining `ui-settings-account` and `ui-settings-session-log` conflicts with Constitution Principles I and II. Keeping `frame.chat` in a single persistent root slot prevents `ui-conversation` remounts across mode transitions, and modal Settings keeps `frame.canvas` strictly for user documents.
+- **Alternatives considered**:
+  - Fixed three-column `240 + 764 + 436` layout with an empty "document home" and canvas Settings — rejected (wastes screen space in both intake and spreadsheet editing, forces unnecessary rewrite of `ui-settings-general`'s modal seam, and mixes Settings into document tabs).
+  - Hard-deleting all coding-agent harness packages immediately — rejected (preserves capability optionality for power users via `/` commands and Settings → Advanced without cluttering primary office chrome).

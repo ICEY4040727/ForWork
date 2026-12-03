@@ -1,6 +1,6 @@
 # Quickstart: Validate the Frame Replacement
 
-Phase 1 output. Runnable scenarios that prove the feature end-to-end, mapped to the spec's user stories and success criteria. Implementation details live in `tasks.md`.
+Phase 1 output (updated 2026-12-03 for the Stage-Adaptive Office Workbench). Runnable scenarios that prove the feature end-to-end, mapped to the spec's user stories and success criteria. Implementation details live in `tasks.md`.
 
 ## Prerequisites
 
@@ -19,20 +19,21 @@ pnpm forwork web          # web host; or launch the desktop app for Windows/macO
 
 ### US1 — new frame is the shell (SC-001, SC-005)
 
-1. Launch the app; confirm the new layout and IA render (not the old three-column `AppFrame`).
-2. Open the primary navigation and confirm each shipped surface — documents, document editing, agent conversation, and every other surface except the plugin market — is reachable.
-3. Confirm the plugin market is absent or not reachable.
+1. Launch the desktop app with zero open artifacts; confirm Explore Mode renders (`frame.canvas` collapsed, `frame.chat` expanded with centered `800px` reading measure, unified `frame.rail` showing workspaces + `frame.rail.files`, no empty document home, no old three-column `AppFrame`).
+2. Click a workspace document in `frame.rail.files`; confirm Document Stage Mode activates (`frame.canvas` expands to flexible center stage, `frame.rail` auto-collapses unless pinned, `frame.chat` docks right at `400px` resizable `340–520px` without unmounting `ui-conversation`).
+3. Click Settings at the bottom of `frame.rail`; confirm the Settings modal opens in `frame.overlay` without mutating `activeCanvasKey` and keeps any open workbook visible underneath.
+4. Confirm all 25 P0 Core Office surfaces are directly reachable in primary chrome, all 8 P1 Contextual surfaces appear when triggered, all 15 P1 Advanced coding-harness surfaces are absent from default rail/headers yet reachable via `/` commands or Settings → Advanced, and all 4 excluded surfaces (`ui-plugin-market`, `ui-entry-customization`, `ui-settings-account`, `ui-settings-session-log`) are absent.
 
 ### US2 — core capabilities through the new frame (SC-003)
 
-1. Open a `.docx` (or `.xlsx`), edit, and save; confirm the save is lossless and version-guarded.
-2. Start an agent conversation; confirm the conversation and its session log behave as before.
-3. With a document open, restart the app and confirm the document remains open (session-log persistence).
+1. Open a `.docx` or `.xlsx` from `frame.rail.files`, select a range or text span, confirm the active-selection context pill appears in `frame.chat` (`ui-reference`), edit, and save; confirm the save is lossless and version-guarded.
+2. Start an agent conversation in Explore Mode, type an unsent draft or start a turn, open and close an artifact tab, and confirm `ui-conversation` never remounts and its session log behaves as before.
+3. With a document open, restart the app and confirm the document remains open in Document Stage Mode (session-log persistence, FR-007).
 
 ### US3 — old frame is completely removed (SC-002, SC-004)
 
-1. Apply the removal step.
-2. Run the reachability check; confirm it reports zero references to the old frame packages.
+1. Apply the single revertible removal commit (`ui-layout`, `ui-sidebar`, `ui-sidebar-right`, `ui-dockkit`, `ui-plugin-market`, `ui-entry-customization`, plus unwiring `ui-settings-account` and `ui-settings-session-log`).
+2. Run `scripts/verify-frame-removal.ts`; confirm it reports zero references to the removed packages.
 3. Revert the removal step; confirm the product returns to the pre-removal state with no data loss.
 4. Re-apply the removal step and run the full launch/edit/save/chat pass on Windows and macOS.
 
@@ -45,11 +46,12 @@ pnpm run test:coverage                           # per-file 100% gate
 pnpm run typecheck
 pnpm run lint
 pnpm run verify-client-ui-i18n                   # locale-owned copy
+pnpm run verify-forwork-identity                 # independent ForWork identity (Principle I)
 ```
 
 ## Expected outcomes
 
-- SC-001: every shipped surface except the plugin market reachable from the new navigation.
+- SC-001: all 48 retained surfaces reachable in their designated tier (25 P0 Core, 8 P1 Contextual, 15 P1 Advanced) and all 4 excluded surfaces absent, counted against `parity-checklist.md`.
 - SC-002: automated reachability check reports zero old-frame references after removal.
 - SC-003: a pre-swap document stays open and losslessly editable.
 - SC-004: reverting the removal step restores a working product with no data loss.

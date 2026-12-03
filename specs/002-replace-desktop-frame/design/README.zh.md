@@ -6,15 +6,15 @@
 
 ## 这里放什么
 
-- `01-overview.png` —— 完整 IA 板（rail / canvas / inspector / chrome）。
-- `NN-<surface>.png|svg` —— 每个已发布功能面一张画面，顺序与 `../surface-inventory.md` 一致。
+- `01-overview.png` —— 双态自适应 IA 总览画板（探索态与文档舞台态下的 rail / canvas / chat / chrome / status / overlay）。
+- `NN-<surface>.png|svg` —— 25 个 P0 核心办公表面各一张画面（以及按需补充的 P1 参考画面），映射关系见 `../parity-checklist.md`。
 - `annotations/` —— 难以从图片看出的布局、交互、状态与响应式说明。
 
 命名：补零的顺序前缀 + 功能面 slug，例如 `02-conversation.png`、`07-office-editor.png`。
 
 ## Paper
 
-源设计存放在 Paper 文件 `01M7W00FZQP71YENPNG7RQRWKF`（50 个功能面画板，见 `../ia-design.md`）：
+源设计存放在 Paper 文件 `01M7W00FZQP71YENPNG7RQRWKF`（双态自适应工作台与 25 个 P0 核心办公表面画板，见 `../ia-design.md`，替代早期 50 画板固定三栏草案）：
 
 - Paper 文档：`01M7W00FZQP71YENPNG7RQRWKF`
 - 工具决策记录：`.agents/notes/proposed/process/2026-11-18-visual-design-tooling-for-frame-replacement.md`

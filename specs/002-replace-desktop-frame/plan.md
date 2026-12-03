@@ -1,12 +1,12 @@
 # Implementation Plan: Replace Desktop UI Frame
 
-**Branch**: `002-replace-desktop-frame` | **Date**: 2026-11-18 | **Spec**: [spec.md](./spec.md)
+**Branch**: `002-replace-desktop-frame` | **Date**: 2026-11-18 (IA revised 2026-12-03) | **Spec**: [spec.md](./spec.md)
 
 **Input**: Feature specification from `/specs/002-replace-desktop-frame/spec.md`
 
 ## Summary
 
-Replace the desktop client's UI frame — the renderer frame (shell) that owns layout, information architecture (IA), navigation, and panel organization — with a new frame that deliberately breaks the old layout and IA, then delete the old frame completely. The current frame is a slot composition (`ui-layout` three-column `AppFrame` + `ui-sidebar` navigation + `ui-sidebar-right` docking + `ui-dockkit` engine). Because the shell (the frame) alone renders the `root` slot, the replacement is a new `@forwork/client-ui-frame` package that owns `root` and declares the new IA as a new set of slot keys; the preserved surface panels (`ui-conversation`, `ui-office-editor`, `ui-workspace`, `ui-settings*`, and the remaining `ui-*` packages) remount through their existing seams. The old frame packages are deleted in a single revertible step only after the new frame is verified against a parity checklist (`parity-checklist.md`) and an automated reachability check that is wired into an executed `pnpm` gate and remains a standing invariant after the removal (Principles V, VI, IX). The plugin market surface is out of scope and may be removed. The frame owns no durable state: the session log remains the source of truth.
+Replace the desktop client's UI frame — the renderer frame (shell) that owns layout, information architecture (IA), navigation, and panel organization — with a Stage-Adaptive Office Workbench (`@forwork/client-ui-frame`) that deliberately breaks the old layout and IA, then delete the old frame completely. The current frame is a slot composition (`ui-layout` three-column `AppFrame` + `ui-sidebar` navigation + `ui-sidebar-right` docking + `ui-dockkit` engine). Because the shell (the frame) alone renders the `root` slot, `@forwork/client-ui-frame` owns `root` and declares 13 root-scoped slot keys supporting Explore Mode (no open artifact; `frame.chat` fills main area) and Document Stage Mode (`frame.canvas` takes flexible center stage while `frame.rail` auto-collapses and `frame.chat` docks right without remounting); project files unify into `frame.rail.files` and Settings remains a modal in `frame.overlay`. Preserved surface panels remount under Tiered Surface Governance (`25 P0 Core + 8 P1 Contextual + 15 P1 Advanced` in `parity-checklist.md`), while `ui-plugin-market`, `ui-entry-customization`, `ui-settings-account`, and `ui-settings-session-log` are excluded (FR-009, Principles I & II). The old frame packages are deleted in a single revertible step only after verification against `parity-checklist.md` and an automated reachability check wired into an executed `pnpm` gate that remains a standing invariant after removal (Principles V, VI, IX). The frame owns no durable state: the session log remains the source of truth.
 
 ### Design tooling (dev-only)
 
@@ -30,7 +30,7 @@ The FR-010 design is produced with dev-only visual tooling: Paper as the primary
 
 **Constraints**: Additive-first then single revertible deletion (Principles V, IX); locale-owned copy; slot/export discipline (`packages/client/AGENTS.md`); no literal colors or Tailwind; per-file 100% coverage; ESM-only.
 
-**Scale/Scope**: ~40 existing `@forwork/client-*` packages; all shipped desktop surfaces except the plugin market; two platforms.
+**Scale/Scope**: ~50 existing `@forwork/client-*` packages; 48 retained surfaces under Tiered Surface Governance (25 P0 Core + 8 P1 Contextual + 15 P1 Advanced) and 4 excluded (`ui-plugin-market`, `ui-entry-customization`, `ui-settings-account`, `ui-settings-session-log`); two desktop platforms.
 
 ## Constitution Check
 
@@ -87,10 +87,12 @@ packages/client/
 ├── ui-layout/                    # DELETED in the removal step (old frame)
 ├── ui-sidebar/                   # DELETED in the removal step (old frame)
 ├── ui-sidebar-right/             # DELETED in the removal step (old frame)
-└── ui-dockkit/                   # DELETED only if the new IA drops the docking metaphor
+├── ui-dockkit/                   # DELETED in the removal step (dropped per ia-design.md §11)
+├── ui-plugin-market/             # DELETED in the removal step (FR-009)
+└── ui-entry-customization/       # DELETED in the removal step (retired old-frame slots)
 ```
 
-**Structure Decision**: The new frame lands as a new `@forwork/client-ui-frame` package (additive). The old frame packages (`ui-layout`, `ui-sidebar`, `ui-sidebar-right`) are deleted in the removal step after verification; `ui-dockkit` is deleted in the same step only if the new IA does not use a docking metaphor (design decision, FR-010). Panel packages are preserved and remounted through slots; the plugin market is removed.
+**Structure Decision**: The new frame lands as a new `@forwork/client-ui-frame` package (additive). The old frame packages (`ui-layout`, `ui-sidebar`, `ui-sidebar-right`, `ui-dockkit`) along with `ui-plugin-market` and `ui-entry-customization` are deleted in the single revertible removal step after verification (`ia-design.md` §11, `contracts/frame-slots.md`). Retained panel packages are preserved and remounted through slots according to Tiered Surface Governance (`parity-checklist.md`); `ui-settings-account` and `ui-settings-session-log` are unwired from the ForWork desktop shell (Constitution Principles I & II).
 
 ## Complexity Tracking
 
