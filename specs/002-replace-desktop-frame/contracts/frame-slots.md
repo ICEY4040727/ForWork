@@ -1,12 +1,12 @@
 # Contract: Frame <-> Panel Composition
 
-Phase 1 output. The frame's interface to the rest of the client is the slot composition contract. This page fixes the contract shape and the preserved seams; the concrete slot-key set is final in [`ia-design.md`](../ia-design.md) §6.
+Phase 1 output (updated 2026-12-03 for the Stage-Adaptive Office Workbench, contract increment 2026-12-03). The frame's interface to the rest of the client has two halves: this page fixes the **slot composition** contract; [`frame-services.md`](frame-services.md) fixes the injected **behavior** contract that replaces `ctx.layout`, `ctx.sidebarRight`, and `ctx.sidebarRightTabs`. The concrete root slot-key set is final in [`ia-design.md`](../ia-design.md) §6; the keyed body/title/header seats under `frame.canvas` are declared in this page and in `frame-services.md`.
 
 ## The contract shape
 
 The shell alone renders the `root` slot. The new frame:
 
-1. Registers `root` and renders the new layout, navigation, and panel organization.
+1. Registers `root` and renders the new Stage-Adaptive layout (`[frame.rail] [frame.canvas] [frame.chat]` between `frame.chrome` and `frame.status`, plus `frame.overlay`), navigation, and panel organization.
 2. Declares its child slots — the new IA is exactly the set of declared slot keys plus where each renders.
 3. Surface panels register into declared slots through `ctx.slots.register` / `ctx.slots.inject`; declaration = render authorization = runtime spec (`ui-slots`).
 
@@ -18,7 +18,7 @@ Slot kinds available to the frame and its occupants: `single`, `list`, `keyed`, 
 
 ## Final declared slots
 
-The frame declares exactly these slot keys, fixed in [`ia-design.md`](../ia-design.md) §6:
+The frame declares exactly these 13 root-scoped slot keys, fixed in [`ia-design.md`](../ia-design.md) §6:
 
 | Slot | Kind | Scope |
 |------|------|-------|
@@ -28,6 +28,7 @@ The frame declares exactly these slot keys, fixed in [`ia-design.md`](../ia-desi
 | `frame.chrome.trailing` | list | root |
 | `frame.rail` | list | root |
 | `frame.rail.workspaces` | single | root |
+| `frame.rail.files` | single | root |
 | `frame.rail.settings` | single | root |
 | `frame.canvas` | keyed | root |
 | `frame.canvas.tab` | list | root |
@@ -35,38 +36,51 @@ The frame declares exactly these slot keys, fixed in [`ia-design.md`](../ia-desi
 | `frame.status` | single | root |
 | `frame.overlay` | list | root |
 
-These keys are the documented plugin contract for external plugins (FR-011). `frame.inspector` does not exist in this frame: document and detail views register a `frame.canvas.tab` instead.
+These keys are the documented plugin contract for external plugins (FR-011). `frame.inspector` and `frame.inspector.tab` do not exist in this frame: documents, previews, and on-demand detail views register a `frame.canvas.tab` instead, while project file browsing mounts directly in `frame.rail.files`.
+
+### Keyed child seats under `frame.canvas`
+
+In addition to the 13 root slots, the frame declares three **keyed child seats** for artifact bodies. Their keys are `CanvasTabDefinition.id` values resolved from [`frame-services.md`](frame-services.md), not new root slots:
+
+| Seat | Kind | Purpose |
+|------|------|---------|
+| `frame.canvas.tab.body` | keyed | Body component of an artifact tab (Office editor, preview, plan, terminal, etc.). Replaces old `sidebar.right.pane.tab`. |
+| `frame.canvas.tab.title` | keyed | Tab chip title; renders dirty markers (`*`) from the owning document's change state. Replaces old `sidebar.right.pane.tab.title`. |
+| `frame.canvas.tab.header` | keyed | Optional per-artifact header/toolbar (save state, conflict warning, format conversion). Replaces old `sidebar.right.pane.header`. |
+
+`frame.canvas.tab` itself is a **controller-driven dynamic strip** reading `ctx.canvas.openTabs` (not a static extension `list`). Its `list` kind in the table above means the frame declares a list position for additional chrome renderers only; the actual tab chips are data-driven. The frame does not own tab instances — `ctx.canvas` does.
 
 ## Preserved seams
 
-The following surface packages remount into the new frame unchanged in capability. Their registration target changes only if the new IA declares a different slot key.
+The following surface packages remount into the new frame unchanged in capability. Their registration target changes only where the new IA declares a different slot key or governance tier (see [`parity-checklist.md`](../parity-checklist.md)).
 
 | Package | Capability preserved | Notes |
 |---------|----------------------|-------|
-| `ui-conversation` | agent conversation | Mounts in `frame.chat`; it is no longer a center canvas surface |
-| `ui-office-editor` | `.docx`/`.xlsx` editing | Lossless, version-guarded (FR-008); opens as a `frame.canvas.tab` |
-| `ui-workspace` | workspace/session browsing | Mounts in `frame.rail.workspaces` |
-| `ui-settings` + `ui-settings-*` | settings surfaces | Open as `frame.canvas` pages with section navigation inside the canvas |
-| remaining `ui-<domain>` | their shipped capabilities | All surfaces except the plugin market |
+| `ui-conversation` | agent conversation | Mounts once in the `single` `frame.chat` slot across both Explore Mode (`flex: 1`, `800px` measure) and Document Stage Mode (`400px` resizable right dock) without unmounting or remounting on mode switch |
+| `ui-office-editor` | `.docx`/`.docm`/`.xlsx`/`.xlsm` editing | Lossless, version-guarded (FR-008); opens as a `frame.canvas.tab` in Stage Mode and publishes active document/selection context through `ctx.canvasSelection` to `ui-reference` in `frame.chat` (see [`frame-services.md`](frame-services.md) `ActiveDocumentSelection`) |
+| `ui-workspace` | workspace/session browsing | Mounts in `frame.rail.workspaces`; dialogs and toasts mount in `frame.overlay` |
+| `ui-sidebar-files` | project file browsing | Mounts in `frame.rail.files` inside the left project rail rather than opening a `Files` tab in `frame.canvas`; clicking a file activates its artifact tab in `frame.canvas.tab` |
+| `ui-settings` + `ui-settings-*` | settings surfaces | Triggered by `frame.rail.settings` and rendered as a modal in `frame.overlay`, preserving `ui-settings-general`'s modal seam and keeping `frame.canvas` strictly for artifacts (excluding upstream `ui-settings-account` and `ui-settings-session-log`) |
+| remaining retained `ui-<domain>` | their shipped capabilities | Mounted according to Tiered Surface Governance (P0 Core, P1 Contextual, P1 Advanced in [`parity-checklist.md`](../parity-checklist.md)); excluded surfaces (`ui-plugin-market`, `ui-entry-customization`, `ui-settings-account`, `ui-settings-session-log`) are not wired |
 
 ## Frame-owned seats
 
-The old frame owns `shell.leading`, `shell.bottom`, `shell.overlay`, and the theme presenter (`ui-layout`). The new frame owns the chrome (`frame.chrome`, `frame.chrome.leading`, `frame.chrome.trailing`), rail, canvas, chat, status, and overlay seats plus theme presentation. The frame publishes the window-chrome geometry variables (`--dsh-frame-*`) that main panels read to clear the title bar.
+The old frame owns `shell.leading`, `shell.bottom`, `shell.overlay`, and the theme presenter (`ui-layout`). The new frame owns the chrome (`frame.chrome`, `frame.chrome.leading`, `frame.chrome.trailing`), project rail (`frame.rail`, `frame.rail.workspaces`, `frame.rail.files`, `frame.rail.settings`), artifact stage (`frame.canvas`, `frame.canvas.tab`), persistent conversation panel (`frame.chat`), active-only status bar (`frame.status`), and overlay (`frame.overlay`) seats plus theme presentation. The frame publishes the window-chrome geometry variables (`--dsh-frame-*`) that panels read to clear the title bar and align with dual-mode widths.
 
 ## Removal contract
 
-After verification, the removal step deletes `ui-layout`, `ui-sidebar`, `ui-sidebar-right`, and `ui-dockkit` (dropped with the old frame, `ia-design.md` §11). The executed reachability check asserts no shipped client artifact references those package names (see R7).
+After verification, the removal step deletes `ui-layout`, `ui-sidebar`, `ui-sidebar-right`, and `ui-dockkit` (dropped with the old frame, [`ia-design.md`](../ia-design.md) §11), along with `ui-plugin-market` (FR-009) and `ui-entry-customization` (whose old-frame target slots no longer exist). The executed reachability check asserts no shipped client artifact references the deleted old-frame package names **or the old service names** `ctx.layout`, `ctx.sidebarRight`, `ctx.sidebarRightTabs` (see R7 and [`frame-services.md`](frame-services.md)).
 
 ## External plugin compatibility
 
 - The old frame's slot keys (`sidebar.*`, `rightbar`, `shell.*`, and the old `main` panel keys) lose support in the removal step; external or optional plugins that target them are out of scope for compatibility, per FR-011.
-- The new frame's final declared slot keys (this document, `ia-design.md` §6) are the documented plugin contract for external plugins, by category:
+- The new frame's final declared slot keys (this document, [`ia-design.md`](../ia-design.md) §6) are the documented plugin contract for external plugins, by category:
   - Root: `root`.
   - Chrome: `frame.chrome`, `frame.chrome.leading`, `frame.chrome.trailing`.
-  - Rail: `frame.rail`, `frame.rail.workspaces`, `frame.rail.settings`.
-  - Canvas: `frame.canvas`, `frame.canvas.tab`.
+  - Rail: `frame.rail`, `frame.rail.workspaces`, `frame.rail.files`, `frame.rail.settings`.
+  - Canvas: `frame.canvas` (with keyed `frame.canvas.tab.body`, `frame.canvas.tab.title`, `frame.canvas.tab.header` children), `frame.canvas.tab` (controller-driven strip).
   - Conversation: `frame.chat`.
   - Status: `frame.status`.
   - Overlay: `frame.overlay`.
 - No compatibility shim for the old keys is retained (Constitution Principle IX forbids fallback paths).
-- The break is recorded in the upgrade guide, including the IA break, the slot-key break, and the Settings modal becoming a `frame.canvas` page.
+- The break is recorded in the upgrade guide, including the Stage-Adaptive IA break, the 13-slot key contract, the unification of project files into `frame.rail.files`, and the demotion of coding-harness surfaces to `/` commands and Settings → Advanced.

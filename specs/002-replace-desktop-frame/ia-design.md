@@ -1,169 +1,229 @@
 # New Frame IA / Layout Design (FR-010b)
 
-Status: **Final direction (chosen 2026-11-20): document-first, frosted material, full Welcome tokens.** This document is final; draft alternatives are not part of it.
+Status: **Revised final direction (updated 2026-12-03): Stage-Adaptive Office Workbench, Tiered Surface Governance, frosted material, full Welcome tokens.** This revision supersedes the 2026-11-20 fixed-split `240 + 764 + 436` draft and removes coding-harness chrome bloat while preserving every core office capability and the single-step old-frame removal contract.
 
-Inputs: `surface-inventory.md` (every shipped surface except the plugin market), `contracts/frame-slots.md` (slot composition rules), `research.md` (decisions).
+Inputs: [`surface-inventory.md`](surface-inventory.md) (authoritative enumeration of previously shipped surfaces), [`contracts/frame-slots.md`](contracts/frame-slots.md) (slot composition rules), [`research.md`](research.md) (decisions), [`spec.md`](spec.md) (Clarifications Session 2026-12-03).
 
 ## 1. Purpose
 
-This document defines the new desktop frame's information architecture, region geometry, and slot topology, and it assigns every shipped surface to a region. It is the structural authority for the replacement and the review gate for tasks T007 and later.
+This document defines the new desktop frame's information architecture, dual-mode region geometry, tiered surface placement, and slot topology for ForWork's local-first office workbench. It is the structural authority for `@forwork/client-ui-frame` and the review gate for tasks T007 and later.
 
-## 2. Design principles
+## 2. Product ontology and design principles
 
-- **Document-first.** The center canvas is the primary reading and editing surface; conversation supports the document instead of occupying the center.
-- **Fixed conversation panel.** Conversation always occupies the right `frame.chat` panel and persists while canvas content changes.
-- **Rail navigation.** Top-level navigation lives in the rail; Settings is pinned to the rail bottom.
-- **Detail via canvas tabs.** Documents and detail views open as `frame.canvas.tab` in the center canvas.
-- **Overlays for transient UI.** Dialogs, menus, toasts, and drag feedback render in `frame.overlay` above the frame.
-- **No frame-owned durable state.** The frame holds viewing state only; the session log remains the source of truth (FR-007).
-- **Existing tokens.** The frame consumes the existing `--dsw-*` semantic and `--dsh-*` geometry tokens; it adds no second token source.
+ForWork serves domain practitioners (for example, project engineers, analysts, and operations staff) who start from raw local source files (PDFs, legacy workbooks, Word drafts), reason through restructuring logic with an AI assistant in natural language, and iterate on live multi-sheet `.xlsx`/`.docx` deliverables saved losslessly on disk. The primary chrome reflects exactly three user-facing objects — **Project & Files**, **Active Document Stage**, and **AI Assistant** — rather than exposing coding-agent harness primitives (`Trajectory`, `Subagent`, `Team`, `Schedules`, `Terminal`, `Plugins`) at top level.
 
-## 3. Shell and regions
+- **Stage-Adaptive Workbench (Explore ↔ Stage).** Layout mode is derived solely from whether an artifact tab is active for the current Session (`activeCanvasKey !== null`). `activeCanvasKey` is a renderer-kind projection of `ctx.canvas.activeTab.definitionId`, not a document instance id; the active instance is a session-/global-scoped `ArtifactTab` owned by `ctx.canvas` ([`data-model.md`](data-model.md)). With zero active artifacts (**Explore / Intake Mode**), `frame.canvas` collapses to `0px` and `frame.chat` expands to fill the main area for source-file intake and schema discussion; once a document or preview opens (**Document Stage Mode**), `frame.canvas` claims the flexible center stage (`≥640px`, default `1040px` at `1440px` viewport) and `frame.chat` docks on the right (`400px`, resizable `340–520px`, collapsible).
+- **Single-slot conversation persistence.** `frame.chat` stays mounted in one `single` root slot across Explore and Stage transitions in a constant `[frame.rail] [frame.canvas] [frame.chat]` DOM order, so `ui-conversation` never unmounts and never loses composer drafts, scroll position, or streaming state.
+- **Unified project rail.** Top-level left navigation contains only workspaces/sessions (`frame.rail.workspaces`), project files (`frame.rail.files`), and a pinned Settings trigger (`frame.rail.settings`). `Schedules` and `Plugins` are removed from top-level rail navigation, and the rail auto-collapses on initial Explore → Stage entry unless user-pinned so spreadsheets receive maximum horizontal width.
+- **Pure artifact canvas.** `frame.canvas` and `frame.canvas.tab` host user documents, previews, and on-demand artifact views — never an empty "document home" placeholder and never Settings pages. Tab bodies/titles/headers register as the keyed child seats `frame.canvas.tab.{body,title,header}`; the strip is data-driven from `ctx.canvas.openTabs` and tab lifecycle crosses packages through the injected `ctx.canvasTabs` / `ctx.canvas` services ([`contracts/frame-services.md`](contracts/frame-services.md)), not through another feature plugin's `/client` module.
+- **Modal Settings and transient overlays.** Settings opens in `frame.overlay` as a modal dialog from `frame.rail.settings`, preserving `ui-settings-general`'s modal composition seam, keeping `frame.canvas` pure, and allowing open spreadsheets to remain visible underneath. Dialogs, pickers, context menus, `/` command palette, toasts, and drag feedback also mount in `frame.overlay`.
+- **Tiered surface governance.** Every previously shipped surface is classified as **P0 Core Office (25)**, **P1 Contextual (8)**, **P1 Advanced / Demoted (15)**, or **Excluded (3 + `ui-plugin-market`)**. P0 surfaces define the clean primary workbench; P1 Contextual surfaces appear only when triggered; P1 Advanced coding-harness surfaces remain reachable via `/` commands or Settings → Advanced without cluttering primary chrome.
+- **No frame-owned durable state.** The frame holds ephemeral viewing state only; the session log remains the single source of truth for sessions and the open-document set (FR-007).
+- **Existing tokens.** The frame consumes `--dsw-*` semantic tokens and `--dsh-*` frame geometry tokens from `packages/client/ui-theme`; it adds no second token source.
 
-### 3.1 Region geometry
+## 3. Shell and dual-mode geometry
 
-Reference window width: 1440px.
+### 3.1 Mode derivation and region widths
 
-| Region | Slot | Size | Position |
-|--------|------|------|----------|
-| Title bar | `frame.chrome` | 40px high | top, full width |
-| Navigation rail | `frame.rail` | 240px wide | left, below the title bar |
-| Document canvas | `frame.canvas` | 764px wide | center |
-| Conversation panel | `frame.chat` | 436px wide | right |
-| Status bar | `frame.status` | 28px high | bottom, full width |
+Reference desktop window width: `1440px`. Mode is a pure projection of `activeCanvasKey`: Explore Mode when `activeCanvasKey === null`, Document Stage Mode when `activeCanvasKey !== null`.
 
-### 3.2 Shell diagram
+| Region | Slot | Explore Mode (`activeCanvasKey === null`) | Document Stage Mode (`activeCanvasKey !== null`) | Position |
+|--------|------|-------------------------------------------|--------------------------------------------------|----------|
+| Title bar | `frame.chrome` | `40px` high | `40px` high | top, full width |
+| Project rail | `frame.rail` | `240px` wide (default open; collapsible to `0px`) | `0px` default (auto-collapsed unless pinned); `240px` when open | left, below title bar |
+| Artifact stage | `frame.canvas` | `0px` (collapsed; no empty home) | `flex: 1` (`min-width: 640px`; `1040px` rail-closed / `800px` rail-open / `1440px` focus) | center |
+| AI assistant | `frame.chat` | `flex: 1` (`1200px` rail-open / `1440px` rail-closed; inner reading measure `800px`; non-collapsible) | `400px` default (`340–520px` user-resizable; collapsible to `0px`) | right |
+| Status bar | `frame.status` | `28px` high when active; `0px` hidden when idle | `28px` high when active; `0px` hidden when idle | bottom, full width |
 
-```
+At `1440px` width, the standard horizontal budgets are:
+
+- **Explore Mode (rail open):** `240 (rail) + 0 (canvas) + 1200 (chat, 800px centered measure) = 1440px`.
+- **Stage Mode default (rail auto-collapsed, chat docked):** `0 (rail) + 1040 (canvas) + 400 (chat) = 1440px`.
+- **Stage Mode with rail expanded:** `240 (rail) + 800 (canvas) + 400 (chat) = 1440px`.
+- **Stage Mode focus (rail collapsed, chat collapsed):** `0 (rail) + 1440 (canvas) + 0 (chat) = 1440px`.
+
+### 3.2 Shell diagrams
+
+**Explore / Intake Mode (`activeCanvasKey === null`)**
+
+```text
 ┌────────────────────────────────────────────────────────────────────────────┐
-│ frame.chrome · 40px · window controls · title · global actions             │
-├──────────────┬──────────────────────────────────────┬──────────────────────┤
-│ frame.rail   │ frame.canvas · 764px                 │ frame.chat · 436px   │
-│ 240px        │                                      │                      │
-│              │ frame.canvas.tab strip               │ conversation panel   │
-│ Workspace    │ document / detail surface            │                      │
-│ Documents    │                                      │ chat · trajectory    │
-│ Schedules    │                                      │                      │
-│              │                                      │ transcript           │
-│              │ document home when no tab is open    │ composer             │
-│              │                                      │ approvals, questions │
-│              │                                      │ turn tails · jobs    │
-│ Settings     │                                      │                      │
-│              │                                      │                      │
-├──────────────┴──────────────────────────────────────┴──────────────────────┤
-│ frame.status · 28px · jobs and background indicators · hidden when empty   │
+│ frame.chrome · 40px · window controls · workspace title · rail toggle      │
+├──────────────┬─────────────────────────────────────────────────────────────┤
+│ frame.rail   │ frame.chat · flex: 1 (1200px; centered 800px measure)       │
+│ 240px        │                                                             │
+│              │ Intake & reasoning workspace                                │
+│ [New Session]│                                                             │
+│              │   • Drop source PDFs / legacy Excel / Word files            │
+│ Sessions     │   • Frame schema, rules, and deliverable plan with AI       │
+│ (workspaces) │   • Wide markdown tables & deliverable links                │
+│ ──────────── │                                                             │
+│ Project      │   [Composer: drop/attach · @file · model · send]            │
+│ Files        │                                                             │
+│ (.pdf/.xlsx) │   (frame.canvas collapsed to 0px — no empty document home)  │
+│              │                                                             │
+│ ──────────── │                                                             │
+│ Settings     │                                                             │
+├──────────────┴─────────────────────────────────────────────────────────────┤
+│ frame.status · 28px · active jobs only · hidden (0px) when idle            │
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
-The window width is exactly the rail, the canvas, and the conversation panel: `240 + 764 + 436 = 1440`. There is no third column: the canvas is the document surface and the right panel is the conversation.
+**Document Stage Mode (`activeCanvasKey !== null`, default rail auto-collapsed)**
+
+```text
+┌────────────────────────────────────────────────────────────────────────────┐
+│ frame.chrome · 40px · window controls · rail toggle · title · chat toggle  │
+├───────────────────────────────────────────────────┬────────────────────────┤
+│ frame.canvas · flex: 1 (1040px; ≥640px floor)     │ frame.chat · 400px     │
+│                                                   │ (340–520px resizable)  │
+│ frame.canvas.tab: [0号台账.xlsx*] [0号台账.pdf]   │                        │
+│ ───────────────────────────────────────────────── │ Co-editing copilot     │
+│ Active artifact stage (Univer Sheets / Docs /     │                        │
+│ PDF preview / Deliverables review)                │   transcript           │
+│                                                   │   approvals, questions │
+│   • Live multi-sheet formulas & cell selection    │   turn tails           │
+│   • Lossless version-guarded in-place save        │                        │
+│   • Toggle rail (240px) or collapse chat (1440px) │   [Active: 0号台账!D:F] │
+│                                                   │   [Composer]           │
+├───────────────────────────────────────────────────┴────────────────────────┤
+│ frame.status · 28px · active jobs only · hidden (0px) when idle            │
+└────────────────────────────────────────────────────────────────────────────┘
+```
 
 ## 4. Region roles
 
 ### 4.1 Title bar (`frame.chrome`)
 
-The title bar occupies `frame.chrome` at 40px across the top. It carries platform window controls, the window title, and global actions in `frame.chrome.leading` and `frame.chrome.trailing`. It publishes the `--dsh-frame-*` clearance geometry that the rail, canvas, and conversation panel read to clear the native title bar.
+The title bar occupies `frame.chrome` at `40px` across the top. It carries platform window controls in `frame.chrome.leading`, the active workspace/document title in the center, and compact shell controls in `frame.chrome.trailing` (rail toggle, Stage-mode chat dock toggle, and active-file quick action when relevant). It publishes the `--dsh-frame-*` clearance geometry that the rail, canvas, and conversation panel read to clear the native title bar.
 
-### 4.2 Rail (`frame.rail`)
+### 4.2 Project rail (`frame.rail`, `frame.rail.workspaces`, `frame.rail.files`, `frame.rail.settings`)
 
-The rail occupies `frame.rail` at 240px on the left. Its top-level entries, top to bottom, are Workspace, Documents, and Schedules; the workspace and session browser mounts in `frame.rail.workspaces`. Settings is pinned to the bottom in `frame.rail.settings`. There is no Plugins entry; plugin management is reached from Settings → Plugins. On narrower windows the rail collapses to icons and then becomes a drawer (§9).
+The left rail occupies `frame.rail` at `240px` when expanded and `0px` when collapsed. It unifies project navigation into three clean zones, top to bottom:
 
-### 4.3 Document canvas (`frame.canvas`, `frame.canvas.tab`)
+- **Header & Workspaces (`frame.rail.workspaces`):** Official brand mark (`ui-brand-official` when enabled), New Session action, workspace switcher, and session list (`ui-workspace`).
+- **Project Files (`frame.rail.files`):** The active workspace's file tree (`ui-sidebar-files`) with file context actions (`ui-file-actions`, `ui-open-in-app`). Clicking any `.xlsx`, `.docx`, `.pdf`, image, or text file opens or activates it directly in `frame.canvas.tab`; files can also be dragged or `@`-referenced into `frame.chat`.
+- **Footer (`frame.rail.settings`):** A single Settings trigger pinned to the bottom of the rail that opens the Settings modal in `frame.overlay`.
 
-The canvas is the document surface. `frame.canvas` hosts the active document or detail surface, and `frame.canvas.tab` is the tab strip for open documents. Documents, files, previews, terminals, deliverables review, plan preview, and subagent chat open here. One tab is active at a time; the canvas has no split-tree docking. With no tab open, the canvas shows the document home. The canvas uses the higher-opacity `glass-canvas` surface so long-form text stays legible over the frosted shell.
+`Schedules`, `Plugins`, and `Documents` do not exist as separate top-level rail navigation items. On the first Explore → Stage transition, the rail auto-collapses to `0px` unless the user explicitly pinned/expanded it (`navigationPinned`), keeping wide spreadsheets unobstructed while leaving one-click rail access in `frame.chrome` and via keyboard shortcut.
 
-### 4.4 Conversation panel (`frame.chat`)
+### 4.3 Artifact stage (`frame.canvas`, `frame.canvas.tab`)
 
-The conversation panel occupies `frame.chat` at 436px on the right. It hosts the Chat and Trajectory views, the composer, approval cards, question cards, turn tails, and the jobs action in its header. It persists while documents open and switch in the canvas. On narrow widths it collapses before the canvas, as a toggle-opened slide-over (§9).
+`frame.canvas` is a pure document and artifact stage. In Explore Mode (`activeCanvasKey === null`), `frame.canvas` renders at `0px` so the user never stares at an empty document placeholder. In Document Stage Mode (`activeCanvasKey !== null`), `frame.canvas` renders `frame.canvas.tab` (the artifact tab strip) above the active surface: live Univer `.xlsx`/`.xlsm`/`.docx`/`.docm` editors (`ui-office-editor`), source material previews (`.pdf`, markdown, text, images via `ui-sidebar-documentpreview`), deliverable/plan review tabs, and on-demand advanced views (`/terminal`, `/browser`, `/schedule`, subagent transcript). One tab is active at a time; there is no split-tree docking. Tab instances are `ArtifactTab` objects owned by `ctx.canvas` (see [`data-model.md`](data-model.md) and [`contracts/frame-services.md`](contracts/frame-services.md)): a tab chip identifies a `contentId` instance (`0号台账.xlsx` vs `汇总表.xlsx`), not just a renderer kind, and carries a `session`/`global` scope so switching Sessions cannot silently reuse another Session's active document. The canvas uses the higher-opacity `glass-canvas` surface so spreadsheets and long-form documents stay legible over the frosted shell.
+
+### 4.4 AI assistant (`frame.chat`)
+
+`frame.chat` hosts `ui-conversation` in a single persistent root slot across both modes. In Explore Mode it fills the main viewport (`flex: 1`, centered reading and composer measure `--dsh-frame-chat-measure: 800px`) for source-file intake, schema design, and reviewing structured AI outputs. In Document Stage Mode it docks on the right at default `400px` (user-resizable between `340px` and `520px`, and collapsible to `0px` for full-width spreadsheet inspection). The default header omits coding-harness clutter (`Chat | Trajectory` toggle, permanent `Jobs` button, `Agent preset`, `Subagent catalog`, `Schedule catalog`); those remain accessible only on demand via `/` commands or Settings → Advanced.
 
 ### 4.5 Status bar (`frame.status`)
 
-The status bar occupies `frame.status` at 28px across the bottom. It shows jobs and background indicators and hides when empty. The jobs action stays in the conversation panel header, so jobs remain reachable while the status bar is hidden.
+The status bar occupies `frame.status` at `28px` across the bottom and renders only when background jobs (`ui-jobs`) or active system status indicators exist. When idle it collapses to `0px` and consumes zero vertical space.
 
 ### 4.6 Overlays (`frame.overlay`)
 
-Overlays mount in `frame.overlay` above every region. They carry dialogs, menus, toasts, and drag feedback. Modal dialogs trap focus and close on Escape; menus close on Escape and outside pointer press; every overlay returns focus to the control that opened it. Overlays position against the window, so canvas or conversation scrolling never clips them.
+Overlays mount in `frame.overlay` above every region and position against the window so panel scrolling never clips them. `frame.overlay` hosts the **Settings modal** (`ui-settings-general` and its sections), directory pickers (`ui-directory-picker-browse`, `ui-directory-picker-native`), the `/` command palette (`ui-commands`), context menus (`ui-context-menu`, `ui-file-actions`), the keyboard shortcuts reference (`ui-shortcuts`), toasts (`ui-open-in-app`, `ui-workspace`), confirmation dialogs, and file-drop feedback (`ui-file-drag`). Modal dialogs trap focus and close on Escape; menus close on Escape and outside pointer press; closing returns focus to the invoking control.
 
-## 5. Surface placement
+## 5. Tiered surface governance and placement
 
-Placement follows a surface's role, not its package. [parity-checklist.md](parity-checklist.md) is the per-surface source of truth for all 50 shipped surfaces; the rules below cover the families.
+Placement follows a surface's user role and visibility tier rather than forcing all coding-harness surfaces into primary chrome. [`parity-checklist.md`](parity-checklist.md) is the authoritative per-surface mapping across all 51 rows from [`surface-inventory.md`](surface-inventory.md) (48 retained across three tiers + 3 excluded, alongside the removed `ui-plugin-market`).
 
-- **Conversation surfaces → `frame.chat`.** Chat, tool cards, trajectory, feedback, attachments, approval, questions, model and permission pickers, slash and `@` menus, skills, goals, agent presets, teams, subagent lineage and catalog, deliverables turn tail, jobs action, plan turn tail, schedule catalog, secret mask, and the workflow run card.
-- **Documents and detail views → `frame.canvas` with `frame.canvas.tab`.** Office editor, files, browser, document preview, terminal, file actions, open-in-app, deliverables review, plan preview, and subagent chat. File action menus render in `frame.overlay`.
-- **Workspace and navigation → `frame.rail` and `frame.overlay`.** Workspace browser and entry customization live in the rail; directory pickers, the command palette, context menus, and shortcuts render as overlays.
-- **Settings and plugins → `frame.canvas` pages opened from the rail.** Every settings section opens as a canvas page with its section navigation inside the canvas; the plugin manager opens from Settings → Plugins as a canvas page. Settings is not a modal and not an overlay.
-- **Brand → `frame.rail`.** The official brand mark and name render in the rail.
-
-Neither the conversation nor Settings occupies a third column, a modal, or a window overlay.
+- **Tier 0 — P0 Core Office Surfaces (25, primary workbench & hard US1/US2/US3 parity gate):**
+  - *Conversation & Co-Editing (`frame.chat`):* `ui-conversation`, `ui-chat`, `ui-tool`, `ui-attachment`, `ui-approval`, `ui-user-questions`, `ui-model-selection`, `ui-reference`, `ui-deliverables` (turn tail + Stage review tab).
+  - *Project Rail (`frame.rail`, `frame.rail.workspaces`, `frame.rail.files`):* `ui-workspace`, `ui-sidebar-files`, `ui-brand-official` (official profile), plus `ui-file-actions` and `ui-open-in-app` across rail files and canvas tabs.
+  - *Artifact Stage (`frame.canvas`, `frame.canvas.tab`):* `ui-office-editor`, `ui-sidebar-documentpreview`.
+  - *Status (`frame.status`, active-only):* `ui-jobs`.
+  - *Modal Settings & Overlays (`frame.overlay`, triggered from `frame.rail.settings` or shortcuts):* `ui-settings-general`, `ui-settings-models` (local/BYOK providers; upstream `deepseek-official` onboarding stripped per Principles I & II), `client-locale` (Settings → General → Language), `ui-directory-picker-browse`, `ui-directory-picker-native`, `ui-context-menu`, `ui-shortcuts`, `ui-file-drag`.
+- **Tier 1 — P1 Contextual Surfaces (8, on-demand in composer, transcript, or Settings; zero permanent primary chrome):** `ui-message-feedback` (hover action), `ui-permission-presets` (Settings → General → Permission; hidden from default composer bar), `ui-input-trigger` (`/` and `@` composer popups), `ui-skill` (`/` picker and skill card), `ui-plan` (turn tail and Stage tab when a plan exists), `ui-secret-mask` (inline transcript masking), `ui-commands` (`/` command palette — primary gateway to P1 Advanced tools), `ui-settings-web-search` (Settings → Tools / General).
+- **Tier 2 — P1 Advanced / Demoted Harness Surfaces (15, removed from primary rail and default conversation headers; reachable via `/` commands, Settings → Advanced, or developer diagnostics):** `ui-trajectory` (`/trajectory` or Settings → Advanced diagnostics), `ui-goal` (`/goal`), `ui-agent-preset` (`/preset` and Settings → Advanced), `ui-agent-team` (`/team` and Settings → Advanced), `ui-subagent` (on-demand lineage/tab when spawned), `ui-schedule` (`/schedule` and Settings → Advanced; removed from `frame.rail`), `ui-workflow-run` (transcript card when a workflow runs), `ui-sidebar-browser` (`/browser` or tool link → `frame.canvas.tab`), `ui-sidebar-terminal` (`/terminal` → `frame.canvas.tab`), `ui-settings-agent-loop`, `ui-settings-plugins`, `ui-settings-plugin-inventory`, `ui-settings-shell`, `ui-settings-subagent`, `ui-plugin-manager` (all under Settings → Advanced / Plugins in `frame.overlay`).
+- **Excluded / Retired Surfaces (4 total: 3 inventory rows + `ui-plugin-market`):**
+  - `ui-plugin-market`: out of scope and deleted in US3 (FR-009).
+  - `ui-entry-customization`: retired with the old frame because its three target slots (`sidebar.panellist.actions`, `conversation.session.header.views.actions`, `sidebar.right.tab.guide.actions`) are eliminated by the purified rail and pure artifact canvas.
+  - `ui-settings-account`: excluded from the new frame's parity gate and unwired from the ForWork desktop shell (upstream cloud login / browser authorization violates Constitution Principles I & II).
+  - `ui-settings-session-log`: excluded from the new frame's parity gate and unwired from the ForWork desktop shell (upstream cloud session-log upload toggle violates Constitution Principles I & II).
 
 ## 6. Slot topology
+
+The frame declares exactly 13 root-scoped slots:
 
 | Slot | Kind | Scope | Notes |
 |------|------|-------|-------|
 | `root` | single | root | The frame's root render target. |
-| `frame.chrome` | single | root | 40px title bar with platform controls and global actions. |
+| `frame.chrome` | single | root | `40px` title bar with platform controls, workspace/document title, and pane toggles. |
 | `frame.chrome.leading` | list | root | Leading chrome seat for platform window controls. |
-| `frame.chrome.trailing` | list | root | Trailing chrome seat for global actions. |
-| `frame.rail` | list | root | 240px navigation rail. |
-| `frame.rail.workspaces` | single | root | Workspace and session browser at the top of the rail. |
-| `frame.rail.settings` | single | root | Settings entry pinned to the rail bottom. |
-| `frame.canvas` | keyed | root | 764px document canvas, keyed by the active tab. |
-| `frame.canvas.tab` | list | root | Tab strip for documents and detail views in the canvas. |
-| `frame.chat` | single | root | 436px conversation panel. |
-| `frame.status` | single | root | 28px jobs and background strip. |
-| `frame.overlay` | list | root | Dialogs, menus, toasts, and drag feedback above the frame. |
+| `frame.chrome.trailing` | list | root | Trailing chrome seat for global actions (rail toggle, Stage chat toggle). |
+| `frame.rail` | list | root | `240px` collapsible project rail (auto-collapses on Explore → Stage unless pinned). |
+| `frame.rail.workspaces` | single | root | Workspace switcher and session browser at the top of the rail (`ui-workspace`). |
+| `frame.rail.files` | single | root | Active project files tree inside the rail (`ui-sidebar-files`), opening files into `frame.canvas.tab`. |
+| `frame.rail.settings` | single | root | Settings trigger pinned to the rail bottom; opens Settings modal in `frame.overlay`. |
+| `frame.canvas` | keyed | root | Pure artifact stage (`0px` in Explore Mode; `flex: 1`, `≥640px` in Stage Mode), keyed by `activeCanvasKey` (a **renderer kind** only; the active instance is `activeTabIdBySession`). Its body/title/header are keyed child seats `frame.canvas.tab.{body,title,header}`. |
+| `frame.canvas.tab` | list | root | Controller-driven dynamic tab strip rendered inside `frame.canvas` in Stage Mode only, from `ctx.canvas.openTabs`; its `list` kind is for additional strip chrome, not a static extension list. |
+| `frame.chat` | single | root | Single persistent AI assistant slot (`flex: 1` with `800px` measure in Explore; `400px` resizable/collapsible dock in Stage). |
+| `frame.status` | single | root | `28px` active-only jobs and background status strip; hidden when idle. |
+| `frame.overlay` | list | root | Settings modal, dialogs, directory pickers, `/` command palette, context menus, shortcuts, toasts, and drag feedback. |
 
-`frame.inspector` and `frame.inspector.tab` do not exist in this frame. A surface that opens a detail view registers a `frame.canvas.tab` in the canvas instead. The slot composition contract and its declaration rules live in `contracts/frame-slots.md`; this table fixes the keys the frame declares.
+`frame.inspector` and `frame.inspector.tab` do not exist in this frame. The slot composition contract, declaration rules, and the three keyed child seats under `frame.canvas` live in [`contracts/frame-slots.md`](contracts/frame-slots.md); behavior crossing packages uses the injected services in [`contracts/frame-services.md`](contracts/frame-services.md). This table fixes the exact root keys `@forwork/client-ui-frame` declares.
+
+> **Contract increment 2026-12-03:** the previous table presented `activeCanvasKey` as if it identified an open document and `frame.canvas.tab` as a static `list` slot. Both readings are now explicitly rejected: `activeCanvasKey` is a derived renderer kind from `ctx.canvas.activeTab.definitionId`, and tabs are session-/global-scoped `ArtifactTab` instances enumerated by `ctx.canvas` (see [`data-model.md`](data-model.md)). Session switching recomputes the active tab from the new Session; no document instance is reused across Sessions.
 
 ## 7. Window-chrome seats
 
-- **Leading and trailing seats.** `frame.chrome.leading` and `frame.chrome.trailing` carry platform window controls and global actions.
+- **Leading and trailing seats.** `frame.chrome.leading` and `frame.chrome.trailing` carry platform window controls and compact pane toggles (rail expand/collapse, Stage chat dock collapse).
 - **Published geometry.** The frame publishes the `--dsh-frame-*` geometry, including `--dsh-frame-top-clearance`, `--dsh-frame-leading-clearance`, `--dsh-frame-overlay-top`, and `--dsh-windows-*`, for native title-bar clearance.
 - **Drag region.** The frame declares no drag region itself; chrome rows mark `data-window-drag`.
-- **Mechanics.** Native-control placement and panel clearance keep the shipped frame's window-chrome mechanics.
+- **Mechanics.** Native-control placement and panel clearance keep the shipped frame's window-chrome mechanics on Windows and macOS.
 
 ## 8. Interaction and state rules
 
-- **Canvas tabs.** Opening a document or detail view adds or activates a `frame.canvas.tab`; one tab is active at a time; closing the last tab shows the document home.
-- **Canvas replacement.** Opening a document replaces the active canvas surface while the conversation panel and its session persist.
-- **No splitting.** The canvas never splits into side-by-side panes, and panels have no split-tree docking.
-- **Settings navigation.** Settings opens as one canvas page; its section navigation switches sections inside the canvas without a modal or overlay.
-- **Overlay focus.** Modal dialogs trap focus and close on Escape; menus close on Escape and outside pointer press; closing returns focus to the invoking control.
-- **Keyboard reachability.** Rail entries, canvas tabs, conversation actions, and overlay controls are reachable in DOM order and show visible focus states.
-- **Region states.** Empty, loading, and error states render inside the owning region; the canvas keeps its surface, the conversation keeps its header and composer, and the status bar stays hidden while it has no content.
-- **Reduced motion.** Reduced motion disables tab, drawer, slide-over, and overlay transitions; state changes remain instant.
+- **Explore ↔ Stage transitions.** Opening a file from `frame.rail.files`, clicking a deliverable card in `frame.chat`, or the agent creating/opening a document calls `ctx.canvas.openResourceIn(sessionId, address)` (or `openPage` for a page), which adds or activates an `ArtifactTab` and sets `activeTabIdBySession[sessionId]`; the derived `activeCanvasKey` then transitions Explore → Stage. On the initial transition from `null` to non-null, `frame.rail` auto-collapses (`navigationCollapsed = true`, `navigationCollapsedReason = 'auto'`) unless the user explicitly pinned it (`navigationPinned = true`). Closing the last tab calls `ctx.canvas.closeTab`, whose registered close handlers flush drafts / veto dirty closes / emit durable close events before the instance is removed; only after removal does `activeCanvasKey` clear to `null`, return to Explore Mode, ensure `frame.chat` is visible, and restore `frame.rail` if it was collapsed solely by auto-collapse. Switching Sessions recomputes the active tab from the new Session's `ctx.canvas.openTabs` plus global tabs; a Session with no open artifact derives Explore Mode.
+- **Zero-remount conversation persistence.** Because DOM order stays `[frame.rail] [frame.canvas] [frame.chat]` and `frame.chat` is one `single` slot, switching between Explore and Stage only changes region layout widths; `ui-conversation` never remounts and retains scroll position, input draft, and streaming state.
+- **Active document and selection context pill.** In Stage Mode, when an artifact tab is active in `frame.canvas` — and especially when the user selects a non-empty cell range or text span in `ui-office-editor` (for example, `0号台账!D1:F138`) — the editor publishes an `ActiveDocumentSelection` through `ctx.canvasSelection`, and `ui-reference` renders an attachable/dismissible pill in `frame.chat` so the user can target edits directly without typing file paths or coordinates. The object must name the active `sessionId` and `tabId`; a stale/selection-from-inactive-tab publish is ignored and a closed tab clears its selection (see [`data-model.md`](data-model.md) and [`contracts/frame-services.md`](contracts/frame-services.md) §"Active document/selection context"). This is a new capability explicitly in scope for US2/T017 and SC-005, not a preserved seam.
+- **Canvas replacement and no splitting.** Clicking another `frame.canvas.tab` switches the active canvas surface while `frame.chat` persists. The canvas never splits into side-by-side panes, and panels have no split-tree docking.
+- **Settings modal isolation.** Triggering `frame.rail.settings` opens the Settings modal (`ui-settings-general`) in `frame.overlay` without altering `activeCanvasKey`. Opening Settings in Explore Mode does not open a blank canvas, and opening Settings in Stage Mode preserves the open workbook underneath.
+- **Chat dock resize and collapse.** In Stage Mode, users can drag the separator between `frame.canvas` and `frame.chat` to adjust `chatPanelWidth` within `340–520px` (clamped so `frame.canvas` stays `≥640px` on desktop) or toggle `chatPanelOpen` to give the workbook 100% width. In Explore Mode, `frame.chat` is non-collapsible.
+- **Overlay focus and keyboard reachability.** Modal dialogs trap focus and close on Escape; menus close on Escape and outside pointer press; closing returns focus to the invoking control. Rail entries, file tree items, canvas tabs, composer controls, and overlay controls are reachable in DOM order with visible focus states.
+- **Region states and reduced motion.** Empty, loading, and error states render inside the owning region; `frame.status` stays hidden (`0px`) when empty. Reduced motion (`prefers-reduced-motion: reduce`) disables rail, canvas, chat-dock, tab, and overlay transitions so state changes are instant.
 
 ## 9. Responsive rules
 
-Priority order: the canvas keeps its minimum width, the conversation panel concedes width first, then the rail collapses to icons, and below 1024px the conversation becomes a slide-over and the rail becomes a drawer.
+Priority order in Stage Mode: the active artifact stage (`frame.canvas`) keeps its readable floor (`≥640px` on desktop), `frame.rail` auto-collapses first, `frame.chat` narrows down to `340px` next, and below `1024px` `frame.chat` becomes a toggle-opened slide-over while `frame.rail` becomes a drawer. In Explore Mode (`activeCanvasKey === null`), `frame.chat` fills the available width and `frame.rail` becomes a drawer below `1024px`.
 
-- **≥1280px:** full layout — 240px rail, 764px canvas, 436px conversation.
-- **1024–1280px:** the rail collapses to icons, the canvas keeps its minimum width, and the conversation panel narrows.
-- **768–1024px:** the conversation panel becomes a toggle-opened slide-over and the rail becomes a drawer; the canvas keeps its minimum width.
-- **<768px:** the canvas fills the window; the rail and conversation open as overlays.
-- **Reduced motion:** drawer, slide-over, and tab transitions are disabled.
+- **≥1280px (desktop):**
+  - *Explore Mode:* `240px` rail + `flex: 1` chat (`800px` centered measure).
+  - *Stage Mode:* rail auto-collapsed (`0px`, `240px` on demand) + `flex: 1` canvas (`≥640px`, `1040px` default at `1440px`) + `400px` resizable/collapsible chat dock (`340–520px`).
+- **1024–1279px (compact desktop):**
+  - *Explore Mode:* `240px` rail (collapsible) + `flex: 1` chat.
+  - *Stage Mode:* rail opens as an overlay drawer (does not push canvas); canvas takes `flex: 1` (`≥640px`); chat dock clamps to `340–380px` and remains collapsible.
+- **768–1023px (narrow window):**
+  - *Explore Mode:* rail is a toggle-opened drawer; chat fills the window.
+  - *Stage Mode:* canvas fills the window; rail is a left drawer and chat is a right toggle-opened slide-over.
+- **<768px:** active primary surface (chat in Explore Mode; canvas in Stage Mode) fills the window; secondary regions open as overlays.
+- **Reduced motion:** drawer, slide-over, resize-snap, and tab transitions are disabled.
 
 ## 10. Material and tokens
 
-Chrome is frosted and the reading surface is not. The window, rail, conversation panel, and status bar use the frosted glass material; the document canvas uses the higher-opacity `glass-canvas` surface so long-form text remains legible.
+Chrome is frosted and the reading/editing surface is not. The window, project rail, AI assistant panel, and status bar use frosted glass material; the artifact stage (`frame.canvas`) uses the higher-opacity `glass-canvas` surface so dense spreadsheets and long-form documents remain legible.
 
-Desktop windows use the OS native window material, and the browser/prototype simulates it with CSS `backdrop-filter: blur(36px) saturate(160%)` for the window and `18px` for the rail, conversation panel, and status bar. Paper cannot render blur; its boards carry the solid/translucent approximation and are not a blur reference. `design-system.md` owns the token sheet and usage rules, and this document defers to it for every token value.
+Desktop windows use the OS native window material (macOS vibrancy / Windows acrylic), and the browser/prototype simulates it with CSS `backdrop-filter: blur(36px) saturate(160%)` for the window and `18px` for the rail, conversation panel, and status bar. Paper cannot render blur; its boards carry the solid/translucent approximation and are not a blur reference. [`design-system.md`](design-system.md) owns the token sheet and usage rules, and this document defers to it for every token value.
 
 ## 11. `ui-dockkit` decision
 
-`ui-dockkit` is dropped with the old frame. The frame supports no split-tree docking and no dockable panels; document and detail views are canvas tabs. The removal step deletes `ui-dockkit` together with `ui-layout`, `ui-sidebar`, and `ui-sidebar-right`.
+`ui-dockkit` is dropped with the old frame. The frame supports no split-tree docking and no dockable panels; documents and on-demand detail views open as pure `frame.canvas.tab` tabs, while project files live in `frame.rail.files`. The US3 removal step deletes `ui-dockkit` together with `ui-layout`, `ui-sidebar`, and `ui-sidebar-right`.
 
 ## 12. Artifacts, review, and sign-off
 
-| Artifact | Location |
-|----------|----------|
-| This IA and layout design | `specs/002-replace-desktop-frame/ia-design.md` |
-| Design system and token sheet | `specs/002-replace-desktop-frame/design-system.md` |
-| Final frame reference (HTML) | `specs/002-replace-desktop-frame/design/new-frame-final.html` |
-| Paper file with 50 surface boards | Paper document `01M7W00FZQP71YENPNG7RQRWKF` |
-| Design screenshots | `specs/002-replace-desktop-frame/design/screenshots/` |
+| Artifact | Location | Notes |
+|----------|----------|-------|
+| This IA and layout design | `specs/002-replace-desktop-frame/ia-design.md` | Structural authority (Stage-Adaptive Workbench, updated 2026-12-03) |
+| Tiered parity gate | `specs/002-replace-desktop-frame/parity-checklist.md` | 25 P0 Core + 8 P1 Contextual + 15 P1 Advanced + 3 Excluded |
+| Slot composition contract | `specs/002-replace-desktop-frame/contracts/frame-slots.md` | 13 root slots + 3 keyed `frame.canvas.tab.*` child seats |
+| Frame services and tab lifecycle contract | `specs/002-replace-desktop-frame/contracts/frame-services.md` | 2026-12-03 increment replacing `ctx.layout`, `ctx.sidebarRight*`, and defining `ActiveDocumentSelection`; required for T007 sign-off |
+| Ephemeral state data model | `specs/002-replace-desktop-frame/data-model.md` | Derived Explore/Stage state, session-scoped `ArtifactTab`, transient selection object & `FR-007` boundary |
+| Design system and token sheet | `specs/002-replace-desktop-frame/design-system.md` | `--dsw-*` palette + dual-mode `--dsh-frame-*` tokens |
+| Visual reference boards (Paper) | Paper document `01M7W00FZQP71YENPNG7RQRWKF` | Requires sync to Stage-Adaptive Workbench & 25 P0 Core boards before T007 sign-off |
+| Historical HTML / SVG draft | `specs/002-replace-desktop-frame/design/new-frame-final.html` | Superseded 2026-11-20 fixed-split draft; update to dual-mode before T007 sign-off |
 
 The Penpot exploration is historical and is not a current artifact.
 
-Review gate: the design owner and engineering approve this document and the reference artifacts. Approval is the T007 gate and unblocks frame implementation (T007+). The design direction was chosen on 2026-11-20; formal T007 sign-off is pending.
+Review gate: the design owner and engineering approve this revised document, the tiered `parity-checklist.md`, and the updated Paper reference boards covering Explore Mode, Stage Mode, and the 25 P0 Core Office surfaces. Approval is the T007 gate and unblocks frame implementation (T008+). The Stage-Adaptive Workbench revision was authored on 2026-12-03; formal T007 sign-off is pending.
 
 Signed off by: pending.

@@ -2,7 +2,7 @@
 
 Status: Resolved inventory for the new-frame design (FR-010a, task T004). Every seat below was read from the current (old-frame) registration on 2026-11-19; no **verify** row remains.
 
-This file is the authoritative enumeration referenced by FR-003 and SC-001. The "Product surfaces" section is the parity surface set: the new frame must keep every listed surface reachable except the removed plugin market.
+This file is the authoritative historical enumeration of previously shipped surfaces referenced by FR-003 and SC-001. The "Product surfaces" section lists 50 `ui-*` packages which, together with the `locale` (`client-locale`) Settings row noted under Infrastructure, form the 51 inventoried rows whose target tiering (25 P0 Core Office, 8 P1 Contextual, 15 P1 Advanced, and 3 Excluded alongside `ui-plugin-market`) and new-frame seats are governed by [`parity-checklist.md`](parity-checklist.md) and [`ia-design.md`](ia-design.md) §5.
 
 Sources: `packages/client/*/src` scanned for `ctx.slots.register(`, `ctx.slots.registerFactory(`, `ctx.slots.inject(`, and the registration `name` values; package READMEs where a role was ambiguous. Slot names are grouped with the package that owns or registers them; a package can both declare a slot and fill another package's slot.
 
@@ -22,7 +22,7 @@ Sources: `packages/client/*/src` scanned for `ctx.slots.register(`, `ctx.slots.r
 |---------|------|-------------|
 | `@forwork/client-ui-plugin-market` | Plugin marketplace surface | Out of scope; removed (FR-009). `ui-plugin-manager` (installed-plugin management) is **preserved**. |
 
-## Product surfaces (must remain reachable except the plugin market)
+## Product surfaces (50 `ui-*` + `client-locale` = 51 rows; tiered disposition in `parity-checklist.md`)
 
 ### Conversation core and its embedded surfaces
 
@@ -104,7 +104,7 @@ Sources: `packages/client/*/src` scanned for `ctx.slots.register(`, `ctx.slots.r
 `connection`, `file-upload`, `hmr`, `locale`, `modules`, `product-analytics`, `resources`, `shortcuts`, `store`, `ui-dockkit`, `ui-primitives`, `ui-renderer`, `ui-session`, `ui-settings`, `ui-slots`, `ui-theme`, `web`.
 
 - `locale` contributes one product-visible Settings row (`settings.general.item` id `language`); `ui-theme` contributes `settings.general.item` ids `appearance` and `font-size` plus the token and theme machinery.
-- locale provides the typed en/zh dictionaries and the Settings → General → Language row; the new frame keeps the row reachable on the Settings canvas page and adds its own en+zh frame copy (T014).
+- locale provides the typed en/zh dictionaries and the Settings → General → Language row; the new frame keeps the row reachable in the Settings modal (`frame.overlay`) and adds its own en+zh frame copy (T014).
 - `ui-settings` renders no interface. It provides shared configuration forms, the settings schema service, and the `settings.describe` mirror, and declares the `settings.*` slot map that `ui-settings-general` renders.
 - `ui-session` renders no interface. It provides the Session root hooks and installs the `session` slot scope consumed by every session-scoped surface.
 - `ui-dockkit` registers no slots. It is the split-tree engine behind the old right column (see the old-frame section).

@@ -15,20 +15,25 @@
 - Q: 删除旧 frame 之前，哪些桌面功能面必须已在新 frame 下完全可用？ → A: 全量 parity，但插件市场（plugin market）不在范围内、可删除；其余所有已发布桌面功能面均须在新 frame 下可用后才删除旧 frame。
 - Q: 新 frame 的目标 IA 与 layout 是否已有明确设计？ → A: 需要先设计；但设计依赖先整理出所有功能面及其所需能力/服务接口，整理出来之前难以设计，仍应先设计。
 
+### Session 2026-12-03
+
+- Q: 针对 ForWork 面向领域从业者的本地办公工作台定位，固定的三栏 document-first 布局与全量平铺 50 个编码代理表面是否过度臃肿？ → A: 是。以「双态自适应工作台（Stage-Adaptive Workbench）」替代固定三栏：无打开文档时进入探索/录入态（折叠空画布，对话居中扩展至 `800px` 阅读宽度），打开文档/台账后进入文档舞台态（左侧栏默认自动折叠，画布占主舞台 `≥640px` / `1440px` 下默认 `1040px`，右侧对话 `400px` 可调 `340–520px` 且可折叠），同时在左侧栏统一承载项目文件（`frame.rail.files`）并将设置保留为 `frame.overlay` 模态框。
+- Q: 2026-11-18 的全量 parity 口径如何在不牺牲能力的前提下避免主界面膨胀，以及如何处理与宪章原则 I/II 冲突的上游表面？ → A: 采用「分层表面治理（Tiered Surface Governance）」修订 `parity-checklist.md`：25 个 P0 核心办公表面构成主工作台与硬性验收门禁；8 个 P1 场景按需表面仅在触发时出现；15 个 P1 进阶编码代理表面撤出主侧栏与默认对话顶栏，保留在 `/` 命令或 Settings → Advanced 中可达；其余 3 个存量表面（仅绑定旧框架槽位的 `ui-entry-customization`，以及违反宪章原则 I/II 的云端账号/日志上传表面 `ui-settings-account` 与 `ui-settings-session-log`，连同 `ui-settings-models` 中的 `deepseek-official` 登录引导）与 `ui-plugin-market` 一并排除在新框架范围之外。
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - New Frame Becomes the Desktop Shell (Priority: P1)
 
-The desktop client presents a new UI frame as its shell: a new layout, new information architecture (IA), new navigation, and new panel organization that deliberately break the old frame's layout and IA. A user launches the app and finds every core surface reachable through the new navigation.
+The desktop client presents a new UI frame as its shell: a Stage-Adaptive Office Workbench with new layout, new information architecture (IA), unified project-and-file navigation, and tiered panel organization that deliberately break the old frame's layout and IA. A user launches the app into a clean Explore Mode for intake and transitions seamlessly into Document Stage Mode when opening or generating documents, reaching every P0 Core Office surface in primary chrome and every retained P1 surface through its designated on-demand entry.
 
 **Why this priority**: The frame is the entry point for every other surface; without it no other work is demonstrable, and it is the first independently shippable slice.
 
-**Independent Test**: Launch the desktop app with the new frame active and verify the new layout and IA are in effect and the primary navigation surfaces load, without relying on the old frame.
+**Independent Test**: Launch the desktop app with the new frame active and verify Explore Mode and Document Stage Mode transitions, zero-remount conversation persistence, and reachability of all retained surfaces per `parity-checklist.md`, without relying on the old frame.
 
 **Acceptance Scenarios**:
 
-1. **Given** the new frame is the active shell, **When** a user launches the desktop app, **Then** the app renders the new layout and IA, not the old one.
-2. **Given** the new frame is active, **When** a user opens the primary navigation, **Then** each core surface (documents, document editing, agent conversation) is reachable through the new navigation.
+1. **Given** the new frame is the active shell and no artifact tab is open, **When** a user launches the desktop app, **Then** the app renders Explore Mode (`frame.canvas` collapsed, `frame.chat` expanded with unified `frame.rail` sessions + project files) rather than the old three-column `AppFrame` or an empty document placeholder.
+2. **Given** the new frame is active, **When** a user opens a workspace file from `frame.rail.files` or opens a deliverable, **Then** the app transitions to Document Stage Mode (`frame.canvas` takes the flexible center stage, `frame.rail` auto-collapses unless pinned, `frame.chat` docks on the right without unmounting) and every P0 Core Office surface is directly reachable while retained P1 surfaces remain reachable via `/` commands or Settings.
 
 ---
 
@@ -43,7 +48,7 @@ A user opens, edits, and saves a document, and converses with the agent, entirel
 **Acceptance Scenarios**:
 
 1. **Given** a document is open in the new frame, **When** a user edits and saves, **Then** the save is lossless and version-guarded exactly as before the swap.
-2. **Given** the new frame is active, **When** a user starts an agent conversation, **Then** the conversation and its session log behave as before the swap.
+2. **Given** the new frame is active, **When** a user starts an agent conversation, **Then** the conversation and its session log behave as before the swap, and active document/selection context is attachable from Stage Mode into the composer.
 
 ---
 
@@ -64,7 +69,9 @@ The old frame is deleted in a single, reviewable, revertible step. After deletio
 
 ### Edge Cases
 
-- A user has an open document in an existing session when the frame is replaced: the document must remain open and editable because durable state lives in the session log, not the frame.
+- A user has an open document in an existing session when the frame is replaced: the document must remain open and editable in Document Stage Mode because durable state lives in the session log, not the frame.
+- Transitioning from Explore Mode to Document Stage Mode and back (opening the first artifact tab or closing the last one) must never unmount `ui-conversation`, lose an unsent composer draft, or interrupt an active streaming turn.
+- Opening Settings from `frame.rail.settings` opens a modal in `frame.overlay` without mutating `activeCanvasKey`, so opening Settings in Explore Mode never reveals an empty canvas and opening Settings in Stage Mode keeps the active workbook underneath.
 - During the additive phase both frames coexist: the new frame must be verifiable and demonstrable without the old frame being required.
 - An accidental reference to the old frame after deletion must be caught by the executed check, never silently fall back.
 - Unsaved edits at the moment of transition must follow the existing version-guard rules; no path may silently overwrite another actor's change.
@@ -73,21 +80,25 @@ The old frame is deleted in a single, reviewable, revertible step. After deletio
 
 ### Functional Requirements
 
-- **FR-001**: The desktop client MUST present the new UI frame (layout, IA, navigation, panel organization) as its sole shipped shell.
+- **FR-001**: The desktop client MUST present the new UI frame (Stage-Adaptive layout, purified IA, unified project-and-file navigation, and tiered panel organization) as its sole shipped shell.
 - **FR-002**: The new frame MUST break the old frame's layout and IA; preserving the old navigation structure or visual layout is not required.
-- **FR-003**: Users MUST be able to reach every shipped desktop surface — documents, document editing, agent conversation, and any other shipped surface (for the plugin-market exclusion, see FR-009) — from the new frame's navigation. The authoritative enumeration of shipped desktop surfaces is `surface-inventory.md`; until every `verify` row in that inventory is resolved, the parity surface set is not considered defined.
+- **FR-003**: Users MUST be able to reach every retained desktop surface according to Tiered Surface Governance in `parity-checklist.md` (derived from `surface-inventory.md`): all 25 P0 Core Office surfaces directly in primary workbench chrome (project rail, artifact stage, AI assistant, active-only status bar, modal Settings), all 8 P1 Contextual surfaces on demand when triggered, and all 15 P1 Advanced coding-harness surfaces via `/` commands, Settings → Advanced, or developer diagnostics without polluting primary chrome (for excluded surfaces, see FR-009).
 - **FR-004**: The new frame MUST land additively: it MUST be delivered and verified as an independent working surface before the old frame is removed.
 - **FR-005**: The old frame MUST be removable in a single, reviewable, revertible step; after removal, no shipped surface MAY reach the old frame (no fallback path, compatibility shim, or residual layout code).
-- **FR-006**: The removal MUST be verified by executed checks, not by inspection; the check MUST scan (a) direct imports of old-frame packages in shipped client sources, (b) dependency rows in published package manifests, and (c) bundle wiring rows in `cordis.patch.yml`; documentation and test files are not scanned.
-- **FR-007**: Durable state MUST remain in the session log; the frame swap MUST NOT make any durable state frame-owned, and open documents MUST survive the transition.
-- **FR-008**: Existing product behavior — lossless editing, version-guarded saves, offline local-first operation — MUST be preserved through the swap; the frame changes organization, not panel capability.
-- **FR-009**: The plugin market surface is out of scope for the new frame and MAY be removed; it is not required to be reachable from the new frame.
+- **FR-006**: The removal MUST be verified by executed checks, not by inspection; the check MUST scan (a) direct imports of old-frame packages in shipped client sources, (b) dependency rows in published package manifests, and (c) bundle wiring rows in `cordis.patch.yml`, plus (d) the old service names `ctx.layout`, `ctx.sidebarRight`, `ctx.sidebarRightTabs`; documentation and test files are not scanned. The replacing injected services are fixed in `contracts/frame-services.md`.
+- **FR-007**: Durable state MUST remain in the session log; the frame swap MUST NOT make any durable state frame-owned, and open documents MUST survive the transition. Artifact tab presentation identity and active document/selection context are runtime objects defined in `data-model.md`, not persisted frame state; durable open/close events remain owned by the session projection through the `ctx.canvas` close-handler contract.
+- **FR-007a**: Before old-frame deletion, the new frame MUST provide injected Cordis services replacing `ctx.layout`, `ctx.sidebarRightTabs`, and `ctx.sidebarRight` with the behavior contract in `contracts/frame-services.md` (`ctx.frameNavigation`, `ctx.canvasTabs`, `ctx.canvas`). Retained plugins MUST NOT import frame or another feature plugin's `/client` module for these values.
+- **FR-008**: Existing product behavior — lossless editing, version-guarded saves, offline local-first operation — MUST be preserved through the swap; the frame changes organization, not panel capability. Tab arbitration (`extension > builtin > fallback`), unique definition ids, thunked titles, dirty-close veto, draft flush, durable close emission, and legacy-format tab replacement MUST behave equivalently under `ctx.canvas` (see `contracts/frame-services.md`).
+- **FR-008a**: The active document/selection context pill in US2/SC-005 is a **new capability** with a defined transient object (`ActiveDocumentSelection`) and injected service (`ctx.canvasSelection`) per `contracts/frame-services.md`. `ui-office-editor` publishes it; `ui-reference` consumes it through its own inject/hook; neither persists selection-only changes to the session log.
+- **FR-009**: Out-of-scope and Constitution-incompatible surfaces are excluded from the new frame and are not required to be reachable: `ui-plugin-market` (removed), `ui-entry-customization` (retired because its old-frame target slots are removed), and the upstream cloud account / session-log upload surfaces `ui-settings-account` and `ui-settings-session-log` (plus `deepseek-official` onboarding inside `ui-settings-models`, excluded per Constitution Principles I and II).
 - **FR-010**: The feature MUST first produce two artifacts before frame implementation: (a) an inventory of shipped desktop surfaces and the capabilities each needs to function, and (b) a reviewed target IA/layout design built from that inventory; reviewed means a sign-off by the design owner and engineering, recorded in `ia-design.md`.
-- **FR-011**: External or optional plugins that target the old frame's slot keys (`sidebar.*`, `rightbar`, `shell.*`, and the old `main` panel keys) are out of scope for compatibility: those keys lose support in the removal step, the new frame's declared slot keys become the documented plugin contract in `contracts/frame-slots.md`, and the break is recorded in the upgrade guide. No compatibility shim for the old keys is retained.
+- **FR-011**: External or optional plugins that target the old frame's slot keys (`sidebar.*`, `rightbar`, `shell.*`, and the old `main` panel keys) are out of scope for compatibility: those keys lose support in the removal step, the new frame's 13 declared slot keys become the documented plugin contract in `contracts/frame-slots.md`, and the break is recorded in the upgrade guide. No compatibility shim for the old keys is retained.
 
 ### Key Entities
 
-- **UI Frame**: the desktop shell owning layout, information architecture, navigation, and panel organization; the unit being replaced and, once replaced, the unit being deleted.
+- **UI Frame**: the desktop shell owning Stage-Adaptive layout, information architecture, navigation, and panel organization; the unit being replaced and, once replaced, the unit being deleted.
+- **ArtifactTab**: a session- or global-scoped runtime tab instance named by a renderer `definitionId` and a distinct `contentId`; the unit `ctx.canvas` opens, activates, and closes. Not a persisted entity.
+- **ActiveDocumentSelection**: a transient pointer from the active editor tab to the conversation composer, carrying session, tab, document, and selection coordinates; defined in `contracts/frame-services.md` and `data-model.md`.
 - **Session**: durable state whose log is the source of truth and whose open-document set must survive the swap.
 - **Document**: a first-class session entity that must remain openable and losslessly editable across the swap.
 
@@ -95,18 +106,18 @@ The old frame is deleted in a single, reviewable, revertible step. After deletio
 
 ### Measurable Outcomes
 
-- **SC-001**: 100% of shipped desktop surfaces except the plugin market are reachable from the new frame's navigation without the old layout or IA, counted against `surface-inventory.md` as the authoritative enumeration.
+- **SC-001**: 100% of retained desktop surfaces (48 of 51 inventoried surfaces in `surface-inventory.md` — 25 P0 Core Office in primary chrome, 8 P1 Contextual on demand, 15 P1 Advanced via `/` commands or Settings → Advanced) are reachable in the new frame without the old layout or IA, and all 4 excluded surfaces (`ui-plugin-market`, `ui-entry-customization`, `ui-settings-account`, `ui-settings-session-log`) are absent from primary navigation and desktop wiring, counted against `parity-checklist.md`.
 - **SC-002**: After the deletion step, an automated check reports zero reachable references to the old frame in the shipped product, per the FR-006 scan scope.
 - **SC-003**: A document opened before the swap remains open and losslessly editable after the swap, with no data loss.
 - **SC-004**: Reverting the deletion step restores a fully working product with no data loss.
-- **SC-005**: The new frame launches and completes the core journeys (open/edit/save, agent conversation) on both Windows and macOS, verified on the desktop app before the removal step.
+- **SC-005**: The new frame launches and completes the core journeys (Explore Mode intake, Document Stage Mode open/edit/save, agent conversation with active selection context) on both Windows and macOS, verified on the desktop app before the removal step.
 
 ## Assumptions
 
 - Scope is the desktop client (Windows and macOS); the web client's frame is out of scope.
-- The new frame is built within the ForWork identity (Principle I: `@forwork` scope, `forwork` branding, no DeepSeek brand).
+- The new frame is built within the ForWork identity (Principle I: `@forwork` scope, `forwork` branding, no DeepSeek brand or cloud account coupling) and offline local-first guarantees (Principle II).
 - Document editing (Univer) and agent conversation capabilities are reused through their existing seams; the swap reorganizes the UI and does not re-implement those capabilities.
-- The acceptance criteria that define "verified working" for the new frame (the parity checklist plus the automated reachability check) are finalized during the plan phase.
+- The acceptance criteria that define "verified working" for the new frame (the tiered parity checklist plus the automated reachability check) are finalized during the design/plan phase.
 - The old frame removal lands as a single revertible step per Principles V and IX.
 - The new frame is designed first: an up-front inventory of shipped surfaces and the capabilities each needs is a prerequisite to the IA/layout design.
-- External plugins targeting old-frame slot keys are out of scope; the new frame's slot keys are the documented plugin contract, and the break is recorded in the upgrade guide.
+- External plugins targeting old-frame slot keys are out of scope; the new frame's 13 declared slot keys are the documented plugin contract, and the break is recorded in the upgrade guide.

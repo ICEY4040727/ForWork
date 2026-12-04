@@ -1,14 +1,14 @@
 # New Frame Design System
 
-Status: **Final (2026-11-20).** The authoritative token sheet and usage rules for the new desktop frame: document-first layout, frosted glass, and the full Welcome style (Scheme B). Structural decisions live in [ia-design.md](ia-design.md) §3–§6; visual references live in [design/](design/).
+Status: **Revised final (2026-12-03).** The authoritative token sheet and usage rules for the new desktop frame: Stage-Adaptive Office Workbench, frosted glass, and the full Welcome style (Scheme B). Structural decisions live in [ia-design.md](ia-design.md) §3–§6; visual references live in [design/](design/).
 
 Token naming: `--dsw-*` is the canonical semantic token namespace owned by `packages/client/ui-theme` (`src/styles/design-platform.css`, `src/styles/base.css`). `--dsh-*` carries frame geometry and layout clearance. Color tokens without **†** already have a matching semantic alias today. Tokens marked **†**, plus the typography scale, geometry, motion, and region-width names below, are the target contract and are introduced through the normal `ui-theme` or frame change (a static entry plus a semantic alias in one change).
 
 ## 1. Principles
 
-- **Frosted chrome, readable canvas.** Glass belongs to the window, rail, conversation panel, and status bar. The document canvas stays higher-opacity so long-form text remains legible.
+- **Frosted chrome, readable stage.** Glass belongs to the window, project rail, AI assistant panel, and status bar. The artifact stage (`frame.canvas`) stays higher-opacity so dense spreadsheets and long-form documents remain legible.
 - **One palette, two schemes.** Light and dark use the same semantic names; components never branch on the scheme or write literal colors.
-- **Document-first.** The center canvas is the primary reading and editing surface; the right conversation panel is fixed-width chrome.
+- **Stage-adaptive workbench.** Explore Mode gives the AI assistant the main reading area (`800px` centered measure) with no empty canvas placeholder; Document Stage Mode hands the flexible center stage (`≥640px`, `1040px` default at `1440px`) to the active artifact while docking the assistant on the right (`400px`, resizable `340–520px`, collapsible).
 - **Calm motion.** Short durations and a single easing curve; reduced motion removes transitions.
 
 ## 2. Color tokens
@@ -29,7 +29,7 @@ Token naming: `--dsw-*` is the canonical semantic token namespace owned by `pack
 | `--dsw-alias-bubble-user` **†** | `#edf3fe` | `#24304a` | User message bubble |
 | `--dsw-alias-bubble-assistant` **†** | `#f7f8fa` | `#23262b` | Assistant message bubble |
 | `--dsw-alias-accent` **†** | `#4176e6` | `#6c8cff` | Links, selected state, progress |
-| `--dsw-alias-doc-surface` **†** | `#ebeff2` | `#2a2d32` | Document canvas fallback behind pages |
+| `--dsw-alias-doc-surface` **†** | `#ebeff2` | `#2a2d32` | Artifact stage fallback behind sheets and pages |
 
 ## 3. Frosted surfaces
 
@@ -39,7 +39,7 @@ CSS-simulated glass for the browser/prototype. On the real desktop the OS window
 |-------|-------|------|-----|
 | `--dsw-glass-window` **†** | `rgba(255,255,255,.30)` | `rgba(24,25,28,.40)` | Whole window; browser blur `36px` + `saturate(160%)` |
 | `--dsw-glass-panel` **†** | `rgba(255,255,255,.24)` | `rgba(24,25,28,.32)` | Rail, conversation panel, status bar; browser blur `18px` |
-| `--dsw-glass-canvas` **†** | `rgba(255,255,255,.54)` | `rgba(24,25,28,.60)` | Document canvas; no blur, higher opacity for readability |
+| `--dsw-glass-canvas` **†** | `rgba(255,255,255,.54)` | `rgba(24,25,28,.60)` | Artifact stage (`frame.canvas`); no blur, higher opacity for readability |
 | `--dsw-glass-line` **†** | `rgba(255,255,255,.55)` | `rgba(255,255,255,.14)` | 1px panel borders on frosted surfaces |
 | `--dsw-glass-shadow` **†** | `0 28px 70px rgba(15,17,21,.22)` | `0 28px 70px rgba(0,0,0,.52)` | Window elevation |
 
@@ -83,22 +83,23 @@ Reduced motion is honored: `prefers-reduced-motion: reduce` removes panel, drawe
 
 ## 7. Frame geometry
 
-Published by the frame so panels can clear the title bar and keep fixed widths.
+Published by the frame so panels can clear the title bar and align with dual-mode region geometry.
 
 | Token | Value | Region |
 |-------|-------|--------|
 | `--dsh-frame-chrome-top` | `40px` | Title bar height |
-| `--dsh-frame-rail-width` | `240px` | Navigation rail |
-| `--dsh-frame-canvas-width` | `764px` | Document canvas |
-| `--dsh-frame-chat-width` | `436px` | Conversation panel |
-| `--dsh-frame-status-height` | `28px` | Status bar |
+| `--dsh-frame-rail-width` | `240px` | Project rail width when expanded (`0px` collapsed) |
+| `--dsh-frame-canvas-min-width` | `640px` | Desktop minimum width of the flexible `frame.canvas` stage in Stage Mode (`0px` in Explore Mode) |
+| `--dsh-frame-chat-width` | `400px` | Default Stage-mode `frame.chat` dock width (user-resizable `340px–520px`; `0px` collapsed in Stage Mode) |
+| `--dsh-frame-chat-measure` | `800px` | Centered inner reading and composer measure inside `frame.chat` during Explore Mode (`flex: 1`) |
+| `--dsh-frame-status-height` | `28px` | Active-only status bar height (`0px` when idle) |
 
-The total is `240 + 764 + 436 = 1440px`. The 764px canvas replaces the earlier 767px draft that overflowed by 3px. The frame keeps publishing `--dsh-frame-top-clearance`, `--dsh-frame-leading-clearance`, and `--dsh-frame-overlay-top` for native title-bar clearance.
+At `1440px` reference width, the active horizontal budgets are `240 + 0 + 1200 = 1440px` in Explore Mode (rail open, `800px` chat measure), `0 + 1040 + 400 = 1440px` in Stage Mode default (rail auto-collapsed), `240 + 800 + 400 = 1440px` in Stage Mode with rail expanded, and `0 + 1440 + 0 = 1440px` in Stage Mode focus (rail and chat collapsed). The frame keeps publishing `--dsh-frame-top-clearance`, `--dsh-frame-leading-clearance`, `--dsh-frame-overlay-top`, and `--dsh-windows-*` for native title-bar clearance.
 
 ## 8. Usage rules
 
 - **Body weight is 300.** Use Montserrat 300 for body, navigation, and conversation copy; 500 for emphasis, active rows, and control labels; 400 for section headings; 600 only for display-level brand moments.
-- **Frosted surfaces are chrome only.** Apply glass to the window, rail, conversation panel, and status bar. Do not frost message bubbles, cards, document pages, or menus inside the canvas; the canvas keeps `glass-canvas` opacity for readability.
+- **Frosted surfaces are chrome only.** Apply glass to the window, rail, conversation panel, and status bar. Do not frost message bubbles, cards, document pages, spreadsheet grids, or menus inside the canvas; the canvas keeps `glass-canvas` opacity for readability.
 - **One blur per window.** On desktop the OS native material (macOS vibrancy / Windows acrylic) plus the 40% tint owns the blur; do not layer CSS `backdrop-filter` on top. CSS blur is the browser/prototype simulation.
 - **Paper cannot blur.** Paper exposes fills, borders, and shadows only — no blur, filter, or backdrop support. Paper boards hold the solid/translucent approximation and are not a blur reference.
 - **Borders follow the surface.** Use `glass-line` on frosted panels and `border-l2`/`border-l4` on solid surfaces.
@@ -108,7 +109,7 @@ The total is `240 + 764 + 436 = 1440px`. The 764px canvas replaces the earlier 7
 ## 9. How to use in code
 
 - Consume `--dsw-*` semantic aliases from `packages/client/ui-theme` through CSS Modules; do not import a second token source.
-- Consume `--dsh-*` frame geometry tokens where a panel must clear the title bar or match the fixed region widths. The frame publishes them; surfaces read them.
+- Consume `--dsh-*` frame geometry tokens where a panel must clear the title bar or adapt to active region geometry. The frame publishes them; surfaces read them.
 - New tokens are added in `packages/client/ui-theme` as a static entry plus a semantic alias in the same change, then documented here. Until then, the **†** entries above are targets, not available variables.
 - The browser/prototype applies `backdrop-filter: blur(36px) saturate(160%)` to the window and `18px` to the rail, conversation, and status panels; desktop builds rely on the native material bridge and must not paint an opaque background over it.
-- The companion structural reference is [ia-design.md](ia-design.md) §3–§6; the visual starting draft is [design/new-frame-final.html](design/new-frame-final.html).
+- The companion structural reference is [ia-design.md](ia-design.md) §3–§6; [design/new-frame-final.html](design/new-frame-final.html) is the superseded 2026-11-20 fixed-split draft and must be updated to the dual-mode layout before T007 sign-off.
