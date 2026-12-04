@@ -1,6 +1,6 @@
 # Contract: Frame <-> Panel Composition
 
-Phase 1 output (updated 2026-12-03 for the Stage-Adaptive Office Workbench). The frame's interface to the rest of the client is the slot composition contract. This page fixes the contract shape and the preserved seams; the concrete slot-key set is final in [`ia-design.md`](../ia-design.md) §6.
+Phase 1 output (updated 2026-12-03 for the Stage-Adaptive Office Workbench, contract increment 2026-12-03). The frame's interface to the rest of the client has two halves: this page fixes the **slot composition** contract; [`frame-services.md`](frame-services.md) fixes the injected **behavior** contract that replaces `ctx.layout`, `ctx.sidebarRight`, and `ctx.sidebarRightTabs`. The concrete root slot-key set is final in [`ia-design.md`](../ia-design.md) §6; the keyed body/title/header seats under `frame.canvas` are declared in this page and in `frame-services.md`.
 
 ## The contract shape
 
@@ -38,6 +38,18 @@ The frame declares exactly these 13 root-scoped slot keys, fixed in [`ia-design.
 
 These keys are the documented plugin contract for external plugins (FR-011). `frame.inspector` and `frame.inspector.tab` do not exist in this frame: documents, previews, and on-demand detail views register a `frame.canvas.tab` instead, while project file browsing mounts directly in `frame.rail.files`.
 
+### Keyed child seats under `frame.canvas`
+
+In addition to the 13 root slots, the frame declares three **keyed child seats** for artifact bodies. Their keys are `CanvasTabDefinition.id` values resolved from [`frame-services.md`](frame-services.md), not new root slots:
+
+| Seat | Kind | Purpose |
+|------|------|---------|
+| `frame.canvas.tab.body` | keyed | Body component of an artifact tab (Office editor, preview, plan, terminal, etc.). Replaces old `sidebar.right.pane.tab`. |
+| `frame.canvas.tab.title` | keyed | Tab chip title; renders dirty markers (`*`) from the owning document's change state. Replaces old `sidebar.right.pane.tab.title`. |
+| `frame.canvas.tab.header` | keyed | Optional per-artifact header/toolbar (save state, conflict warning, format conversion). Replaces old `sidebar.right.pane.header`. |
+
+`frame.canvas.tab` itself is a **controller-driven dynamic strip** reading `ctx.canvas.openTabs` (not a static extension `list`). Its `list` kind in the table above means the frame declares a list position for additional chrome renderers only; the actual tab chips are data-driven. The frame does not own tab instances — `ctx.canvas` does.
+
 ## Preserved seams
 
 The following surface packages remount into the new frame unchanged in capability. Their registration target changes only where the new IA declares a different slot key or governance tier (see [`parity-checklist.md`](../parity-checklist.md)).
@@ -45,7 +57,7 @@ The following surface packages remount into the new frame unchanged in capabilit
 | Package | Capability preserved | Notes |
 |---------|----------------------|-------|
 | `ui-conversation` | agent conversation | Mounts once in the `single` `frame.chat` slot across both Explore Mode (`flex: 1`, `800px` measure) and Document Stage Mode (`400px` resizable right dock) without unmounting or remounting on mode switch |
-| `ui-office-editor` | `.docx`/`.docm`/`.xlsx`/`.xlsm` editing | Lossless, version-guarded (FR-008); opens as a `frame.canvas.tab` in Stage Mode and publishes active document/selection context to `ui-reference` in `frame.chat` |
+| `ui-office-editor` | `.docx`/`.docm`/`.xlsx`/`.xlsm` editing | Lossless, version-guarded (FR-008); opens as a `frame.canvas.tab` in Stage Mode and publishes active document/selection context through `ctx.canvasSelection` to `ui-reference` in `frame.chat` (see [`frame-services.md`](frame-services.md) `ActiveDocumentSelection`) |
 | `ui-workspace` | workspace/session browsing | Mounts in `frame.rail.workspaces`; dialogs and toasts mount in `frame.overlay` |
 | `ui-sidebar-files` | project file browsing | Mounts in `frame.rail.files` inside the left project rail rather than opening a `Files` tab in `frame.canvas`; clicking a file activates its artifact tab in `frame.canvas.tab` |
 | `ui-settings` + `ui-settings-*` | settings surfaces | Triggered by `frame.rail.settings` and rendered as a modal in `frame.overlay`, preserving `ui-settings-general`'s modal seam and keeping `frame.canvas` strictly for artifacts (excluding upstream `ui-settings-account` and `ui-settings-session-log`) |
@@ -57,7 +69,7 @@ The old frame owns `shell.leading`, `shell.bottom`, `shell.overlay`, and the the
 
 ## Removal contract
 
-After verification, the removal step deletes `ui-layout`, `ui-sidebar`, `ui-sidebar-right`, and `ui-dockkit` (dropped with the old frame, [`ia-design.md`](../ia-design.md) §11), along with `ui-plugin-market` (FR-009) and `ui-entry-customization` (whose old-frame target slots no longer exist). The executed reachability check asserts no shipped client artifact references the deleted old-frame package names (see R7).
+After verification, the removal step deletes `ui-layout`, `ui-sidebar`, `ui-sidebar-right`, and `ui-dockkit` (dropped with the old frame, [`ia-design.md`](../ia-design.md) §11), along with `ui-plugin-market` (FR-009) and `ui-entry-customization` (whose old-frame target slots no longer exist). The executed reachability check asserts no shipped client artifact references the deleted old-frame package names **or the old service names** `ctx.layout`, `ctx.sidebarRight`, `ctx.sidebarRightTabs` (see R7 and [`frame-services.md`](frame-services.md)).
 
 ## External plugin compatibility
 
@@ -66,7 +78,7 @@ After verification, the removal step deletes `ui-layout`, `ui-sidebar`, `ui-side
   - Root: `root`.
   - Chrome: `frame.chrome`, `frame.chrome.leading`, `frame.chrome.trailing`.
   - Rail: `frame.rail`, `frame.rail.workspaces`, `frame.rail.files`, `frame.rail.settings`.
-  - Canvas: `frame.canvas`, `frame.canvas.tab`.
+  - Canvas: `frame.canvas` (with keyed `frame.canvas.tab.body`, `frame.canvas.tab.title`, `frame.canvas.tab.header` children), `frame.canvas.tab` (controller-driven strip).
   - Conversation: `frame.chat`.
   - Status: `frame.status`.
   - Overlay: `frame.overlay`.

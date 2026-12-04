@@ -66,7 +66,8 @@ specs/002-replace-desktop-frame/
 ├── parity-checklist.md  # Surface -> seat -> verification command acceptance list
 ├── design/              # Exported Paper boards (PNG/SVG) and annotations
 ├── contracts/
-│   └── frame-slots.md   # Frame <-> panel composition contract
+│   ├── frame-slots.md   # Frame <-> panel composition contract
+│   └── frame-services.md # Injected behavior contract replacing old frame services
 ├── checklists/
 │   └── requirements.md  # Spec quality checklist
 └── tasks.md             # Phase 2 output (/speckit.tasks)

@@ -1,34 +1,71 @@
 # Data Model: Replace Desktop UI Frame
 
-Phase 1 output (updated 2026-12-03 for the Stage-Adaptive Office Workbench). The frame is presentation: it introduces no new durable entity. This page records the frame's ephemeral presentation state and restates the ownership boundary it must respect.
+Phase 1 output (updated 2026-12-03 for the Stage-Adaptive Office Workbench; contract increment 2026-12-03). The frame is presentation: it introduces no new **durable** entity. This page records the frame's ephemeral presentation state, the session-scoped artifact-tab identity that fixes the `activeCanvasKey` conflation, the transient `ActiveDocumentSelection` object required by US2/T017, and the ownership boundary it must respect. Service signatures live in [`contracts/frame-services.md`](contracts/frame-services.md).
 
 ## FramePresentationState (ephemeral, store-owned)
 
-Viewing state the new frame owns, held in a declared store (per `packages/client/AGENTS.md` store rule). It is **non-durable** and never enters the session log.
+Viewing state the new frame owns, held in a declared store (per `packages/client/AGENTS.md` store rule). It is **non-durable** and never enters the session log. The store handle is provided by `@forwork/client-ui-frame` and injected only into frame components; a feature plugin never imports the frame's store module.
 
 | Field | Type | Meaning |
 |-------|------|---------|
-| `activeCanvasKey` | string \| null | Active `frame.canvas` artifact tab; `null` projects Explore / Intake Mode (`frame.canvas` collapsed to `0px`, `frame.chat` expanded `flex: 1`), non-null projects Document Stage Mode (`frame.canvas` expanded `flex: 1`, `frame.chat` docked right) |
-| `navigationCollapsed` | boolean | Whether `frame.rail` is collapsed (`0px` vs `240px`); defaults to `false` in Explore Mode and auto-collapses (`true`) on initial Explore → Stage transition unless `navigationPinned` is `true` |
-| `navigationPinned` | boolean | Whether the user explicitly expanded `frame.rail` in Stage Mode; suppresses auto-collapse on subsequent Explore → Stage transitions until manually collapsed |
-| `chatPanelOpen` | boolean | Whether `frame.chat` is open in Stage Mode (collapsible to `0px` for 100% document focus); ignored in Explore Mode, where `frame.chat` is always visible |
-| `chatPanelWidth` | number | Desktop width in pixels of `frame.chat` when docked in Stage Mode; default `400`, clamped to `[340, 520]` and dynamically capped so `frame.canvas` keeps at least `640px` on desktop |
-| `canvasTabOrder` | string[] | Presentation order of open artifact tabs in `frame.canvas.tab`; the open-document set itself is session-owned |
+| `activeCanvasKey: string \| null` | **derived** | `activeTab?.definitionId ?? null` from `ctx.canvas.activeTab` for the active Session, or `null` in Explore Mode. **Not a writable field** and not stored: mode is a pure projection. It identifies a *renderer kind* only, never a document instance. |
+| `activeTabIdBySession: Record<string, CanvasTabId \| null>` | writable | The frame's presentation-order shadow of which artifact tab is selected in each Session. The authoritative open set lives in `ctx.canvas` (session-owned, projection-backed for durable kinds); this record is non-durable and MUST NOT be used to decide a Session's documents. A Session switch recomputes `activeCanvasKey` from `ctx.canvas`; missing entries mean no active tab, never "reuse the previous Session's tab". |
+| `navigationCollapsed: boolean` | writable | Rail folded in Stage Mode (auto-collapse enters `true`; manual toggle from `ctx.frameNavigation` also writes `navigationCollapsedReason`). |
+| `navigationCollapsedReason: 'auto' \| 'manual'` | writable | Distinguishes IA auto-collapse from a user's explicit choice; manual state is restored when leaving Stage Mode while auto state is re-applied on each Stage entry, per [`ia-design.md`](ia-design.md) §8. |
+| `navigationPinned: boolean` | writable | User pinned the rail open in Stage Mode; wins over auto-collapse and becomes `true` only via an explicit pin action. |
+| `chatPanelOpen: boolean` | writable | Chat dock visibility; `false` in Stage Mode yields the 0px collapsed dock with a toggle in `frame.chrome`, never an unmount of `ui-conversation`. |
+| `chatPanelWidth: number` | writable | Chat dock width clamped to `[340, 520]` px in Stage Mode; ignored in Explore Mode where chat is `flex: 1` with an `800px` centered measure. |
 
-Invariants:
+**Removed field:** `canvasTabOrder` no longer exists in `FramePresentationState` (the 2026-11-20 draft listed it). Tab order is owned by `ctx.canvas.openTabs` and derived from the session projection plus global tab order; implementers MUST NOT reintroduce a frame-local order array.
 
-- Workbench mode (`'explore' | 'stage'`) is derived purely from `activeCanvasKey === null ? 'explore' : 'stage'`; no second mutable mode flag is stored, so layout mode can never drift from the active artifact tab.
-- Reload may reset `FramePresentationState` (current behavior); if any ephemeral layout preference (such as `chatPanelWidth` or `navigationPinned`) is persisted locally, the persistence MUST NOT write to the session log.
-- `FramePresentationState` is derived/written only through the store's declared actions; no effect pushes render-derivable state back through a props setter.
-- The frame owns no tab-set content, only presentation order. The open-document set and each tab's content are session-owned.
-- Opening or closing the Settings modal lives in `frame.overlay` (`ui-settings-general`) and MUST NOT mutate `activeCanvasKey` or trigger an Explore → Stage transition.
-- Responsive collapse below `1024px` (rail drawer, Stage chat slide-over) is a presentation projection of viewport width and does not overwrite the user's desktop `chatPanelWidth`.
+## ArtifactTab (domain object, session- or global-scoped, non-durable presentation identity)
 
-## Ownership boundary (from FR-007)
+The old frame called a tab record a `TabRecord` inside `ui-sidebar-right`'s per-Session `SurfaceState`; the new frame calls the same domain concept an `ArtifactTab`. It is exposed through `ctx.canvas` as a plain JSON-compatible descriptor. It is **not** a new persistent entity: the open-document set for durable kinds still lives in the Session projection, and `ArtifactTab` mirrors only the presentation instance identity.
 
-- **Session** and **Document** are owned by the session/data-object layer, not the frame. The frame reads them as a projection and never makes any durable state frame-owned.
-- A document opened before the swap remains open and losslessly editable after the swap: the open-document set lives in the session log, not in `FramePresentationState`.
+| Field | Type | Meaning |
+|-------|------|---------|
+| `tabId` | `CanvasTabId` | Unique instance id, minted per surface with a monotonically increasing counter (replaces dockkit's `Mint`). |
+| `definitionId` | `string` | `CanvasTabDefinition.id`; the *renderer key* used for `frame.canvas.tab.{body,title,header}` and for the derived `activeCanvasKey`. |
+| `kind` | `string` | Type discriminator (`'office'`, `'preview'`, `'plan'`, `'terminal'`, `'browser'`, `'schedule'`, …), arbitrated by `CanvasTabDefinition.priority` (`extension` > `builtin` > `fallback`). |
+| `contentId` | `string` | Content identity (`dsh-resource://file/<id>` address or page address). Distinct documents of the same kind have distinct `contentId`s; this is what `0号台账.xlsx` vs `汇总表.xlsx` means. |
+| `title` | `string` | Rendered chip title (thunk; dirty marker `*` is derived from the owning change surface, not stored here). |
+| `scope` | `'session' \| 'global'` | Lifecycle owner. `session` tabs carry `sessionId` and disappear on Session switch/restore; `global` tabs carry `sessionId === null` and persist across Session switches but never enter a Session projection. |
+| `sessionId` | `string \| null` | Owning Session for `scope === 'session'`; `null` for global managers such as `ui-schedule` on a global workspace. |
+| `keepMounted` | `boolean` | Whether the body component stays mounted when another tab is active (preserves Univer editor state and in-flight local changes). |
+| `replaceable` | `boolean` | Whether `tab.actions.openResource(address, { replaceTab: true })` may replace this instance (used by legacy Office format conversion at `OfficePanel.tsx:147`). |
+| `dirty` | `boolean` | Observable projection of the owning document's change surface; contributes the `*` chip and gates `closeTab` via `CanvasCloseHandler`. |
+
+### Invariants
+
+- `activeCanvasKey = activeTab === null ? null : activeTab.definitionId`. It can never be a `contentId`, a `tabId`, a Session id, or a file path — those are distinct fields above.
+- Two tabs of the same `definitionId` may be open for different `contentId`s in one Session; `activeTabIdBySession` selects the instance, not merely the kind. Tab strip order comes from `ctx.canvas.openTabs`, not from an array in frame state.
+- An Office document tab is `scope: 'session'` and its open/close events are session-log events (`officeDocument.openDocument` / `closeDocument`). The frame's presentation state is neither the source of truth for those events nor allowed to synthesize them on a mode switch.
+- A global tab (`scope: 'global'`) is resolved through the same `CanvasTabDefinition` but never written to a Session projection. Opening a global manager in Stage Mode does not change which Session's documents are considered open.
+- On Session switch: recompute `activeTab` from the new Session's `ctx.canvas.openTabs` plus global tabs; if there is no active tab, derive Explore Mode (`activeCanvasKey === null`). Never carry over the previous Session's `activeTabId`.
+- Session-close handling is owned by `ctx.canvas.closeTab` + its registered `CanvasCloseHandler`s: flush drafts, veto on dirty, emit durable close, and only then remove the presentation instance. The frame never force-unmounts a dirty artifact tab.
+
+## ActiveDocumentSelection (transient cross-plugin object, T017)
+
+Required by [`spec.md`](spec.md) US2 and SC-005, [`ia-design.md`](ia-design.md) §8, and `tasks.md` T017: the active document/selection context pill in `frame.chat`. It is a **transient domain object**, not a durable entity and not frame presentation state. Shape and service seam are fixed in [`contracts/frame-services.md`](contracts/frame-services.md) §"Active document/selection context".
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `sessionId` | `string` | Must equal the Session owning the active artifact tab. |
+| `tabId` | `CanvasTabId` | Identifies the artifact tab (and thus the editor instance) that published the selection. |
+| `documentId` | `string?` | Present for document-backed kinds; absent for non-document artifacts such as a terminal selection. |
+| `address` | `string` | Resource address (`dsh-resource://file/...`), used for attaching the reference to the composer. |
+| `kind` | `'sheet-range' \| 'doc-range' \| 'pdf-page' \| 'text-range'` | Selection vocabulary; extension kinds require a spec amendment. |
+| `locator` | `{ sheetName?, rangeA1?, page?, span? }` | Structured coordinates, e.g. `{ sheetName: '0号台账', rangeA1: 'D1:F138' }`. |
+| `label` | `string` | Human-readable label shown on the pill, e.g. `[0号台账.xlsx · 0号台账!D:F]`. |
+
+### Invariants
+
+- Publishing a selection with a `tabId` that is not currently active is a no-op; the pill tracks the Stage, not every tab's history.
+- `ctx.canvasSelection.clear(tabId)` clears the pill when that tab closes or the Session switches; a new `ActiveDocumentSelection` re-shows a previously dismissed pill.
+- Dismissal is local composer UI state; it is never written into `FramePresentationState`, a Session projection, or the event log.
+- Attaching the pill to a message uses `ui-reference`'s existing JSON-compatible reference format; the resulting *message* may be persisted by normal conversation rules, but selection-only changes are not logged (FR-007).
+- `ui-office-editor` publishes the object through its injected `ctx.canvasSelection`; `ui-reference` consumes it through its own inject/hook. Neither package imports the other's `/client` module.
 
 ## No new durable entities
 
-The feature reorganizes the UI and removes the old frame and out-of-scope surfaces; it adds no persistent schema, no session-format change, and no filesystem model. No `SESSION_FORMAT_VERSION` bump is required.
+The frame reorganizes the UI and removes the old frame and out-of-scope surfaces; it adds no persistent schema, no session-format change, and no filesystem model. `ArtifactTab` and `ActiveDocumentSelection` are runtime presentation/domain objects, not stored entities: the former mirrors session-owned open-document projections plus global manager instances; the latter is an ephemeral pointer from the active editor to the composer. No `SESSION_FORMAT_VERSION` bump is required. If T007 review decides to implement either object as durable state, this section and `spec.md` FR-007 must be amended before implementation.
