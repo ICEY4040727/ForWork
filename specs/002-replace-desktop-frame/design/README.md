@@ -6,7 +6,7 @@ This folder holds the exported visual design for the new frame (FR-010b). It is 
 
 ## What goes here
 
-- `01-overview.png` — the Stage-Adaptive IA overview boards (Explore Mode and Document Stage Mode across rail / canvas / chat / chrome / status / overlay).
+- `01-overview.svg` — the Stage-Adaptive IA overview boards (Explore Mode and Document Stage Mode across rail / canvas / chat / chrome / status / overlay).
 - `NN-<surface>.png|svg` — one frame per P0 Core Office surface (25 boards) plus any needed on-demand P1 reference boards, mapped to `../parity-checklist.md`.
 - `annotations/` — layout, interaction, state, and responsive notes that are hard to read from the images.
 

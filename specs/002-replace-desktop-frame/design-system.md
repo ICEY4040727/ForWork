@@ -2,7 +2,7 @@
 
 Status: **Revised final (2026-12-03).** The authoritative token sheet and usage rules for the new desktop frame: Stage-Adaptive Office Workbench, frosted glass, and the full Welcome style (Scheme B). Structural decisions live in [ia-design.md](ia-design.md) §3–§6; visual references live in [design/](design/).
 
-Token naming: `--dsw-*` is the canonical semantic token namespace owned by `packages/client/ui-theme` (`src/styles/design-platform.css`, `src/styles/base.css`). `--dsh-*` carries frame geometry and layout clearance. Color tokens without **†** already have a matching semantic alias today. Tokens marked **†**, plus the typography scale, geometry, motion, and region-width names below, are the target contract and are introduced through the normal `ui-theme` or frame change (a static entry plus a semantic alias in one change).
+Token naming: `--dsw-*` is the canonical semantic token namespace owned by `packages/client/ui-theme` (`src/styles/design-platform.css`, `src/styles/base.css`). `--dsh-*` carries frame geometry and layout clearance. Color tokens without **†** already have a matching semantic alias today. All 10 CSS tokens marked **†** (`--dsw-alias-bubble-user`, `--dsw-alias-bubble-assistant`, `--dsw-alias-accent`, `--dsw-alias-doc-surface`, `--dsw-glass-window`, `--dsw-glass-panel`, `--dsw-glass-canvas`, `--dsw-glass-line`, `--dsw-glass-shadow`, and `--dsh-radius-control`) are introduced in `packages/client/ui-theme` in Phase 3 (as static entries plus semantic aliases in one change) before frame styling begins; the typography scale, geometry, motion, and region-width names below are introduced alongside them or in the frame stylesheet.
 
 ## 1. Principles
 
@@ -45,12 +45,12 @@ CSS-simulated glass for the browser/prototype. On the real desktop the OS window
 
 ## 4. Typography
 
-Brand and body use Montserrat. The shipped font assets cover 300/400/500; weight 600 needs a semibold Montserrat asset before it can be used. UI copy is locale-owned: the client ships typed en and zh dictionaries and the Settings → General → Language row switches them. Paper boards are drawn in English; the Chinese strings follow the zh dictionary.
+Brand and body use Montserrat. For v1, typography uses only the shipped Montserrat `300 / 400 / 500` weights (`500` covers emphasis, active rows, control labels, and brand moments); weight `600` is deferred until a semibold Montserrat font asset is explicitly added in a separate change so v1 does not depend on an unbundled font asset. UI copy is locale-owned: the client ships typed en and zh dictionaries and the Settings → General → Language row switches them. Paper boards are drawn in English; the Chinese strings follow the zh dictionary.
 
 | Token | Value | Use |
 |-------|-------|-----|
 | `--dsw-font-family-brand` | `'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif` | All frame, navigation, and conversation copy |
-| `--dsw-font-weight-*` | `300` / `400` / `500` / `600` | Light / regular / medium / semibold |
+| `--dsw-font-weight-*` | `300` / `400` / `500` (v1 shipped) | Light / regular / medium (`600` deferred until a semibold Montserrat asset is explicitly added) |
 | `--dsw-font-display` | `28px / 36px / 300` | Page titles and empty-state headlines |
 | `--dsw-font-tagline` | `24px / 40px / 300` | Hero taglines and Welcome-style lead copy |
 | `--dsw-font-section` | `20px / 32px / 400` | Section headings inside documents and settings |
@@ -98,7 +98,7 @@ At `1440px` reference width, the active horizontal budgets are `240 + 0 + 1200 =
 
 ## 8. Usage rules
 
-- **Body weight is 300.** Use Montserrat 300 for body, navigation, and conversation copy; 500 for emphasis, active rows, and control labels; 400 for section headings; 600 only for display-level brand moments.
+- **Body weight is 300 (v1 weights: 300 / 400 / 500).** Use shipped Montserrat 300 for body, navigation, and conversation copy; 400 for section headings; and 500 for emphasis, active rows, control labels, and brand moments. Weight 600 is deferred until a semibold Montserrat font asset is explicitly added in a separate change.
 - **Frosted surfaces are chrome only.** Apply glass to the window, rail, conversation panel, and status bar. Do not frost message bubbles, cards, document pages, spreadsheet grids, or menus inside the canvas; the canvas keeps `glass-canvas` opacity for readability.
 - **One blur per window.** On desktop the OS native material (macOS vibrancy / Windows acrylic) plus the 40% tint owns the blur; do not layer CSS `backdrop-filter` on top. CSS blur is the browser/prototype simulation.
 - **Paper cannot blur.** Paper exposes fills, borders, and shadows only — no blur, filter, or backdrop support. Paper boards hold the solid/translucent approximation and are not a blur reference.
@@ -110,6 +110,6 @@ At `1440px` reference width, the active horizontal budgets are `240 + 0 + 1200 =
 
 - Consume `--dsw-*` semantic aliases from `packages/client/ui-theme` through CSS Modules; do not import a second token source.
 - Consume `--dsh-*` frame geometry tokens where a panel must clear the title bar or adapt to active region geometry. The frame publishes them; surfaces read them.
-- New tokens are added in `packages/client/ui-theme` as a static entry plus a semantic alias in the same change, then documented here. Until then, the **†** entries above are targets, not available variables.
+- The 10 **†** CSS tokens above are introduced in `packages/client/ui-theme` in Phase 3 (as static entries plus semantic aliases in one change) before frame styling begins; any subsequent token additions follow the same `ui-theme` rule and are documented here.
 - The browser/prototype applies `backdrop-filter: blur(36px) saturate(160%)` to the window and `18px` to the rail, conversation, and status panels; desktop builds rely on the native material bridge and must not paint an opaque background over it.
 - The companion structural reference is [ia-design.md](ia-design.md) §3–§6; [design/new-frame-final.html](design/new-frame-final.html) is the superseded 2026-11-20 fixed-split draft and must be updated to the dual-mode layout before T007 sign-off.

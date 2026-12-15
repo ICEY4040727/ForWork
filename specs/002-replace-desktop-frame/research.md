@@ -4,7 +4,7 @@ Phase 0 output. Each item records a decision, its rationale, and the alternative
 
 ## R1. Replacement strategy: a new root-owning package
 
-- **Decision**: Land a new `@forwork/client-ui-frame` package that owns the `root` slot and declares the new IA; leave the old frame packages in place until the new frame is verified, then delete them.
+- **Decision**: Land a new `@forwork/client-ui-frame` package that owns the `root` slot and declares the new IA; leave the old frame packages in place until the new frame is verified, then delete them. During the additive window, `@forwork/client-ui-frame` is wired with `disabled: true` in `packages/bundle/web-app/cordis.patch.yml` (avoiding a `root` slot collision with `ui-layout`), and `packages/client/ui-frame/frame-preview.overlay.yml` flips `ui-layout`/`ui-sidebar`/`ui-sidebar-right` off and `ui-frame` on for independent US1/US2 verification via `--patch`.
 - **Rationale**: The shell alone renders `root` (slots rule: "the shell alone renders `root`"). A new package registering `root` and declaring its own child slots replaces the frame without touching the surface panels, which register through `ctx.slots.inject` into declared slots. This makes the replacement additive and independently verifiable (Principle V) and makes complete deletion a separate, reviewable step.
 - **Alternatives considered**:
   - In-place rewrite of `ui-layout`/`ui-sidebar`/`ui-sidebar-right` — rejected: no parallel old/new verification window, contradicts additive-first.
@@ -44,7 +44,7 @@ Starting inventory of shipped desktop surfaces (excluding the plugin market, whi
 | Plugin manager | `ui-plugin-manager` | panel |
 | Plugin market | `ui-plugin-market` | panel — REMOVED |
 
-The concrete inventory is a deliverable of FR-010a, not this research note; this table is the known baseline to verify against the actual `ui-*` package list at design time.
+The concrete inventory is a deliverable of FR-010a, not this research note; this table is the initial baseline expanded into [`surface-inventory.md`](surface-inventory.md) and [`parity-checklist.md`](parity-checklist.md) (`51 inventoried product surfaces = 48 retained [25 P0 Core + 8 P1 Contextual + 15 P1 Advanced] + 3 excluded` [`ui-entry-customization`, `ui-settings-account`, `ui-settings-session-log`], plus separately removed `ui-plugin-market` = 4 excluded total).
 
 ## R5. Fate of the docking engine (`ui-dockkit`)
 
@@ -60,8 +60,8 @@ The concrete inventory is a deliverable of FR-010a, not this research note; this
 
 ## R7. Deletion verification approach
 
-- **Decision**: The old-frame removal is verified by a scripted scan (`scripts/verify-frame-removal.ts`) asserting no shipped client artifact imports or references `@forwork/client-ui-layout`, `@forwork/client-ui-sidebar`, `@forwork/client-ui-sidebar-right`, `@forwork/client-ui-dockkit`, `@forwork/client-ui-plugin-market`, or `@forwork/client-ui-entry-customization`, analogous to the identity scan in Principle I.
-- **Rationale**: FR-006 requires executed checks, not inspection. A reachability scan is the narrowest check that proves "no shipped surface may reach the old frame" (FR-005, SC-002).
+- **Decision**: The old-frame removal is verified by a scripted scan (`scripts/verify-frame-removal.ts`) covering all six FR-006 scan categories, with negative tests proving each category rejects planted violations: (a) direct imports of removed packages (`@forwork/client-ui-layout`, `@forwork/client-ui-sidebar`, `@forwork/client-ui-sidebar-right`, `@forwork/client-ui-dockkit`, `@forwork/client-ui-plugin-market`, `@forwork/client-ui-entry-customization`) in shipped client sources, (b) dependency rows in published manifests, (c) `cordis.patch.yml` wiring rows for removed packages, (d) old injected service names (`ctx.layout`, `ctx.sidebarRight`, `ctx.sidebarRightTabs`), (e) desktop `cordis.patch.yml` wiring confirming excluded `ui-settings-account` and `ui-settings-session-log` are absent, and (f) shipped client sources confirming zero residual `--dsh-sidebar-*` CSS variables, analogous to the identity scan in Principle I.
+- **Rationale**: FR-006 requires executed checks, not inspection. A reachability scan covering packages, services, excluded desktop wiring, and legacy sidebar CSS variables is the narrowest executed check that proves no shipped surface reaches the old frame or excluded wiring (FR-005, FR-006, SC-002).
 - **Alternatives considered**: Manual grep/inspection — rejected (violates FR-006 and Principle VI).
 
 ## R8. Ephemeral frame state
@@ -72,7 +72,7 @@ The concrete inventory is a deliverable of FR-010a, not this research note; this
 
 ## R9. Stage-Adaptive Workbench and Tiered Surface Governance (2026-12-03 revision)
 
-- **Decision**: Replace the earlier fixed-split `240 + 764 + 436` document-first draft and flat 50-surface chrome with a Stage-Adaptive Office Workbench (`Explore Mode` when `activeCanvasKey === null`, `Document Stage Mode` when `activeCanvasKey !== null`), unify project files into `frame.rail.files`, keep Settings as a modal in `frame.overlay` (triggered by `frame.rail.settings`), and govern all 51 inventoried surfaces under four tiers (`25 P0 Core Office`, `8 P1 Contextual`, `15 P1 Advanced / Demoted`, `3 Excluded` plus `ui-plugin-market`).
+- **Decision**: Replace the earlier fixed-split `240 + 764 + 436` document-first draft and flat un-tiered surface chrome with a Stage-Adaptive Office Workbench (`Explore Mode` when `activeCanvasKey === null`, `Document Stage Mode` when `activeCanvasKey !== null`), unify project files into `frame.rail.files`, keep Settings as a modal in `frame.overlay` (triggered by `frame.rail.settings`), and govern all `51` inventoried product surfaces (`48 retained = 25 P0 Core Office + 8 P1 Contextual + 15 P1 Advanced / Demoted` and `3 excluded`: `ui-entry-customization`, `ui-settings-account`, `ui-settings-session-log`), plus separately removed `ui-plugin-market` (`4 excluded total`).
 - **Rationale**: ForWork's target workflow begins with raw source-file intake and natural-language schema design before opening live `.xlsx`/`.docx` workbooks. A fixed three-column split wastes `764px` on an empty document home during intake and pinches wide spreadsheets to `764px` during editing; flattening coding-agent harness features (`Trajectory`, `Schedules`, `Subagent`, `Team`, `Terminal`, `Plugins`) into primary chrome obscures the three-object office mental model, while retaining `ui-settings-account` and `ui-settings-session-log` conflicts with Constitution Principles I and II. Keeping `frame.chat` in a single persistent root slot prevents `ui-conversation` remounts across mode transitions, and modal Settings keeps `frame.canvas` strictly for user documents.
 - **Alternatives considered**:
   - Fixed three-column `240 + 764 + 436` layout with an empty "document home" and canvas Settings — rejected (wastes screen space in both intake and spreadsheet editing, forces unnecessary rewrite of `ui-settings-general`'s modal seam, and mixes Settings into document tabs).

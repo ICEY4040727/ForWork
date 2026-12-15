@@ -6,7 +6,7 @@
 
 ## 这里放什么
 
-- `01-overview.png` —— 双态自适应 IA 总览画板（探索态与文档舞台态下的 rail / canvas / chat / chrome / status / overlay）。
+- `01-overview.svg` —— 双态自适应 IA 总览画板（探索态与文档舞台态下的 rail / canvas / chat / chrome / status / overlay）。
 - `NN-<surface>.png|svg` —— 25 个 P0 核心办公表面各一张画面（以及按需补充的 P1 参考画面），映射关系见 `../parity-checklist.md`。
 - `annotations/` —— 难以从图片看出的布局、交互、状态与响应式说明。
 

@@ -17,7 +17,7 @@ ForWork serves domain practitioners (for example, project engineers, analysts, a
 - **Unified project rail.** Top-level left navigation contains only workspaces/sessions (`frame.rail.workspaces`), project files (`frame.rail.files`), and a pinned Settings trigger (`frame.rail.settings`). `Schedules` and `Plugins` are removed from top-level rail navigation, and the rail auto-collapses on initial Explore → Stage entry unless user-pinned so spreadsheets receive maximum horizontal width.
 - **Pure artifact canvas.** `frame.canvas` and `frame.canvas.tab` host user documents, previews, and on-demand artifact views — never an empty "document home" placeholder and never Settings pages. Tab bodies/titles/headers register as the keyed child seats `frame.canvas.tab.{body,title,header}`; the strip is data-driven from `ctx.canvas.openTabs` and tab lifecycle crosses packages through the injected `ctx.canvasTabs` / `ctx.canvas` services ([`contracts/frame-services.md`](contracts/frame-services.md)), not through another feature plugin's `/client` module.
 - **Modal Settings and transient overlays.** Settings opens in `frame.overlay` as a modal dialog from `frame.rail.settings`, preserving `ui-settings-general`'s modal composition seam, keeping `frame.canvas` pure, and allowing open spreadsheets to remain visible underneath. Dialogs, pickers, context menus, `/` command palette, toasts, and drag feedback also mount in `frame.overlay`.
-- **Tiered surface governance.** Every previously shipped surface is classified as **P0 Core Office (25)**, **P1 Contextual (8)**, **P1 Advanced / Demoted (15)**, or **Excluded (3 + `ui-plugin-market`)**. P0 surfaces define the clean primary workbench; P1 Contextual surfaces appear only when triggered; P1 Advanced coding-harness surfaces remain reachable via `/` commands or Settings → Advanced without cluttering primary chrome.
+- **Tiered surface governance.** The **51 inventoried product surfaces** split into **48 retained** (**25 P0 Core Office** + **8 P1 Contextual** + **15 P1 Advanced / Demoted**) plus **3 Excluded** in the table (`ui-entry-customization`, `ui-settings-account`, `ui-settings-session-log`), alongside the separately removed `ui-plugin-market` (**4 excluded surfaces in total**). P0 surfaces define the clean primary workbench; P1 Contextual surfaces appear only when triggered; P1 Advanced coding-harness surfaces remain reachable via `/` commands or Settings → Advanced without cluttering primary chrome.
 - **No frame-owned durable state.** The frame holds ephemeral viewing state only; the session log remains the single source of truth for sessions and the open-document set (FR-007).
 - **Existing tokens.** The frame consumes `--dsw-*` semantic tokens and `--dsh-*` frame geometry tokens from `packages/client/ui-theme`; it adds no second token source.
 
@@ -99,11 +99,12 @@ The title bar occupies `frame.chrome` at `40px` across the top. It carries platf
 
 ### 4.2 Project rail (`frame.rail`, `frame.rail.workspaces`, `frame.rail.files`, `frame.rail.settings`)
 
-The left rail occupies `frame.rail` at `240px` when expanded and `0px` when collapsed. It unifies project navigation into three clean zones, top to bottom:
+The left rail occupies `frame.rail` at `240px` when expanded and `0px` when collapsed. It renders an optional brand header above three core project-navigation zones, top to bottom:
 
-- **Header & Workspaces (`frame.rail.workspaces`):** Official brand mark (`ui-brand-official` when enabled), New Session action, workspace switcher, and session list (`ui-workspace`).
-- **Project Files (`frame.rail.files`):** The active workspace's file tree (`ui-sidebar-files`) with file context actions (`ui-file-actions`, `ui-open-in-app`). Clicking any `.xlsx`, `.docx`, `.pdf`, image, or text file opens or activates it directly in `frame.canvas.tab`; files can also be dragged or `@`-referenced into `frame.chat`.
-- **Footer (`frame.rail.settings`):** A single Settings trigger pinned to the bottom of the rail that opens the Settings modal in `frame.overlay`.
+- **Brand header (`frame.rail`, `list` slot):** Optional official brand mark (`ui-brand-official` in official build profiles), rendered at the top of `frame.rail` above `frame.rail.workspaces`.
+- **Workspaces & Sessions (`frame.rail.workspaces`, `single` slot):** Owned exclusively by `ui-workspace` (New Session action, workspace switcher, and session list).
+- **Project Files (`frame.rail.files`, `single` slot):** The active workspace's file tree (`ui-sidebar-files`) with file context actions (`ui-file-actions`, `ui-open-in-app`). Clicking any `.xlsx`, `.docx`, `.pdf`, image, or text file opens or activates it directly in `frame.canvas.tab`; files can also be dragged or `@`-referenced into `frame.chat`.
+- **Footer (`frame.rail.settings`, `single` slot):** A single Settings trigger pinned to the bottom of the rail (including the migrated indicator badge) that opens the Settings modal in `frame.overlay`.
 
 `Schedules`, `Plugins`, and `Documents` do not exist as separate top-level rail navigation items. On the first Explore → Stage transition, the rail auto-collapses to `0px` unless the user explicitly pinned/expanded it (`navigationPinned`), keeping wide spreadsheets unobstructed while leaving one-click rail access in `frame.chrome` and via keyboard shortcut.
 
@@ -125,17 +126,17 @@ Overlays mount in `frame.overlay` above every region and position against the wi
 
 ## 5. Tiered surface governance and placement
 
-Placement follows a surface's user role and visibility tier rather than forcing all coding-harness surfaces into primary chrome. [`parity-checklist.md`](parity-checklist.md) is the authoritative per-surface mapping across all 51 rows from [`surface-inventory.md`](surface-inventory.md) (48 retained across three tiers + 3 excluded, alongside the removed `ui-plugin-market`).
+Placement follows a surface's user role and visibility tier rather than forcing all coding-harness surfaces into primary chrome. [`parity-checklist.md`](parity-checklist.md) is the authoritative per-surface mapping across all **51 inventoried product surfaces** from [`surface-inventory.md`](surface-inventory.md) (`25 P0 Core + 8 P1 Contextual + 15 P1 Advanced = 48 retained` + `3 Excluded` in the table: `ui-entry-customization`, `ui-settings-account`, `ui-settings-session-log`), plus the separately removed `ui-plugin-market` (**4 excluded surfaces in total**).
 
 - **Tier 0 — P0 Core Office Surfaces (25, primary workbench & hard US1/US2/US3 parity gate):**
   - *Conversation & Co-Editing (`frame.chat`):* `ui-conversation`, `ui-chat`, `ui-tool`, `ui-attachment`, `ui-approval`, `ui-user-questions`, `ui-model-selection`, `ui-reference`, `ui-deliverables` (turn tail + Stage review tab).
-  - *Project Rail (`frame.rail`, `frame.rail.workspaces`, `frame.rail.files`):* `ui-workspace`, `ui-sidebar-files`, `ui-brand-official` (official profile), plus `ui-file-actions` and `ui-open-in-app` across rail files and canvas tabs.
+  - *Project Rail (`frame.rail`, `frame.rail.workspaces`, `frame.rail.files`):* `ui-brand-official` (official profile, mounted in `frame.rail` at the top above `frame.rail.workspaces`), `ui-workspace` (sole occupant of `frame.rail.workspaces`), `ui-sidebar-files` (`frame.rail.files`), plus `ui-file-actions` and `ui-open-in-app` across rail files and canvas tabs.
   - *Artifact Stage (`frame.canvas`, `frame.canvas.tab`):* `ui-office-editor`, `ui-sidebar-documentpreview`.
   - *Status (`frame.status`, active-only):* `ui-jobs`.
   - *Modal Settings & Overlays (`frame.overlay`, triggered from `frame.rail.settings` or shortcuts):* `ui-settings-general`, `ui-settings-models` (local/BYOK providers; upstream `deepseek-official` onboarding stripped per Principles I & II), `client-locale` (Settings → General → Language), `ui-directory-picker-browse`, `ui-directory-picker-native`, `ui-context-menu`, `ui-shortcuts`, `ui-file-drag`.
 - **Tier 1 — P1 Contextual Surfaces (8, on-demand in composer, transcript, or Settings; zero permanent primary chrome):** `ui-message-feedback` (hover action), `ui-permission-presets` (Settings → General → Permission; hidden from default composer bar), `ui-input-trigger` (`/` and `@` composer popups), `ui-skill` (`/` picker and skill card), `ui-plan` (turn tail and Stage tab when a plan exists), `ui-secret-mask` (inline transcript masking), `ui-commands` (`/` command palette — primary gateway to P1 Advanced tools), `ui-settings-web-search` (Settings → Tools / General).
 - **Tier 2 — P1 Advanced / Demoted Harness Surfaces (15, removed from primary rail and default conversation headers; reachable via `/` commands, Settings → Advanced, or developer diagnostics):** `ui-trajectory` (`/trajectory` or Settings → Advanced diagnostics), `ui-goal` (`/goal`), `ui-agent-preset` (`/preset` and Settings → Advanced), `ui-agent-team` (`/team` and Settings → Advanced), `ui-subagent` (on-demand lineage/tab when spawned), `ui-schedule` (`/schedule` and Settings → Advanced; removed from `frame.rail`), `ui-workflow-run` (transcript card when a workflow runs), `ui-sidebar-browser` (`/browser` or tool link → `frame.canvas.tab`), `ui-sidebar-terminal` (`/terminal` → `frame.canvas.tab`), `ui-settings-agent-loop`, `ui-settings-plugins`, `ui-settings-plugin-inventory`, `ui-settings-shell`, `ui-settings-subagent`, `ui-plugin-manager` (all under Settings → Advanced / Plugins in `frame.overlay`).
-- **Excluded / Retired Surfaces (4 total: 3 inventory rows + `ui-plugin-market`):**
+- **Excluded / Retired Surfaces (4 excluded surfaces in total: 3 table rows in the 51 inventoried surfaces + separately removed `ui-plugin-market`):**
   - `ui-plugin-market`: out of scope and deleted in US3 (FR-009).
   - `ui-entry-customization`: retired with the old frame because its three target slots (`sidebar.panellist.actions`, `conversation.session.header.views.actions`, `sidebar.right.tab.guide.actions`) are eliminated by the purified rail and pure artifact canvas.
   - `ui-settings-account`: excluded from the new frame's parity gate and unwired from the ForWork desktop shell (upstream cloud login / browser authorization violates Constitution Principles I & II).
@@ -143,7 +144,9 @@ Placement follows a surface's user role and visibility tier rather than forcing 
 
 ## 6. Slot topology
 
-The frame declares exactly 13 root-scoped slots:
+The frame declares 13 root-scoped slots plus 3 keyed child seats under `frame.canvas` (`frame.canvas.tab.body`, `frame.canvas.tab.title`, `frame.canvas.tab.header`) — 16 declared slot keys total.
+
+### Root-scoped slots (13)
 
 | Slot | Kind | Scope | Notes |
 |------|------|-------|-------|
@@ -151,19 +154,27 @@ The frame declares exactly 13 root-scoped slots:
 | `frame.chrome` | single | root | `40px` title bar with platform controls, workspace/document title, and pane toggles. |
 | `frame.chrome.leading` | list | root | Leading chrome seat for platform window controls. |
 | `frame.chrome.trailing` | list | root | Trailing chrome seat for global actions (rail toggle, Stage chat toggle). |
-| `frame.rail` | list | root | `240px` collapsible project rail (auto-collapses on Explore → Stage unless pinned). |
-| `frame.rail.workspaces` | single | root | Workspace switcher and session browser at the top of the rail (`ui-workspace`). |
+| `frame.rail` | list | root | `240px` collapsible project rail (auto-collapses on Explore → Stage unless pinned); renders `ui-brand-official` at the top above `frame.rail.workspaces`. |
+| `frame.rail.workspaces` | single | root | Owned exclusively by `ui-workspace` (New Session action, workspace switcher, and session browser). |
 | `frame.rail.files` | single | root | Active project files tree inside the rail (`ui-sidebar-files`), opening files into `frame.canvas.tab`. |
-| `frame.rail.settings` | single | root | Settings trigger pinned to the rail bottom; opens Settings modal in `frame.overlay`. |
-| `frame.canvas` | keyed | root | Pure artifact stage (`0px` in Explore Mode; `flex: 1`, `≥640px` in Stage Mode), keyed by `activeCanvasKey` (a **renderer kind** only; the active instance is `activeTabIdBySession`). Its body/title/header are keyed child seats `frame.canvas.tab.{body,title,header}`. |
-| `frame.canvas.tab` | list | root | Controller-driven dynamic tab strip rendered inside `frame.canvas` in Stage Mode only, from `ctx.canvas.openTabs`; its `list` kind is for additional strip chrome, not a static extension list. |
+| `frame.rail.settings` | single | root | Settings trigger pinned to the rail bottom (with indicator badge); opens Settings modal in `frame.overlay`. |
+| `frame.canvas` | keyed | root | Pure artifact stage (`0px` in Explore Mode; `flex: 1`, `≥640px` in Stage Mode), keyed by `activeCanvasKey` (a **renderer kind** only; the active instance is `activeTabIdBySession`). Its body/title/header render in the 3 keyed child seats below. |
+| `frame.canvas.tab` | list | root | Declared as a `list` root slot strictly for optional strip chrome extensions; the `0..N` tab chips themselves are controller-driven from `ctx.canvas.openTabs` (Stage Mode only). |
 | `frame.chat` | single | root | Single persistent AI assistant slot (`flex: 1` with `800px` measure in Explore; `400px` resizable/collapsible dock in Stage). |
 | `frame.status` | single | root | `28px` active-only jobs and background status strip; hidden when idle. |
 | `frame.overlay` | list | root | Settings modal, dialogs, directory pickers, `/` command palette, context menus, shortcuts, toasts, and drag feedback. |
 
-`frame.inspector` and `frame.inspector.tab` do not exist in this frame. The slot composition contract, declaration rules, and the three keyed child seats under `frame.canvas` live in [`contracts/frame-slots.md`](contracts/frame-slots.md); behavior crossing packages uses the injected services in [`contracts/frame-services.md`](contracts/frame-services.md). This table fixes the exact root keys `@forwork/client-ui-frame` declares.
+### Keyed child seats under `frame.canvas` (3)
 
-> **Contract increment 2026-12-03:** the previous table presented `activeCanvasKey` as if it identified an open document and `frame.canvas.tab` as a static `list` slot. Both readings are now explicitly rejected: `activeCanvasKey` is a derived renderer kind from `ctx.canvas.activeTab.definitionId`, and tabs are session-/global-scoped `ArtifactTab` instances enumerated by `ctx.canvas` (see [`data-model.md`](data-model.md)). Session switching recomputes the active tab from the new Session; no document instance is reused across Sessions.
+| Seat | Kind | Key | Purpose |
+|------|------|-----|---------|
+| `frame.canvas.tab.body` | keyed | `tab.definitionId` | Active artifact body component (Office editor, document preview, deliverables, plan, terminal, browser, subagent, schedule). |
+| `frame.canvas.tab.title` | keyed | `tab.definitionId` | Tab chip title renderer, including dirty (`*`) markers. |
+| `frame.canvas.tab.header` | keyed | `tab.definitionId` | Optional per-artifact header/toolbar (save state, conflict warnings, format conversion). |
+
+`frame.inspector` and `frame.inspector.tab` do not exist in this frame. Full slot declaration rules live in [`contracts/frame-slots.md`](contracts/frame-slots.md); cross-package behavior uses the injected services in [`contracts/frame-services.md`](contracts/frame-services.md). The two tables above fix all 16 declared slot keys (`13 root-scoped slots + 3 keyed child seats`) owned by `@forwork/client-ui-frame`.
+
+> **Tab identity and strip semantics:** `activeCanvasKey` is a derived renderer kind from `ctx.canvas.activeTab.definitionId`, not a document instance id. `frame.canvas.tab` is a `list` root slot strictly for optional strip chrome extensions; the `0..N` tab chips are controller-driven from session-/global-scoped `ArtifactTab` instances enumerated by `ctx.canvas.openTabs` (see [`data-model.md`](data-model.md)). Session switching recomputes the active tab from the new Session; no document instance is reused across Sessions.
 
 ## 7. Window-chrome seats
 
@@ -214,8 +225,8 @@ Desktop windows use the OS native window material (macOS vibrancy / Windows acry
 | Artifact | Location | Notes |
 |----------|----------|-------|
 | This IA and layout design | `specs/002-replace-desktop-frame/ia-design.md` | Structural authority (Stage-Adaptive Workbench, updated 2026-12-03) |
-| Tiered parity gate | `specs/002-replace-desktop-frame/parity-checklist.md` | 25 P0 Core + 8 P1 Contextual + 15 P1 Advanced + 3 Excluded |
-| Slot composition contract | `specs/002-replace-desktop-frame/contracts/frame-slots.md` | 13 root slots + 3 keyed `frame.canvas.tab.*` child seats |
+| Tiered parity gate | `specs/002-replace-desktop-frame/parity-checklist.md` | 51 inventoried product surfaces (25 P0 Core + 8 P1 Contextual + 15 P1 Advanced = 48 retained + 3 Excluded) + separately removed `ui-plugin-market` (4 excluded total) |
+| Slot composition contract | `specs/002-replace-desktop-frame/contracts/frame-slots.md` | 13 root-scoped slots + 3 keyed `frame.canvas.tab.*` child seats (16 declared slot keys total) |
 | Frame services and tab lifecycle contract | `specs/002-replace-desktop-frame/contracts/frame-services.md` | 2026-12-03 increment replacing `ctx.layout`, `ctx.sidebarRight*`, and defining `ActiveDocumentSelection`; required for T007 sign-off |
 | Ephemeral state data model | `specs/002-replace-desktop-frame/data-model.md` | Derived Explore/Stage state, session-scoped `ArtifactTab`, transient selection object & `FR-007` boundary |
 | Design system and token sheet | `specs/002-replace-desktop-frame/design-system.md` | `--dsw-*` palette + dual-mode `--dsh-frame-*` tokens |

@@ -1,6 +1,6 @@
 # Data Model: Replace Desktop UI Frame
 
-Phase 1 output (updated 2026-12-03 for the Stage-Adaptive Office Workbench; contract increment 2026-12-03). The frame is presentation: it introduces no new **durable** entity. This page records the frame's ephemeral presentation state, the session-scoped artifact-tab identity that fixes the `activeCanvasKey` conflation, the transient `ActiveDocumentSelection` object required by US2/T017, and the ownership boundary it must respect. Service signatures live in [`contracts/frame-services.md`](contracts/frame-services.md).
+Phase 1 output (Stage-Adaptive Office Workbench). The frame is presentation: it introduces no new **durable** entity. This page records the frame's ephemeral presentation state, the session-scoped artifact-tab identity that separates renderer kind (`activeCanvasKey`) from document instance identity, the transient `ActiveDocumentSelection` object required by FR-008a/US2/T017, and the ownership rules it enforces. Service signatures live in [`contracts/frame-services.md`](contracts/frame-services.md).
 
 ## FramePresentationState (ephemeral, store-owned)
 
@@ -16,7 +16,7 @@ Viewing state the new frame owns, held in a declared store (per `packages/client
 | `chatPanelOpen: boolean` | writable | Chat dock visibility; `false` in Stage Mode yields the 0px collapsed dock with a toggle in `frame.chrome`, never an unmount of `ui-conversation`. |
 | `chatPanelWidth: number` | writable | Chat dock width clamped to `[340, 520]` px in Stage Mode; ignored in Explore Mode where chat is `flex: 1` with an `800px` centered measure. |
 
-**Removed field:** `canvasTabOrder` no longer exists in `FramePresentationState` (the 2026-11-20 draft listed it). Tab order is owned by `ctx.canvas.openTabs` and derived from the session projection plus global tab order; implementers MUST NOT reintroduce a frame-local order array.
+**Excluded field:** `FramePresentationState` omits any tab-order array (`canvasTabOrder`). Tab order is owned by `ctx.canvas.openTabs` and derived from the session projection plus global tab order; implementers MUST NOT introduce a frame-local order array.
 
 ## ArtifactTab (domain object, session- or global-scoped, non-durable presentation identity)
 
@@ -32,7 +32,7 @@ The old frame called a tab record a `TabRecord` inside `ui-sidebar-right`'s per-
 | `scope` | `'session' \| 'global'` | Lifecycle owner. `session` tabs carry `sessionId` and disappear on Session switch/restore; `global` tabs carry `sessionId === null` and persist across Session switches but never enter a Session projection. |
 | `sessionId` | `string \| null` | Owning Session for `scope === 'session'`; `null` for global managers such as `ui-schedule` on a global workspace. |
 | `keepMounted` | `boolean` | Whether the body component stays mounted when another tab is active (preserves Univer editor state and in-flight local changes). |
-| `replaceable` | `boolean` | Whether `tab.actions.openResource(address, { replaceTab: true })` may replace this instance (used by legacy Office format conversion at `OfficePanel.tsx:147`). |
+| `replaceable` | `boolean` | Whether `CanvasTabActions.openResource` (defined in [`contracts/frame-services.md`](contracts/frame-services.md), called as `tab.actions.openResource(address, { replaceTab: true })`) may replace this instance in place (used by legacy Office format conversion at `OfficePanel.tsx:147`). |
 | `dirty` | `boolean` | Observable projection of the owning document's change surface; contributes the `*` chip and gates `closeTab` via `CanvasCloseHandler`. |
 
 ### Invariants
@@ -46,7 +46,7 @@ The old frame called a tab record a `TabRecord` inside `ui-sidebar-right`'s per-
 
 ## ActiveDocumentSelection (transient cross-plugin object, T017)
 
-Required by [`spec.md`](spec.md) US2 and SC-005, [`ia-design.md`](ia-design.md) §8, and `tasks.md` T017: the active document/selection context pill in `frame.chat`. It is a **transient domain object**, not a durable entity and not frame presentation state. Shape and service seam are fixed in [`contracts/frame-services.md`](contracts/frame-services.md) §"Active document/selection context".
+Required by [`spec.md`](spec.md) FR-008a, US2, and SC-005, [`ia-design.md`](ia-design.md) §8, and [`tasks.md`](tasks.md) T017: the active document/selection context pill in `frame.chat`. It is a **transient domain object**, not a durable entity and not frame presentation state. Its fields and service interface are fixed in [`contracts/frame-services.md`](contracts/frame-services.md) §"Active document/selection context".
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -68,4 +68,4 @@ Required by [`spec.md`](spec.md) US2 and SC-005, [`ia-design.md`](ia-design.md) 
 
 ## No new durable entities
 
-The frame reorganizes the UI and removes the old frame and out-of-scope surfaces; it adds no persistent schema, no session-format change, and no filesystem model. `ArtifactTab` and `ActiveDocumentSelection` are runtime presentation/domain objects, not stored entities: the former mirrors session-owned open-document projections plus global manager instances; the latter is an ephemeral pointer from the active editor to the composer. No `SESSION_FORMAT_VERSION` bump is required. If T007 review decides to implement either object as durable state, this section and `spec.md` FR-007 must be amended before implementation.
+The frame reorganizes the UI and removes the old frame and out-of-scope surfaces; it adds no persistent schema, no session-format change, and no filesystem model. Under Constitution Principles III and IX, durable state MUST NEVER become frame-owned: `ArtifactTab` and `ActiveDocumentSelection` remain non-durable runtime objects — `ArtifactTab` mirrors session-owned open-document projections plus global manager instances, and `ActiveDocumentSelection` is an ephemeral pointer from the active editor to the composer. No `SESSION_FORMAT_VERSION` bump is required. Any future durable document or selection fact MUST be modeled as a Session event in `SessionEventMap` through a separate architecture and constitution process rather than as frame state.

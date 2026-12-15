@@ -2,7 +2,7 @@
 
 Status: Resolved inventory for the new-frame design (FR-010a, task T004). Every seat below was read from the current (old-frame) registration on 2026-11-19; no **verify** row remains.
 
-This file is the authoritative historical enumeration of previously shipped surfaces referenced by FR-003 and SC-001. The "Product surfaces" section lists 50 `ui-*` packages which, together with the `locale` (`client-locale`) Settings row noted under Infrastructure, form the 51 inventoried rows whose target tiering (25 P0 Core Office, 8 P1 Contextual, 15 P1 Advanced, and 3 Excluded alongside `ui-plugin-market`) and new-frame seats are governed by [`parity-checklist.md`](parity-checklist.md) and [`ia-design.md`](ia-design.md) §5.
+This file is the authoritative historical enumeration of previously shipped surfaces referenced by FR-003 and SC-001. The "Product surfaces" section lists 50 `ui-*` packages which, together with the `locale` (`client-locale`) Settings row noted under Infrastructure, form the **51 inventoried product surfaces** (`25 P0 Core Office + 8 P1 Contextual + 15 P1 Advanced = 48 retained` + `3 Excluded` in the table: `ui-entry-customization`, `ui-settings-account`, `ui-settings-session-log`), alongside `@forwork/client-ui-plugin-market` listed separately under `Removed` (**4 excluded surfaces in total**). Target tiering and new-frame seats are governed by [`parity-checklist.md`](parity-checklist.md) and [`ia-design.md`](ia-design.md) §5.
 
 Sources: `packages/client/*/src` scanned for `ctx.slots.register(`, `ctx.slots.registerFactory(`, `ctx.slots.inject(`, and the registration `name` values; package READMEs where a role was ambiguous. Slot names are grouped with the package that owns or registers them; a package can both declare a slot and fill another package's slot.
 
@@ -14,7 +14,7 @@ Sources: `packages/client/*/src` scanned for `ctx.slots.register(`, `ctx.slots.r
 | `@forwork/client-ui-sidebar` | Navigation shell (brand, New Session, collapse, panel list, settings foot) | occupies `sidebar`; declares `sidebar.panel.icon` factory and `sidebar.brand.mark`, `sidebar.brand.name`, `sidebar.toggle.badge`, `sidebar.panellist.actions`, `sidebar.workspaces`, `sidebar.settings`, `sidebar.footer.action`; registers the `shell.leading` window-chrome control |
 | `@forwork/client-ui-sidebar-right` | Right-column docking surface per session | occupies `rightbar`; declares `rightbar.session`, whose children declare `sidebar.right.pane.tab` and `.title`; registers the guide tab and title, `conversation.session.header.corner`, and `contextMenu.content` key `tab` |
 
-`@forwork/client-ui-dockkit` registers no slots. It is the split-tree engine behind the old right column; it is dropped with the old frame (`ia-design.md` §11).
+`@forwork/client-ui-dockkit` registers no slots. It is the split-tree engine behind the old right column; it is dropped and deleted with the old frame (`ia-design.md` §11).
 
 ## Removed
 
@@ -101,17 +101,16 @@ Sources: `packages/client/*/src` scanned for `ctx.slots.register(`, `ctx.slots.r
 
 ## Infrastructure (not product surfaces; kept)
 
-`connection`, `file-upload`, `hmr`, `locale`, `modules`, `product-analytics`, `resources`, `shortcuts`, `store`, `ui-dockkit`, `ui-primitives`, `ui-renderer`, `ui-session`, `ui-settings`, `ui-slots`, `ui-theme`, `web`.
+`connection`, `file-upload`, `hmr`, `locale`, `modules`, `product-analytics`, `resources`, `shortcuts`, `store`, `ui-primitives`, `ui-renderer`, `ui-session`, `ui-settings`, `ui-slots`, `ui-theme`, `web`.
 
 - `locale` contributes one product-visible Settings row (`settings.general.item` id `language`); `ui-theme` contributes `settings.general.item` ids `appearance` and `font-size` plus the token and theme machinery.
 - locale provides the typed en/zh dictionaries and the Settings → General → Language row; the new frame keeps the row reachable in the Settings modal (`frame.overlay`) and adds its own en+zh frame copy (T014).
 - `ui-settings` renders no interface. It provides shared configuration forms, the settings schema service, and the `settings.describe` mirror, and declares the `settings.*` slot map that `ui-settings-general` renders.
 - `ui-session` renders no interface. It provides the Session root hooks and installs the `session` slot scope consumed by every session-scoped surface.
-- `ui-dockkit` registers no slots. It is the split-tree engine behind the old right column (see the old-frame section).
 - `ui-renderer` and `ui-slots` are the slot engine; `ui-primitives` is the shared component catalog; `connection`, `file-upload`, `hmr`, `modules`, `product-analytics`, `resources`, `shortcuts`, `store`, and `web` are data or build infrastructure.
 
 ## Design-time follow-ups
 
 - New-frame seats are listed per surface in `parity-checklist.md`; this table records each surface's old-frame seat and is an input, not a constraint.
-- `ui-dockkit`: dropped with the old frame (`ia-design.md` §11).
+- `ui-dockkit`: dropped and deleted with the old frame (`ia-design.md` §11).
 - Keep `ui-session` and `ui-settings` unchanged as engine and domain-base packages; they survive the frame replacement without a seat of their own.
