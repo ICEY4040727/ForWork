@@ -64,7 +64,7 @@ import * as ToolPty from '@forwork/tool-terminal'
 import * as ToolGoal from '@forwork/tool-goal'
 import * as ToolSchedule from '@forwork/tool-schedule'
 import * as ToolOffice from '@forwork/tool-office'
-import type { OfficeDocumentRemote } from '@forwork/office-exchange'
+import type { OfficeDocumentRemote, OfficeExchange } from '@forwork/office-exchange'
 import ScheduleService from '@forwork/schedule'
 import Lsp from '@forwork/lsp'
 import * as ToolLsp from '@forwork/tool-lsp'
@@ -478,16 +478,30 @@ const TOOL_PACKAGES: ToolPackage[] = [
     pkg: '@forwork/tool-office',
     dir: 'tool-office',
     source: 'packages/document/tool-office/src/index.ts',
-    requires: ['ctx.tools', 'ctx.officeDocument and its command broker', 'a calling Agent with a workspace root'],
-    writes: ['tool/call', 'document/command before a live-editor operation', 'document/edit after an accepted save', 'tool/result'],
+    requires: [
+      'ctx.tools',
+      'ctx.officeDocument and its command broker',
+      'ctx.officeExchange for creation and saved-file reads',
+      'ctx.officeToPdf when document_export_pdf is called',
+      'a calling Agent with a workspace root',
+    ],
+    writes: [
+      'tool/call',
+      'document/command before a live-editor operation',
+      'document/edit after an accepted save',
+      'fs/write-intent and fs/write for creation and PDF export',
+      'tool/result',
+    ],
     async mount(ctx) {
-      // Schema harvest never executes a tool; the Remote is a stub that is never called.
+      // Schema harvest never executes a tool; the Remote and the writer are
+      // stubs that are never called.
       ctx.provide('officeDocument', {} as OfficeDocumentRemote)
+      ctx.provide('officeExchange', {} as OfficeExchange)
       await ctx.plugin(AgentRegistry)
       await ctx.plugin(ToolOffice)
     },
     note:
-      'Reads and edits require a live editor instance; a headless Session refuses with document-not-open instead of editing a detached file. The Host performs one version-guarded save per accepted edit and records the operation with its inverse.',
+      'Reads and edits require a live editor instance; a headless Session refuses with document-not-open instead of editing a detached file. The Host performs one version-guarded save per accepted edit and records the operation with its inverse. Creation regenerates a new .xlsx or .docx from a compact payload without an editor tab, and PDF export renders a saved file locally; both write through the Host filesystem seam. A saved-file read parses an existing .xlsx, .xlsm, .docx, or .docm file through the Exchange reader without opening a tab or appending a document fact.',
   },
   {
     pkg: '@forwork/tool-schedule',

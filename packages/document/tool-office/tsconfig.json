@@ -30,10 +30,19 @@
       "path": "../../typert/protocol"
     },
     {
+      "path": "../../fs/fs"
+    },
+    {
       "path": "../../api/workspace-files/tsconfig.host.json"
     },
     {
       "path": "../office-exchange"
+    },
+    {
+      "path": "../office-to-pdf"
+    },
+    {
+      "path": "../../sandbox/sandbox-policy"
     },
     {
       "path": "../../session/session-document"

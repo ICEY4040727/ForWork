@@ -4242,8 +4242,8 @@ export interface Config {
 
 ## `@forwork/tool-office`
 
-- `inject`: `agents` · `tools` · `officeDocument`
-- `source`: [`packages/document/tool-office/src/index.ts:41`](../packages/document/tool-office/src/index.ts)
+- `inject`: `agents` · `tools` · `officeDocument` · `fs`
+- `source`: [`packages/document/tool-office/src/index.ts:54`](../packages/document/tool-office/src/index.ts)
 
 ```ts config-catalog
 /** Deployment caps for the Office document tools. */
@@ -4252,6 +4252,14 @@ export interface Config {
   summaryCells?: number
   /** Largest single edit operation; omitted uses 2000. */
   maxEditSteps?: number
+  /** Largest regenerated file a creation call may write; omitted uses 25 MiB. */
+  maxCreateBytes?: number
+  /** Largest cell list a saved-file read returns; omitted uses 200. */
+  maxReadCells?: number
+  /** Largest paragraph list a saved-file read returns; omitted uses 200. */
+  maxReadParagraphs?: number
+  /** Largest saved file a read may parse, in bytes; omitted uses 25 MiB. */
+  maxReadBytes?: number
 }
 ```
 <!-- END GENERATED config-catalog:@forwork/tool-office -->
@@ -4940,6 +4948,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@forwork/client-ui-entry-customization` | — | [`packages/client/ui-entry-customization/src/index.ts`](../packages/client/ui-entry-customization/src/index.ts) |
 | `@forwork/client-ui-file-actions` | — | [`packages/client/ui-file-actions/src/index.ts`](../packages/client/ui-file-actions/src/index.ts) |
 | `@forwork/client-ui-file-drag` | — | [`packages/client/ui-file-drag/src/index.ts`](../packages/client/ui-file-drag/src/index.ts) |
+| `@forwork/client-ui-frame` | — | [`packages/client/ui-frame/src/index.ts`](../packages/client/ui-frame/src/index.ts) |
 | `@forwork/client-ui-goal` | — | [`packages/client/ui-goal/src/index.ts`](../packages/client/ui-goal/src/index.ts) |
 | `@forwork/client-ui-input-trigger` | — | [`packages/client/ui-input-trigger/src/index.ts`](../packages/client/ui-input-trigger/src/index.ts) |
 | `@forwork/client-ui-jobs` | — | [`packages/client/ui-jobs/src/index.ts`](../packages/client/ui-jobs/src/index.ts) |

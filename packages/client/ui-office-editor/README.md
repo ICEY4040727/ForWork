@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Client plugin package for an embedded Office editor in the right Sidebar. It registers the `office` tab type for Session-scoped `.docx` and `.xlsx` addresses, reads and saves through the `officeDocument` Remote, and mounts the Univer Sheets preset with conditional-formatting, data-validation, hyperlink, and drawing plugins, or the Docs preset, behind an adapter seam. Edits become idle-debounced recovery drafts; reopening offers a stored draft. Opening a legacy `.doc`, `.xls`, or `.ppt` source converts it and opens the copy in a new tab; presentations stay read-only.
+Client plugin package for an embedded Office editor in the right Sidebar. It registers the `office` tab type for Session-scoped `.docx` and `.xlsx` addresses, reads and saves through the `officeDocument` Remote, and mounts the Univer Sheets preset with conditional-formatting, data-validation, hyperlink, and drawing plugins, or the Docs preset, behind an adapter seam. Edits become idle-debounced recovery drafts; reopening offers a stored draft. Opening a legacy `.doc`, `.xls`, or `.ppt` source converts it and opens the copy in the legacy tab's place; presentations stay read-only.
 
 ## Table of Contents
 

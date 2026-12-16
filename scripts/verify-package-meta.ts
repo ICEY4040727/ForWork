@@ -6,6 +6,20 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { JSDOM } from 'jsdom'
 import { readPluginMeta, resolvePluginResource } from '../packages/boot/app-boot/src/package-meta.ts'
 
+/**
+ * Independently released workspace packages that keep upstream artwork rather
+ * than the product's official plugin icons. Before the re-scope the product's
+ * `dsh-` package prefix distinguished them; the shared `@forwork/` scope no
+ * longer does, so the shared bases are named here and every other `@forwork/`
+ * package follows official artwork conventions.
+ */
+const SHARED_PACKAGE_BASES = ['@forwork/cordis', '@forwork/cosmokit', '@forwork/schemastery', '@forwork/node-addon-system'] as const
+
+function usesOfficialArtwork(name: string): boolean {
+  return name.startsWith('@forwork/')
+    && !SHARED_PACKAGE_BASES.some(base => name === base || name.startsWith(`${base}-`))
+}
+
 interface Manifest {
   name: string
   exports?: unknown
@@ -192,7 +206,7 @@ function packageProblems(manifestPath: string, parser: DOMParser): string[] {
         : displayManifest !== undefined && typeof iconDocument?.icon === 'string'
           ? resolve(dirname(displayManifest), iconDocument.icon)
           : lookup(`${specifier}/icon`)
-      if (pkg.name.startsWith('@forwork/') && meta?.icon !== undefined) {
+      if (usesOfficialArtwork(pkg.name) && meta?.icon !== undefined) {
         problems.push(...svgArtworkProblems(meta.icon, parser).map(problem => `${iconTarget ?? specifier}: ${problem}`))
       }
       for (const target of [displayManifest, iconTarget]) {
@@ -257,7 +271,8 @@ function packageProblems(manifestPath: string, parser: DOMParser): string[] {
 
 /**
  * Check workspace and named nested package metadata without evaluating plugin entries or reading built output.
- * Selected SVG icons in @forwork/* packages follow official artwork conventions.
+ * Selected SVG icons in ForWork product packages follow official artwork conventions.
+ * Shared vendor and native bases keep their upstream artwork.
  * Other packages and supported raster icons keep their metadata and publication checks.
  * @param root - repository or fixture root.
  * @returns diagnostics for an empty package corpus, invalid metadata or SVG artwork, inaccessible resources, or omitted publication files.

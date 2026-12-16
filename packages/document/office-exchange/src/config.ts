@@ -25,7 +25,7 @@ export const DEFAULT_OFFICE_EXCHANGE_CONFIG: OfficeExchangeConfig = {
   maxFileBytes: 25 * 1024 * 1024,
   maxCells: 2_000_000,
   maxConversionMs: 60_000,
-  commandTimeoutMs: 5_000,
+  commandTimeoutMs: 2_000,
   maxSourceAnchors: 100_000,
   maxSourceAnchorBytes: 8 * 1024 * 1024,
 }

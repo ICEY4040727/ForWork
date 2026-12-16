@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-13
 
-**Status**: Implemented — the office editor and agent tools cover FR-001 through FR-022; T028, T035, T041, T048, and T051 remain open as verification and signing items.
+**Status**: Partially implemented — the office editor and agent tools are built for FR-001 through FR-022, but verification (T028, T035, T041, T048) and signing (T051) remain open, so end-to-end confirmation and signed installers are not done.
 
 **Input**: User description: "把作为智能体框架的 harness 改造成智能体操作办公文档的框架，在侧栏挂载完整的 Word、Excel、编辑器（这里指 Word/Excel 编辑器本身）；后续要求：不是可逆插件、可改 harness 核心、密钥自动配置、借用框架而非插件作者、独立签名、Windows/macOS 桌面。"
 
@@ -38,7 +38,7 @@ A user opens a local `.xlsx` or `.docx` file from the product's sidebar. A full 
 1. **Given** a `.xlsx` with formulas and styles, **When** the user changes one cell and saves, **Then** only that cell changes and all formulas/styles remain.
 2. **Given** a `.docx` with headings, tables, and images, **When** the user edits one paragraph and saves, **Then** all other paragraphs, tables, and images are preserved.
 3. **Given** an unsupported operation (for example editing a macro), **When** the user attempts it, **Then** the product refuses and explains the limitation instead of saving a lossy file.
-4. **Given** a `.pptx` and an editable Office file, **When** the user opens each from the sidebar, **Then** the `.pptx` renders read-only in the document preview with no editable office tab or edit surface, while `.docx`, `.xlsx`, `.doc`, `.xls`, and `.ppt` open an editable office tab.
+4. **Given** a `.pptx` and an editable Office file, **When** the user opens each from the sidebar, **Then** the `.pptx` renders read-only in the document preview with no editable office tab or edit surface, while `.docx`, `.xlsx`, `.doc`, and `.xls` open an editable office tab; a `.ppt` is converted to a `.pptx` copy that opens as the same read-only preview, not an editable tab.
 
 ### User Story 2 - Agent operates the same document (Priority: P1)
 

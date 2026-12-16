@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@forwork/client-ui-slots'
+import { LegacyNoticeBanner } from './LegacyNoticeBanner.tsx'
 import type { PreservedConstructKind } from '@forwork/office-exchange/types'
 import type {} from '@forwork/client-resources/client'
 import type {} from '@forwork/api-workspace-files/client'
@@ -165,6 +166,8 @@ export function OfficePanel({
   const surfaceRef = useRef<HTMLDivElement | null>(null)
   const handleRef = useRef<OfficeEditorHandle | null>(null)
   const [mountFailed, setMountFailed] = useState(false)
+  // Saving reads the live unit, so the save controls wait for the mounted handle.
+  const [editorReady, setEditorReady] = useState(false)
   const docRef = useRef(doc)
   docRef.current = doc
   const commandTarget = useMemo<OfficeCommandTarget>(() => ({
@@ -220,6 +223,7 @@ export function OfficePanel({
         }
         handle = mounted
         handleRef.current = mounted
+        setEditorReady(true)
         if (doc.recovered) markTabDirty(tab.id, true)
       }, () => {
         if (live) setMountFailed(true)
@@ -238,7 +242,10 @@ export function OfficePanel({
       observer?.disconnect()
       live = false
       if (handle !== undefined) handle.dispose()
-      if (handleRef.current === handle) handleRef.current = null
+      if (handleRef.current === handle) {
+        handleRef.current = null
+        setEditorReady(false)
+      }
       markTabDirty(tab.id, false)
     }
   }, [doc.snapshot, doc.recovered, mountEditor, onChange, onEdit, markTabDirty, tab.id])
@@ -277,7 +284,7 @@ export function OfficePanel({
             type="button"
             className={css.save}
             data-office-save
-            disabled={!doc.canSave || mountFailed}
+            disabled={!doc.canSave || !editorReady}
             onClick={() => { persist(false) }}
           >
             {doc.saving ? t('saving') : t('save')}
@@ -295,17 +302,11 @@ export function OfficePanel({
         </div>
       )}
       {notice !== undefined && !notice.dismissed && (
-        <p className={css.banner} data-office-legacy-notice>
-          <span>{t('legacyNotice', { source: notice.source })}</span>
-          <button
-            type="button"
-            className={css.bannerAction}
-            data-office-dismiss-legacy
-            onClick={() => { dismissLegacyNotice(tab.contentId) }}
-          >
-            {t('dismiss')}
-          </button>
-        </p>
+        <LegacyNoticeBanner
+          source={notice.source}
+          onDismiss={() => { dismissLegacyNotice(tab.contentId) }}
+          t={t}
+        />
       )}
       {missing.length > 0 && (
         <p className={css.banner} data-office-restore-missing>
@@ -379,7 +380,7 @@ export function OfficePanel({
             type="button"
             className={css.bannerAction}
             data-office-save-close
-            disabled={!doc.canSave || mountFailed}
+            disabled={!doc.canSave || !editorReady}
             onClick={() => { persist(true) }}
           >
             {t('saveAndClose')}

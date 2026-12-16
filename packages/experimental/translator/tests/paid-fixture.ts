@@ -139,7 +139,7 @@ export async function paidFixture(cleanups: Array<() => Promise<void>>, options:
     ] : [],
     ...options.withSessionLog === true ? [
       { id: 'deepseek-llm-api-extensions', name: '@forwork/deepseek-llm-api-extensions' },
-      { id: 'session-log-deepseek', name: '@forwork/session-log-deepseek' },
+      { id: 'session-log-deepseek', name: '@forwork/session-log-deepseek', config: { enabled: true } },
     ] : [],
   ]
   await writeFile(configPath, JSON.stringify(rows()))

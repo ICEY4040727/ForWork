@@ -2,7 +2,7 @@
 
 English | [中文](office-to-pdf.zh.md)
 
-The [document package family](../../packages/document/README.md) converts Office files to PDFs on the Node Host. Consumers authorize source reads and own presentation; the shared provider owns conversion, bounded admission, and transient PDF reuse. This subsystem creates no model-facing tool or Session event.
+The [document package family](../../packages/document/README.md) converts Office files to PDFs on the Node Host. Consumers authorize source reads and own presentation; the shared provider owns conversion, bounded admission, and transient PDF reuse. The subsystem's first model-facing consumer is `document_export_pdf` in [tool-office](../../packages/document/tool-office/README.md): the tool calls the provider and writes the returned PDF through the Host file service. The conversion service itself still creates no Session event; logging belongs to the tool event and the turn's workspace change record.
 
 ## Ownership
 
@@ -11,6 +11,7 @@ The [document package family](../../packages/document/README.md) converts Office
 | [office-to-pdf](../../packages/document/office-to-pdf/README.md) | `ctx.officeToPdf`: shared LibreOffice conversion, bounded admission, and PDF caching |
 | [Web bundle](../../packages/bundle/web-app/README.md) | One configurable conversion provider shared by Host consumers |
 | [Office preview Client](../../packages/client/ui-sidebar-documentpreview/README.md#office-preview) | Office extension selection, PDF reuse, and missing-font notices |
+| [tool-office](../../packages/document/tool-office/README.md) | `document_export_pdf`, the first model-facing consumer: saved-bytes export to a workspace PDF |
 
 ## Requests and results
 
@@ -39,7 +40,7 @@ The `api/remotes` assembly mounts the conversion service's generated Remote desc
 
 The external [`@deepseek-ai/libreoffice-kit`](https://github.com/deepseek-ai/dsh-libreoffice-kit) Node API selects its precompiled engines. The kit has an independent version and release workflow, defined by the [release ownership decision](../../.agents/notes/implemented/architecture/2026-09-14-independent-libreoffice-kit.md). Application builds install the published npm packages. Application packaging requires the target’s declared native engine, or Node WASM when the kit declares no native engine for that target. The [platform engine reference](../../packages/document/office-to-pdf/README.md) defines installation and packaging. Invalid metadata, missing required assets, and conversion errors reject without switching engines. Conversion uses disk input and output paths on the Host, with no browser conversion engine or font RPC.
 
-The [Host provider configuration](../../packages/document/office-to-pdf/README.md#use-this-package) owns concurrency, deadlines, input/output limits, archive limits, image resolution, and font access. Native/WASM implementation and asset distribution belong to the kit workspace. System LibreOffice discovery, runtime engine downloads, persistent PDF caching, and model-facing rendering are outside this provider.
+The [Host provider configuration](../../packages/document/office-to-pdf/README.md#use-this-package) owns concurrency, deadlines, input/output limits, archive limits, image resolution, and font access. Native/WASM implementation and asset distribution belong to the kit workspace. System LibreOffice discovery, runtime engine downloads, and persistent PDF caching are outside this provider, and the provider registers no model-facing tool; `document_export_pdf` in [tool-office](../../packages/document/tool-office/README.md) is the model-facing consumer that calls `render` and writes the PDF through the Host file service.
 
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 

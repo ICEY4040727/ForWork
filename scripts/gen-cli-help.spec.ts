@@ -67,7 +67,7 @@ describe('CLI help discovery', () => {
     }, ['web'])
     expect(visited).toEqual(['', 'plugin', 'web', 'web nested', '--profile web'])
     expect(pages.map(page => page.invocations)).toEqual([
-      ['dsh'], ['forwork plugin'], ['forwork web', 'forwork --profile web'],
+      ['forwork'], ['forwork plugin'], ['forwork web', 'forwork --profile web'],
       ['forwork web nested', 'forwork --profile web nested'],
     ])
   })
@@ -84,7 +84,7 @@ describe('CLI help discovery', () => {
     }, ['web'])
     expect(visited).toEqual(['', 'plugin', 'web', 'web serve', 'web s', 'web help', '--profile web'])
     expect(pages.map(page => page.invocations)).toEqual([
-      ['dsh'], ['forwork plugin'], ['forwork web', 'forwork web help', 'forwork --profile web', 'forwork --profile web help'],
+      ['forwork'], ['forwork plugin'], ['forwork web', 'forwork web help', 'forwork --profile web', 'forwork --profile web help'],
       ['forwork web serve', 'forwork web s', 'forwork --profile web serve', 'forwork --profile web s'],
     ])
   })

@@ -30,8 +30,10 @@ import type {} from '@forwork/office-exchange/remote'
 import { officeAdapter } from './adapter.ts'
 import { createOfficeTabChanges } from './changes.ts'
 import { attachSessionCommandBridge, type OfficeCommandRemote } from './command-bridge.ts'
-import { officePanelInjected } from './face.ts'
+import { officePanelInjected, legacyNoticeSeatInjected } from './face.ts'
 import { createOfficeLegacyNotices } from './notices.ts'
+import { pruneLegacyNotices } from './notice-lifecycle.ts'
+import { LegacyNotice } from './LegacyNotice.tsx'
 import { OfficeHeader } from './OfficeHeader.tsx'
 import { OfficePanel } from './OfficePanel.tsx'
 import { OfficeTitle } from './OfficeTitle.tsx'
@@ -100,6 +102,7 @@ export function apply(ctx: ClientContext): void {
       if (!result.ok) ctx.logger.warn(`ui-office-editor: could not record closing "${tab.title}": ${result.error.message}`)
     })
   }), 'ui-office-editor: close')
+  ctx.effect(() => pruneLegacyNotices({ openTabs: ctx.sidebarRight.openTabs, notices }), 'ui-office-editor: notice lifetime')
   ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(
     {
       name: 'sidebar.right.pane.tab', key: OFFICE_ID, locale: NS,
@@ -132,6 +135,13 @@ export function apply(ctx: ClientContext): void {
     },
     OfficePanel,
   )), 'ui-office-editor: body')
+  ctx.effect(() => ctx.slots.inject('sidebar.right.tab.document.office.notice', () => ctx.slots.register(
+    {
+      name: 'sidebar.right.tab.document.office.notice', id: 'legacy-source', locale: NS,
+      inject: () => legacyNoticeSeatInjected(notices),
+    },
+    LegacyNotice,
+  )), 'ui-office-editor: preview notice')
   ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register(
     { name: 'sidebar.right.pane.tab.title', key: OFFICE_ID },
     OfficeTitle,

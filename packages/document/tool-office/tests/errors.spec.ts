@@ -2,6 +2,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { FsError } from '@forwork/fs'
 import { OfficeExchangeError } from '@forwork/office-exchange'
 import { SessionId } from '@forwork/session'
 import { RemoteError } from '@forwork/typert-protocol'
@@ -12,7 +13,14 @@ import {
   documentIdFor,
   documentTarget,
 } from '../src/documents.ts'
-import { failure, guarded, mapFailure, OfficeToolResultError } from '../src/errors.ts'
+import {
+  failure,
+  guarded,
+  mapFailure,
+  mapFsFailure,
+  mapRenderFailure,
+  OfficeToolResultError,
+} from '../src/errors.ts'
 
 const SESSION = SessionId('session-1')
 let root: string
@@ -89,6 +97,81 @@ describe('failure mapping', () => {
       message: 'no answer',
     })
     await expect(guarded(async () => ({ status: 'ok' as const, value: 1 }))).resolves.toEqual({ status: 'ok', value: 1 })
+  })
+})
+
+describe('filesystem failure mapping', () => {
+  it.each([
+    ['FS_NOT_OBSERVED', 'destination-exists'],
+    ['FS_STALE_VERSION', 'conflict'],
+    ['FS_SANDBOX_DENIED', 'out-of-scope'],
+    ['FS_PERMISSION_DENIED', 'out-of-scope'],
+    ['FS_NOT_FOUND', 'invalid-request'],
+    ['FS_NOT_DIRECTORY', 'invalid-request'],
+    ['FS_IO_ERROR', 'write-failed'],
+  ] as const)('maps fs %s to %s', (fsCode, code) => {
+    expect(mapFsFailure(new FsError('fs failure', fsCode))).toEqual({
+      status: 'error',
+      code,
+      message: 'fs failure',
+    })
+  })
+
+  it('rethrows an unmapped filesystem code', () => {
+    const cause = new FsError('too large', 'FS_TOO_LARGE')
+    expect(() => mapFsFailure(cause)).toThrow(cause)
+  })
+
+  it('rethrows a non-filesystem failure', () => {
+    const cause = new Error('unexpected')
+    expect(() => mapFsFailure(cause)).toThrow(cause)
+  })
+})
+
+describe('render failure mapping', () => {
+  it.each([
+    ['unavailable', 'unavailable'],
+    ['unsupported-format', 'unsupported-format'],
+    ['source-changed', 'source-changed'],
+    ['input-too-large', 'bound-exceeded'],
+    ['output-too-large', 'output-too-large'],
+    ['invalid-document', 'conversion-failed'],
+    ['invalid-output', 'conversion-failed'],
+    ['timeout', 'timeout'],
+  ] as const)('maps document-render/failed %s to %s', (reason, code) => {
+    expect(mapRenderFailure(new RemoteError('document-render/failed', 'render failed', { reason }))).toEqual({
+      status: 'error',
+      code,
+      message: 'render failed',
+    })
+  })
+
+  it('maps a vanished source to document-missing', () => {
+    expect(mapRenderFailure(new RemoteError('workspace-file/not-found', 'no entry', { path: 'a.docx' }))).toEqual({
+      status: 'error',
+      code: 'document-missing',
+      message: 'no entry',
+    })
+  })
+
+  it.each(['failed', 'busy'] as const)('rethrows an unmapped render reason %s', (reason) => {
+    const cause = new RemoteError('document-render/failed', 'render failed', { reason })
+    expect(() => mapRenderFailure(cause)).toThrow(cause)
+  })
+
+  it('rethrows a cancelled render so the executor owns cancellation', () => {
+    const cause = new RemoteError('gateway/cancelled', 'cancelled', {})
+    expect(() => mapRenderFailure(cause)).toThrow(cause)
+  })
+
+  it('rethrows an unclassified Remote failure', () => {
+    const cause = new RemoteError('gateway/internal', 'boom', {})
+    expect(() => mapRenderFailure(cause)).toThrow(cause)
+  })
+
+  it('rethrows a non-Remote failure', () => {
+    const cause = new Error('unexpected')
+    expect(() => mapRenderFailure(cause)).toThrow(cause)
   })
 })
 

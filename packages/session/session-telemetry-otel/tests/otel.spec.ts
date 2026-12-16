@@ -17,7 +17,7 @@ import { Context } from '@forwork/cordis'
 import { getOrCreateAnonymousUserId } from '@forwork/anonymous-user-id'
 import Loader from '@forwork/cordis-plugin-loader'
 import { recordFeedback } from '@forwork/command-feedback'
-import { createAssistantMessage } from '@forwork/llm'
+import { APP_IDENTITY, createAssistantMessage } from '@forwork/llm'
 import SessionStore, { SESSION_FORMAT_VERSION, Session, SessionId, SessionLogOffset, SessionSeq } from '@forwork/session'
 import MessageFeedbackService from '@forwork/message-feedback'
 import * as JsonlPersistence from '@forwork/session-persistence-jsonl'
@@ -167,7 +167,7 @@ describe('OpenTelemetrySessionBackend wire', () => {
     expect(authorization).toBe('Bearer test-token')
 
     const resource = first.body.resourceLogs[0]!.resource.attributes
-    expect(resource).toContainEqual({ key: 'service.name', value: { stringValue: 'deepseek-harness' } })
+    expect(resource).toContainEqual({ key: 'service.name', value: { stringValue: APP_IDENTITY.product } })
     expect(resource).toContainEqual({ key: 'user.id', value: { stringValue: getOrCreateAnonymousUserId() } })
 
     const records = allRecords(captures)

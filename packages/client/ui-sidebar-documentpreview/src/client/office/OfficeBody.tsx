@@ -1,30 +1,17 @@
 /** Office presents retained conversion results and font notices around the shared PDF view. */
 import { useEffect, type ReactNode } from 'react'
-import type { PropsLocale, PropsRenderSlots, PropsStore, SlotHookFactory } from '@forwork/client-ui-slots'
+import type { PropsLocale, PropsRenderSlots, PropsStore } from '@forwork/client-ui-slots'
 import type { TabId } from '@forwork/client-ui-dockkit'
 import { Button, FileTypeIcon, classifyFileType } from '@forwork/client-ui-primitives'
 import { pathPartsOf } from '@forwork/util-workspace-path'
-import type { UseSidebarRightTabInfo } from '@forwork/client-ui-sidebar-right/client'
-import type { DocumentBodyOwner, DocumentPreviewProps } from '../document/contract.ts'
+import type { DocumentPreviewProps } from '../document/contract.ts'
 import { hostFileOf } from '../rpc.ts'
 import { LoadingIndicator } from '../LoadingIndicator.tsx'
 import type { OfficeLoadInjected } from './face.ts'
 import type { OfficeStore } from './store.ts'
+import type {} from './contract/slots.ts'
 import common from '../TextPreview.module.css'
 import css from './OfficeBody.module.css'
-
-declare module '@forwork/client-ui-slots' {
-  interface SlotMap {
-    /** PDF presentation supplied with Office-owned converted bytes. */
-    'sidebar.right.tab.document.office.pdf': {
-      kind: 'keyed'
-      scope: 'session'
-      owner: DocumentBodyOwner
-      hookContext: UseSidebarRightTabInfo
-      inject: { hooks: { tabInfo: SlotHookFactory<'sidebar.right.tab.document', UseSidebarRightTabInfo> } }
-    }
-  }
-}
 
 /** Office loading callbacks supplied by the registration's services. */
 export interface OfficeBodyInjected extends OfficeLoadInjected {
@@ -32,9 +19,10 @@ export interface OfficeBodyInjected extends OfficeLoadInjected {
   readonly retainTab: (tab: TabId, signal: AbortSignal) => void
 }
 
-/** Office body inputs and its private PDF child. */
+/** Office body inputs, its private PDF child, and the optional converted-source notice. */
 export type OfficeBodyProps = DocumentPreviewProps & PropsStore<OfficeStore> & OfficeBodyInjected
-  & PropsLocale<'sidebarOffice'> & PropsRenderSlots<'sidebar.right.tab.document.office.pdf'>
+  & PropsLocale<'sidebarOffice'>
+  & PropsRenderSlots<'sidebar.right.tab.document.office.pdf' | 'sidebar.right.tab.document.office.notice'>
 
 /**
  * Load one Office revision and preserve its result while its tab remains open.
@@ -60,19 +48,33 @@ export function OfficeBody(props: OfficeBodyProps): ReactNode {
   }, [revision, resourceAddress, tab.id, tab.signal, load, settled])
   const file = view?.file
   if (request === undefined) return null
-  if (view?.failure !== undefined) {
-    const { name } = pathPartsOf(resourceAddress)
-    return <div className={common.empty} data-textpreview-failed={view.failure.code}>
-      <FileTypeIcon kind={classifyFileType(name)} size={36} />
-      <p className={common.emptyLine}>{view.failure.message}</p>
-      <Button size="sm" onClick={request.reload}>{t('retry')}</Button>
-    </div>
-  }
-  if (file === undefined) return <LoadingIndicator label={t('loading')} />
+  const notice = props.renderSlot('sidebar.right.tab.document.office.notice', { resourceAddress })
   return <div className={css.body}>
-    {props.renderSlot('sidebar.right.tab.document.office.pdf', {
-      resourceAddress, content: { kind: 'bytes', data: file.data }, wrap: props.wrap, scrollportRef: props.scrollportRef,
-      addResource: props.addResource, setResources: props.setResources,
-    }, { entryKey: '@forwork/client-ui-sidebar-documentpreview/office', hookContext: props.useTabInfo })}
+    {notice}
+    <div className={css.content}>
+      {view?.failure !== undefined
+        ? <FailureBody address={resourceAddress} failure={view.failure} onRetry={request.reload} t={t} />
+        : file === undefined
+          ? <LoadingIndicator label={t('loading')} />
+          : props.renderSlot('sidebar.right.tab.document.office.pdf', {
+            resourceAddress, content: { kind: 'bytes', data: file.data }, wrap: props.wrap, scrollportRef: props.scrollportRef,
+            addResource: props.addResource, setResources: props.setResources,
+          }, { entryKey: '@forwork/client-ui-sidebar-documentpreview/office', hookContext: props.useTabInfo })}
+    </div>
+  </div>
+}
+
+/** The office renderer's failure guidance. */
+function FailureBody(props: {
+  readonly address: string
+  readonly failure: { readonly code: string; readonly message: string }
+  readonly onRetry: () => void
+  readonly t: OfficeBodyProps['t']
+}): ReactNode {
+  const { name } = pathPartsOf(props.address)
+  return <div className={common.empty} data-textpreview-failed={props.failure.code}>
+    <FileTypeIcon kind={classifyFileType(name)} size={36} />
+    <p className={common.emptyLine}>{props.failure.message}</p>
+    <Button size="sm" onClick={props.onRetry}>{props.t('retry')}</Button>
   </div>
 }

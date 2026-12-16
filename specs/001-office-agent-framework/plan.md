@@ -14,7 +14,7 @@ Fork the MIT-licensed harness into **ForWork**, a Windows/macOS desktop product 
 
 **Primary Dependencies**: Cordis (harness DI); Univer open-source presets (`@univerjs/presets`, `@univerjs/preset-sheets-core`, docs presets) and `@univerjs/core` (native snapshot types, also a Host dependency of `office-exchange`); ExcelJS for `.xlsx`; `fast-xml-parser` and `fflate` for the `.docx` OOXML path; `@deepseek-ai/libreoffice-kit` for legacy conversion; Electron for desktop packaging and OS secure storage
 
-**Storage**: Local workspace files through the filesystem seam with version guards; the session log for document facts and change records; OS secure store for model credentials
+**Storage**: Local workspace files through the filesystem seam with version guards; the session log for document facts and change records; OS secure store for model credentials on desktop, with CLI and Web keeping `$DSH_HOME/.credentials.yaml` at 0600 as the recorded exception (T108)
 
 **Testing**: Vitest (unit/behavior); repo session snapshots; `test:coverage` per-file gate; `test:gui` for client packages; `test:web` replay snapshots; an egress assertion for privacy
 
@@ -84,12 +84,17 @@ packages/client/
 packages/core/session/                 # CHANGED: document/* SessionEventMap
 packages/session/session-document/     # NEW: identity, change records, document facts, projection, restore, recovery
 packages/bundle/base/                  # CHANGED: mount office capability as non-removable core
-packages/credentials/credentials/      # CHANGED (consumer only): OS secure store
+packages/bundle/web-app/               # CHANGED: web patch layer mounting the office editor Client (T075)
+packages/credentials/credentials/      # CHANGED (consumer only): desktop secure-store adapter; CLI/Web keep $DSH_HOME/.credentials.yaml at 0600 (T108)
+packages/ssh/fs-ssh/                   # CHANGED: SSH filesystem provider gains the version-guarded binary write (T066)
+packages/experimental/liveshare/       # existing: opt-in LiveShare host bundle, unchanged by this feature
 packages/test-support/tool-testkit/    # CHANGED: egress assertion helpers
+apps/desktop-host/       # NEW: Node-mode Host process for the Electron desktop application
 apps/desktop/            # CHANGED: branding + signing identity (final phase)
+apps/web/                # existing: Web application entry over the client-web shell
 ```
 
-**Structure Decision**: Follow the existing package-group layout. The Exchange layer is a Host service seam; the editor is a Client plugin package registered into the existing right-sidebar tab system and owns the single live unit per open document; agent tools are a Host tool package that dispatch correlated commands over the gateway into the editor's live unit (falling back to `document-not-open` when no renderer is attached); session changes extend the core event map; privacy, write authority, and credentials reuse existing seams rather than new subsystems. Legacy conversion uses `@deepseek-ai/libreoffice-kit` directly; `office-to-pdf` only renders PDF and is not the conversion path.
+**Structure Decision**: Follow the existing package-group layout. The Exchange layer is a Host service seam; the editor is a Client plugin package registered into the existing right-sidebar tab system and owns the single live unit per open document; agent tools are a Host tool package that dispatch correlated commands over the gateway into the editor's live unit (falling back to `document-not-open` when no renderer is attached); session changes extend the core event map; privacy, write authority, and credentials reuse existing seams rather than new subsystems. Legacy conversion uses `@deepseek-ai/libreoffice-kit` directly; a `.doc` or `.xls` source converts to an editable `.docx` or `.xlsx` copy, while a `.ppt` source converts to a preview-only `.pptx` that opens in the read-only preview (FR-011); `office-to-pdf` only renders PDF and is not the conversion path.
 
 ## Complexity Tracking
 

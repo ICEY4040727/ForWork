@@ -1,6 +1,6 @@
 /** Office document tools: bridge success paths, refusals, save counts, and edit facts. */
 import { createHash } from 'node:crypto'
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Context } from '@forwork/cordis'
 import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@forwork/agent-loop-testkit'
@@ -16,6 +16,7 @@ import type {
 import { SessionId } from '@forwork/session'
 import type { DocumentCommandEventData } from '@forwork/session'
 import { executeToolFixture } from '@forwork/tool-testkit'
+import type { ToolRunContext } from '@forwork/tools'
 import { RemoteError } from '@forwork/typert-protocol'
 import type { JsonValue } from '@forwork/util-values'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -76,6 +77,17 @@ function withCell(
   rowCells[String(column)] = formula === undefined ? { v: value } : { v: value, f: formula }
   cells[String(row)] = rowCells
   sheets[sheetId] = sheet
+  return copy
+}
+
+/** Copy a read snapshot and replace one sheet's recorded cells. */
+function withCells(
+  snapshot: OfficeDocumentSnapshot,
+  sheetId: string,
+  cells: Record<string, JsonValue>,
+): OfficeDocumentSnapshot {
+  const copy = structuredClone(snapshot)
+  objectOf(sheetsOf(copy)[sheetId])['cellData'] = cells
   return copy
 }
 
@@ -919,10 +931,14 @@ describe('document_edit_cells', () => {
       { sheetId: 's', row: 0, column: 0 },
       { sheetId: 's', row: 0, column: 0, value: 1, formula: '=A1' },
       { sheetId: 's', row: 0, column: 0, formula: '' },
+      { kind: 'row', sheetId: '', row: 0, count: 1, action: 'insert' },
       { kind: 'row', sheetId: 's', row: -1, count: 1, action: 'insert' },
       { kind: 'row', sheetId: 's', row: 0, count: 0, action: 'delete' },
       { kind: 'column', sheetId: '', column: 0, count: 1, action: 'insert' },
+      { kind: 'column', sheetId: 's', column: -1, count: 1, action: 'insert' },
       { kind: 'column', sheetId: 's', column: 0, count: -1, action: 'delete' },
+      { kind: 'style', sheetId: '', startRow: 0, startColumn: 0, endRow: 0, endColumn: 0, style: {} },
+      { kind: 'style', sheetId: 's', startRow: 0, startColumn: -1, endRow: 0, endColumn: 0, style: {} },
       { kind: 'style', sheetId: 's', startRow: 1, startColumn: 0, endRow: 0, endColumn: 0, style: {} },
       { kind: 'style', sheetId: 's', startRow: 0, startColumn: 0, endRow: 0, endColumn: 0, style: 5 },
     ]
@@ -935,6 +951,77 @@ describe('document_edit_cells', () => {
       expect(result['code']).toBe('invalid-request')
     }
     expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it('restores only well-formed recorded cells in a structural inverse', async () => {
+    const path = await copyMergeFreeWorkbook('roundtrip.xlsx')
+    const read = await readWorkbook(path)
+    const sheetId = firstSheet(read.snapshot)
+    const crafted = withCells(read.snapshot, sheetId, {
+      'not-a-row': { '0': { v: 'ignored' } },
+      '1': 'not-an-object',
+      '2': {
+        'not-a-column': { v: 'ignored' },
+        '0': 'not-a-cell',
+        '1': {},
+        '2': { v: 'kept', s: { bold: true } },
+      },
+    })
+    vi.spyOn(h.server, 'read').mockResolvedValue({ ...read, snapshot: crafted })
+    vi.spyOn(h.server, 'dispatchCommand').mockImplementation(async request => ({
+      status: 'applied',
+      snapshot: read.snapshot,
+      contentVersion: request.fromVersion + 1,
+    }))
+
+    const result = objectOf(await call('document_edit_cells', {
+      documentId: documentIdFor(h, path),
+      fromVersion: 0,
+      operations: [{ kind: 'row', sheetId, row: 2, count: 1, action: 'delete' }],
+    }))
+
+    expect(result['status']).toBe('ok')
+    expect(firstEdit().data.inverse).toEqual([
+      { kind: 'row', sheetId, row: 2, count: 1, action: 'insert' },
+      { kind: 'cell', sheetId, row: 2, column: 2, value: 'kept' },
+      { kind: 'style', sheetId, startRow: 2, startColumn: 2, endRow: 2, endColumn: 2, style: { bold: true } },
+    ])
+  })
+
+  it('restores only recorded styles when reversing a range style', async () => {
+    const path = await h.copy('roundtrip.xlsx')
+    const read = await readWorkbook(path)
+    const sheetId = firstSheet(read.snapshot)
+    const crafted = withCells(read.snapshot, sheetId, {
+      '0': 'not-an-object',
+      '1': { '0': { v: 'plain' }, '1': { s: { bold: true } } },
+    })
+    vi.spyOn(h.server, 'read').mockResolvedValue({ ...read, snapshot: crafted })
+    vi.spyOn(h.server, 'dispatchCommand').mockImplementation(async request => ({
+      status: 'applied',
+      snapshot: read.snapshot,
+      contentVersion: request.fromVersion + 1,
+    }))
+
+    const result = objectOf(await call('document_edit_cells', {
+      documentId: documentIdFor(h, path),
+      fromVersion: 0,
+      operations: [{
+        kind: 'style',
+        sheetId,
+        startRow: 0,
+        startColumn: 0,
+        endRow: 1,
+        endColumn: 1,
+        style: { italic: true },
+      }],
+    }))
+
+    expect(result['status']).toBe('ok')
+    expect(firstEdit().data.inverse).toEqual([
+      { kind: 'style', sheetId, startRow: 0, startColumn: 0, endRow: 1, endColumn: 1, style: null },
+      { kind: 'style', sheetId, startRow: 1, startColumn: 1, endRow: 1, endColumn: 1, style: { bold: true } },
+    ])
   })
 
   it('rejects an unsupported operation shape before dispatch', async () => {
@@ -1129,6 +1216,40 @@ describe('document_convert', () => {
   })
 })
 
+describe('registered document production tools', () => {
+  it('creates a workbook through the registered definition', async () => {
+    const value = objectOf(await call('document_create', {
+      path: 'registry-created.xlsx',
+      sheets: [{ name: 'Sheet1', cells: [{ cell: 'A1', value: 42 }] }],
+    }))
+    expect(value).toMatchObject({ status: 'ok', path: 'registry-created.xlsx', format: 'xlsx' })
+    expect((await stat(join(h.root, 'registry-created.xlsx'))).isFile()).toBe(true)
+  })
+
+  it('creates a document through the registered definition when sheets are omitted', async () => {
+    const value = objectOf(await call('document_create', { path: 'registry-memo.docx', paragraphs: ['Hello.'] }))
+    expect(value).toMatchObject({ status: 'ok', path: 'registry-memo.docx', format: 'docx' })
+  })
+
+  it('exports through the registered definition with default and explicit destinations', async () => {
+    const source = await h.copy('preserve-calc-chain.xlsx')
+    const defaulted = objectOf(await call('document_export_pdf', { source }))
+    expect(defaulted).toMatchObject({ status: 'ok', source, path: 'preserve-calc-chain.pdf' })
+    const explicit = objectOf(await call('document_export_pdf', {
+      source,
+      destination: 'explicit-copy.pdf',
+      overwrite: true,
+    }))
+    expect(explicit).toMatchObject({ status: 'ok', source, path: 'explicit-copy.pdf' })
+  })
+
+  it('fails loudly when the Office Exchange service is absent', () => {
+    const bare = new Context()
+    bare.provide('officeDocument', {} as never)
+    expect(() => { apply(bare, {}) }).toThrow(/officeExchange is absent/)
+  })
+})
+
 describe('execution context', () => {
   it('refuses a Session with no workspace root', async () => {
     const agent = await h.createAgent(SessionId('no-cwd'))
@@ -1145,36 +1266,62 @@ describe('execution context', () => {
         currentVersion: () => 0,
         remember: () => {},
       },
+      fs: h.fs,
+      exchange: { read: vi.fn(), write: vi.fn() },
+      sandboxPolicyOf: () => undefined,
+      declareWrite: async () => {},
       turnOf: () => undefined,
     }
     await expect(executeDocumentTool(
       { name: 'document_read', documentId: 'x' },
       runtime,
-      { summaryCells: 10, maxEditSteps: 10 },
-      { signal: SIGNAL },
+      { summaryCells: 10, maxEditSteps: 10, maxCreateBytes: 10, maxReadCells: 10, maxReadParagraphs: 10, maxReadBytes: 10 },
+      { signal: SIGNAL } as ToolRunContext,
     )).rejects.toThrow(/require a calling agent/)
   })
 
-  it('registers all four tools with their schemas', () => {
+  it('registers all seven tools with their schemas', () => {
     const registered: { name: string; parameters: Record<string, unknown> }[] = []
     const runtime: DocumentToolRuntime = {
       documents: h.server,
       commands: { execute: vi.fn(), currentVersion: () => 0, remember: () => {} },
+      fs: h.fs,
+      exchange: { read: vi.fn(), write: vi.fn() },
+      sandboxPolicyOf: () => undefined,
+      declareWrite: async () => {},
       turnOf: () => undefined,
     }
     registerDocumentTools({ register: (definition) => { registered.push(definition) } }, runtime, {
       summaryCells: 10,
       maxEditSteps: 10,
+      maxCreateBytes: 10,
+      maxReadCells: 10,
+      maxReadParagraphs: 10,
+      maxReadBytes: 10,
     })
     expect(registered.map(definition => definition.name)).toEqual([
       'document_read',
       'document_edit_cells',
       'document_edit_paragraph',
       'document_convert',
+      'document_create',
+      'document_export_pdf',
+      'document_read_saved',
     ])
     expect(registered[0]?.parameters).toHaveProperty('properties.documentId')
     expect(registered[1]?.parameters).toHaveProperty('properties.operations')
     expect(registered[1]?.parameters).toHaveProperty('properties.operations.items.oneOf')
+    expect(registered[4]?.parameters).toHaveProperty('required', ['path'])
+    expect(registered[4]?.parameters).toHaveProperty('properties.sheets.items.required', ['name'])
+    expect(registered[4]?.parameters).toHaveProperty(
+      'properties.sheets.items.properties.cells.items.required',
+      ['cell'],
+    )
+    expect(registered[5]?.parameters).toHaveProperty('required', ['source'])
+    expect(registered[5]?.parameters).toHaveProperty('properties.overwrite.type', 'boolean')
+    expect(registered[6]?.parameters).toHaveProperty('required', ['path'])
+    expect(registered[6]?.parameters).toHaveProperty('properties.maxCells.type', 'integer')
+    expect(registered[6]?.parameters).toHaveProperty('properties.maxParagraphs.type', 'integer')
   })
 
   it('reports a classified failure when the Remote is mounted without the command broker', async () => {
@@ -1183,6 +1330,7 @@ describe('execution context', () => {
       await bare.plugin(LocalFileSystem, { cwd: h.root })
       await mountAgentLoopTestDependencies(bare)
       await bare.plugin(OfficeDocumentRemote, { maxBytes: 1024 * 1024 })
+      bare.provide('officeExchange', { write: vi.fn() } as never)
       await bare.plugin(ToolOffice)
       const loop = await mountAgentLoopTestHarness(bare)
       const agent = await loop.create(SessionId('no-broker'), {}, { cwd: h.root })
@@ -1205,6 +1353,17 @@ describe('execution context', () => {
     expect(() => { apply(new Context(), {}) }).toThrow(/officeDocument is absent/)
     expect(() => resolveToolConfig({ summaryCells: 0 })).toThrow(/summaryCells/)
     expect(() => resolveToolConfig({ maxEditSteps: 0 })).toThrow(/maxEditSteps/)
-    expect(resolveToolConfig({})).toEqual({ summaryCells: 200, maxEditSteps: 2_000 })
+    expect(() => resolveToolConfig({ maxCreateBytes: 0 })).toThrow(/maxCreateBytes/)
+    expect(() => resolveToolConfig({ maxReadCells: 0 })).toThrow(/maxReadCells/)
+    expect(() => resolveToolConfig({ maxReadParagraphs: 0 })).toThrow(/maxReadParagraphs/)
+    expect(() => resolveToolConfig({ maxReadBytes: 0 })).toThrow(/maxReadBytes/)
+    expect(resolveToolConfig({})).toEqual({
+      summaryCells: 200,
+      maxEditSteps: 2_000,
+      maxCreateBytes: 26_214_400,
+      maxReadCells: 200,
+      maxReadParagraphs: 200,
+      maxReadBytes: 26_214_400,
+    })
   })
 })

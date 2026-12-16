@@ -38,7 +38,7 @@ await ctx.plugin(LocalOfficeExchange, {
   maxFileBytes: 25 * 1024 * 1024,
   maxCells: 2_000_000,
   maxConversionMs: 60_000,
-  commandTimeoutMs: 5_000,
+  commandTimeoutMs: 2_000,
   maxSourceAnchors: 100_000,
   maxSourceAnchorBytes: 8 * 1024 * 1024,
 })
@@ -46,12 +46,12 @@ await ctx.plugin(LocalOfficeExchange, {
 const { format, snapshot, unsupported } = await ctx.officeExchange.read(path, signal)
 ```
 
-`read(path)` returns the detected format, an editable unit snapshot, and every feature a whole-file regeneration would drop. `write(snapshot, format, source?, signal?)` encodes the snapshot back to file bytes without writing them and returns `{ bytes, disposition }`; `source` is the package read at the caller's expected version, and its presence with a snapshot sidecar selects the in-place writer. `detectUnsupported(path)` reports loss-prone features without reading content into the editor. `detectPreserved(bytes)` classifies package bytes the caller already holds into preserved construct classes and coupled-construct markers. `convertLegacy(path, signal?, outputDir?)` turns a `.doc/.xls/.ppt` file into its editable equivalent; an omitted `outputDir` writes into a fresh temporary directory outside any workspace.
+`read(path)` returns the detected format, an editable unit snapshot, and every feature a whole-file regeneration would drop. `write(snapshot, format, source?, signal?)` encodes the snapshot back to file bytes without writing them and returns `{ bytes, disposition }`; `source` is the package read at the caller's expected version, and its presence with a snapshot sidecar selects the in-place writer. `detectUnsupported(path)` reports loss-prone features without reading content into the editor. `detectPreserved(bytes)` classifies package bytes the caller already holds into preserved construct classes and coupled-construct markers. `convertLegacy(path, signal?, outputDir?)` turns a `.doc` or `.xls` file into an editable `.docx`/`.xlsx` copy and a `.ppt` file into a preview-only `.pptx` copy; an omitted `outputDir` writes into a fresh temporary directory outside any workspace.
 
 Supported formats:
 
 - `.docx`, `.docm`, `.xlsx`, and `.xlsm` are editable: `read` maps them to Univer document and workbook snapshots, and `write` splices the edited units back into the source package. An in-place save keeps a macro-enabled file's VBA project and macro-enabled main content type.
-- `.doc`, `.xls`, and `.ppt` must be converted with `convertLegacy` before `read`; reading one directly raises `unsupported-format`.
+- `.doc` and `.xls` must be converted with `convertLegacy` before `read`; a `.ppt` converts to a preview-only `.pptx` that `detectUnsupported` inspects. Reading any legacy source directly raises `unsupported-format`.
 - `.pptx` is preview-only: `detectUnsupported` inspects it, while `read` and `write` raise `unsupported-format`.
 
 Every failure is an `OfficeExchangeError` with a stable `code`; bounds resolve once at mount and invalid values fail loudly.
@@ -113,7 +113,7 @@ The Remote resolves the live Session from the header-derived scope and records `
 - `clearDraft(workspaceFileScope, documentId)` removes the draft; clearing a document without a draft is a no-op.
 - `completeCommand(workspaceFileScope, requestId, result)` resolves one pending correlated command with the live editor's answer. The provider also mounts `ctx.officeCommandBroker`, the service that owns pending requests, their timeout (`commandTimeoutMs`), and the last observed numeric content version per document. A result for an unknown, late, or other-Session request is ignored and logged, never applied. `registerCommandTarget(workspaceFileScope, documentId, registrationId)` and `unregisterCommandTarget(workspaceFileScope, documentId, registrationId)` record which live tabs can answer: a command for a document with no registered target is answered `document-not-open` immediately, while only a registered but silent target reaches the timeout.
 
-`completeCommand` answers a `document/command` Session event appended by the Host tool layer; this package does not append that event itself. The result union is `read`, `applied`, `pending-edits`, `conflict`, `unsupported-feature`, or `document-not-open`; a read or applied answer carries the live snapshot and numeric content version, and a conflict carries `currentVersion`. The Host writes files only after an `applied` answer.
+`completeCommand` answers a `document/command` Session event appended by the Host tool layer; this package does not append that event itself. The result union is `read`, `applied`, `pending-edits`, `conflict`, `unsupported-feature`, or `document-not-open`; the Host outcome adds `timeout` when a registered target stays silent. A read or applied answer carries the live snapshot and numeric content version, and a conflict carries `currentVersion`. The Host writes files only after an `applied` answer.
 
 Drafts are version-bound: the record carries the `contentVersion` the snapshot was captured from, so a restore path can compare it with the file's current version before offering recovery. Both the draft directory and the resolved draft file pass `assertWithinRoots`, so a link that points outside the workspace root is refused rather than written through.
 
@@ -141,7 +141,7 @@ Failures are `OfficeExchangeError` values with a stable `code`. Reads that canno
 ## Further Exploration
 
 - [Document group](../README.md) — the Office conversion packages in this group.
-- [Office to PDF](../office-to-pdf/README.md) — the LibreOffice conversion provider used for legacy formats.
+- [Office to PDF](../office-to-pdf/README.md) — the Host Office-to-PDF provider; legacy editable conversion is not routed through it and runs in this package through the LibreOffice kit.
 
 -----
 

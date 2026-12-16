@@ -12,6 +12,14 @@ import {
 
 const DSH_PACKAGE = '@forwork/cli'
 const CORDIS_PACKAGE = '@forwork/cordis'
+/**
+ * Independently released packages that stay outside the product's dual-release
+ * clone. Before the re-scope they were distinguishable by their lack of the
+ * product's `dsh-` package prefix; the `@forwork/` scope no longer encodes that
+ * distinction, so the shared bases are named here and every other `@forwork/`
+ * package is a product package.
+ */
+const SHARED_PACKAGE_BASES = ['@forwork/cordis', '@forwork/cosmokit', '@forwork/schemastery', '@forwork/node-addon-system'] as const
 const NESTED_DSH_ALIAS = 'dsh-previous'
 const NESTED_DSH_PATH = `node_modules/${NESTED_DSH_ALIAS}`
 const DEPENDENCY_FIELDS = ['dependencies', 'optionalDependencies', 'peerDependencies'] as const
@@ -70,7 +78,8 @@ export interface DshInstallLayoutSummary {
 }
 
 function isDshPackage(name: string): boolean {
-  return name === DSH_PACKAGE || name.startsWith(`${DSH_PACKAGE}-`)
+  return name.startsWith('@forwork/')
+    && !SHARED_PACKAGE_BASES.some(base => name === base || name.startsWith(`${base}-`))
 }
 
 function cloneForVersion(manifest: object, version: string): MutableRegistryManifest {

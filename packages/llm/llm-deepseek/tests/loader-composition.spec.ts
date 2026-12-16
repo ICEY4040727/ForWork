@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@forwork/cordis'
 import Loader from '@forwork/cordis-plugin-loader'
 import Include from '@forwork/cordis-plugin-include'
-import LlmRuntime from '@forwork/llm'
+import LlmRuntime, { APP_IDENTITY } from '@forwork/llm'
 import SessionProjectionRegistry from '@forwork/session-projection'
 import AgentRegistry from '@forwork/agent'
 import SessionStore, { SessionId } from '@forwork/session'
@@ -183,7 +183,7 @@ describe('llm-deepseek real dynamic composition', () => {
       keys.push(request.headers.get('x-api-key'))
       return Promise.resolve(new Response(JSON.stringify({ data: [
         { id: 'deepseek-flash', ...messages },
-        { id: 'deepseek-v5', ...messages, client_requirements: { 'deepseek-harness': { min_version: '0.0.1' } } },
+        { id: 'deepseek-v5', ...messages, client_requirements: { [APP_IDENTITY.product]: { min_version: '0.0.1' } } },
       ] })))
     })
     const { ctx } = await loadComposition({ withDynamic: true, baseURL: 'https://api.deepseek.com/anthropic' })
@@ -205,8 +205,8 @@ describe('llm-deepseek real dynamic composition', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const messages = { api_capabilities: { anthropic_messages: {} } }
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ data: [
-      { id: 'deepseek-flash', ...messages, client_metadata: { 'deepseek-harness': { badge: { text: { en: 'New', zh: '新' }, tone: 'info' } } } },
-      { id: 'deepseek-v4-pro', ...messages, client_metadata: { 'deepseek-harness': { badge: { text: 'far too long a badge' } } } },
+      { id: 'deepseek-flash', ...messages, client_metadata: { [APP_IDENTITY.product]: { badge: { text: { en: 'New', zh: '新' }, tone: 'info' } } } },
+      { id: 'deepseek-v4-pro', ...messages, client_metadata: { [APP_IDENTITY.product]: { badge: { text: 'far too long a badge' } } } },
     ] }))))
     const { ctx } = await loadComposition({ withDynamic: true, baseURL: 'https://api.deepseek.com/anthropic' })
     const badges = async () => (await ctx.llm.listModels('deepseek-official')).map(model => [model.id, model.badge])

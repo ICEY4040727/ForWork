@@ -284,7 +284,8 @@ export interface UseOfficeDocumentResult {
   markApplied(): void
   /**
    * Save the live unit at the version the read observed.
-   * @param edited - the live snapshot; defaults to the read snapshot.
+   * @param edited - the snapshot of the mounted unit; a call without one is
+   * refused, because the read snapshot is not the unit the editor holds.
    * @returns whether the write landed, was refused, conflicted, or failed.
    */
   save(edited?: OfficeDocumentSnapshot): Promise<OfficeSaveOutcome>
@@ -676,13 +677,15 @@ export function useOfficeDocument(input: UseOfficeDocumentInput): UseOfficeDocum
     const snapshot = state.snapshot
     const version = state.version
     const format = state.format
-    if (snapshot === undefined || version === undefined || format === undefined) return 'refused'
+    if (snapshot === undefined || edited === undefined || version === undefined || format === undefined) {
+      return 'refused'
+    }
     if (externalChange || savingRef.current) return 'refused'
     savingRef.current = true
     setSaving(true)
     try {
       const result = await remote.save(
-        sessionId, path, edited ?? snapshot, format, version, { actor: 'user' }, signal,
+        sessionId, path, edited, format, version, { actor: 'user' }, signal,
       )
       if (signal.aborted) return 'refused'
       if (!result.ok) {

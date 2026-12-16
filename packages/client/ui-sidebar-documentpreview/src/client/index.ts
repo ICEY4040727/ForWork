@@ -51,6 +51,11 @@ export type { ReadDocumentBytes, DocumentFileBytes, ReadWorkspaceFilePage, Sessi
 export type { TextPage, TextState, TextStore, TextTabState } from './store.ts'
 export type { DocumentContent, DocumentPreviewProps, DocumentTextPage } from './document/contract.ts'
 export type { DocumentLoadMode, DocumentPreviewDefinition } from './document/registry.ts'
+// Consumers of this package's office seats (the editor's converted-source
+// notice) reach the SlotMap rows through this re-export: a value import of the
+// registration would only apply the merge inside this package's own compile.
+export type { OfficeNoticeOwner } from './office/contract/slots.ts'
+import type {} from './office/contract/slots.ts'
 
 declare module '@forwork/cordis' {
   interface Context {

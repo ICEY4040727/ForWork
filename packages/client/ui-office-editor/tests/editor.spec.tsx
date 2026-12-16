@@ -9,7 +9,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { Mock } from 'vitest'
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, waitFor, type RenderResult } from '@testing-library/react'
 import { Context } from '@forwork/cordis'
 import { brandString } from '@forwork/brand'
 import type { SessionId } from '@forwork/session/types'
@@ -36,6 +36,7 @@ import type { OfficeMountInput } from '../src/client/adapter.ts'
 import type { OfficeTabChangeSnapshot } from '../src/client/changes.ts'
 import { OFFICE_ID, OFFICE_KIND } from '../src/client/definition.ts'
 import { apply, inject } from '../src/client/index.ts'
+import { LegacyNotice } from '../src/client/LegacyNotice.tsx'
 import { OfficeHeader } from '../src/client/OfficeHeader.tsx'
 import { OfficePanel } from '../src/client/OfficePanel.tsx'
 import type { OfficePanelProps } from '../src/client/OfficePanel.tsx'
@@ -82,6 +83,19 @@ function success<T>(value: T): RemoteResult<T> {
 
 function failure<T>(code: 'office-document/conflict' | 'office-document/out-of-scope'): RemoteResult<T> {
   return { ok: false, error: new RemoteError(code, code, { path: '/work/budget.xlsx' }) }
+}
+
+/**
+ * Wait until the body mounts the editor surface, which alone enables the save
+ * controls; a click before the mount would hand `save` no live snapshot and be
+ * refused instead of reaching the Remote.
+ * @param view - the rendered panel.
+ * @param selector - the save control to enable; the header save by default.
+ */
+async function enableSave(view: RenderResult, selector = '[data-office-save]'): Promise<void> {
+  await waitFor(() => {
+    expect(view.container.querySelector(selector)?.hasAttribute('disabled')).toBe(false)
+  })
 }
 
 function fakeRemote(options: { factFailure?: boolean; rebindFailure?: boolean } = {}): {
@@ -154,10 +168,12 @@ function idleDrafts(): Pick<OfficeDocumentRemote, 'writeDraft' | 'readDraft' | '
 
 interface Recorded {
   name: string
-  key: string
+  key?: string
+  id?: string
   locale?: string
   component: unknown
-  inject?: (sessionId: unknown) => OfficePanelInjected
+  /** Either seat returns its own injected face; the body's is read through {@link panelFace}. */
+  inject?: (sessionId: unknown) => object
 }
 
 interface Boot {
@@ -226,6 +242,13 @@ async function boot(options: { factFailure?: boolean; rebindFailure?: boolean } 
   }
 }
 
+/** The face the office body registration injected for the fixture Session. */
+function panelFace(registered: readonly Recorded[]): OfficePanelInjected {
+  const entry = registered.find(candidate => candidate.name === 'sidebar.right.pane.tab')
+  if (entry?.inject === undefined) throw new Error('office panel is not registered')
+  return entry.inject(SESSION_ID) as OfficePanelInjected
+}
+
 interface PanelOptions {
   readonly value?: WorkspaceFileStat
   readonly title?: string
@@ -286,7 +309,7 @@ function panelProps(options: PanelOptions = {}): OfficePanelProps {
 }
 
 describe('ui-office-editor apply', () => {
-  it('registers the office type, its dictionaries, and the body, title, and header seats under its id', async () => {
+  it('registers the office type, its dictionaries, and the body, preview notice, title, and header seats under its id', async () => {
     const { tabs, registered, dictionaries } = await boot()
     const definition = tabs.get(OFFICE_KIND)
     expect(definition?.id).toBe(OFFICE_ID)
@@ -296,6 +319,7 @@ describe('ui-office-editor apply', () => {
     expect(dictionaries.get('officeEditor')).toEqual({ zh, en })
     expect(registered.map(entry => [entry.name, entry.key, entry.locale, entry.component])).toEqual([
       ['sidebar.right.pane.tab', OFFICE_ID, 'officeEditor', OfficePanel],
+      ['sidebar.right.tab.document.office.notice', undefined, 'officeEditor', LegacyNotice],
       ['sidebar.right.pane.tab.title', OFFICE_ID, undefined, OfficeTitle],
       ['sidebar.right.pane.header', OFFICE_ID, 'officeEditor', OfficeHeader],
     ])
@@ -303,7 +327,7 @@ describe('ui-office-editor apply', () => {
 
   it('settles a Session document command through the officeDocument Remote', async () => {
     const { registered, commands, completeCommand } = await boot()
-    const face = registered.find(entry => entry.name === 'sidebar.right.pane.tab')?.inject?.(SESSION_ID)
+    const face = panelFace(registered)
     expect(face).toBeDefined()
     const apply = vi.fn(() => ({ status: 'applied' as const }))
     const target: OfficeCommandTarget = {
@@ -314,7 +338,7 @@ describe('ui-office-editor apply', () => {
       apply,
       snapshot: () => snapshot,
     }
-    const detach = face!.attachCommandBridge(SESSION_ID, target)
+    const detach = face.attachCommandBridge(SESSION_ID, target)
     commands.append({
       type: 'event',
       event: {
@@ -371,12 +395,12 @@ describe('ui-office-editor apply', () => {
 
   it('records a document move observed through the tab file feed', async () => {
     const { registered, rebindDocument } = await boot()
-    const face = registered.find(entry => entry.name === 'sidebar.right.pane.tab')?.inject?.(SESSION_ID)
+    const face = panelFace(registered)
     const documentId = `${SESSION_ID}:work/budget.xlsx`
-    face!.trackDocument(SESSION_ID, documentId, 'work/budget.xlsx')
-    face!.observeFile(SESSION_ID, documentId, 'work/budget.xlsx', 'v1')
-    face!.observeFile(SESSION_ID, documentId, 'work/budget.xlsx', undefined)
-    face!.observeFile(SESSION_ID, documentId, 'work/renamed.xlsx', 'v1')
+    face.trackDocument(SESSION_ID, documentId, 'work/budget.xlsx')
+    face.observeFile(SESSION_ID, documentId, 'work/budget.xlsx', 'v1')
+    face.observeFile(SESSION_ID, documentId, 'work/budget.xlsx', undefined)
+    face.observeFile(SESSION_ID, documentId, 'work/renamed.xlsx', 'v1')
 
     await waitFor(() => {
       expect(rebindDocument).toHaveBeenCalledWith(SESSION_ID, documentId, 'work/renamed.xlsx')
@@ -385,12 +409,12 @@ describe('ui-office-editor apply', () => {
 
   it('logs a refused move record without blocking the tab', async () => {
     const { registered, rebindDocument, warn } = await boot({ rebindFailure: true })
-    const face = registered.find(entry => entry.name === 'sidebar.right.pane.tab')?.inject?.(SESSION_ID)
+    const face = panelFace(registered)
     const documentId = `${SESSION_ID}:work/budget.xlsx`
-    face!.trackDocument(SESSION_ID, documentId, 'work/budget.xlsx')
-    face!.observeFile(SESSION_ID, documentId, 'work/budget.xlsx', 'v1')
-    face!.observeFile(SESSION_ID, documentId, 'work/budget.xlsx', undefined)
-    face!.observeFile(SESSION_ID, documentId, 'work/renamed.xlsx', 'v1')
+    face.trackDocument(SESSION_ID, documentId, 'work/budget.xlsx')
+    face.observeFile(SESSION_ID, documentId, 'work/budget.xlsx', 'v1')
+    face.observeFile(SESSION_ID, documentId, 'work/budget.xlsx', undefined)
+    face.observeFile(SESSION_ID, documentId, 'work/renamed.xlsx', 'v1')
 
     await waitFor(() => {
       expect(rebindDocument).toHaveBeenCalledOnce()
@@ -407,36 +431,35 @@ describe('ui-office-editor apply', () => {
 
   it('vetoes a dirty tab close and flags the panel prompt', async () => {
     const { registered, closeHandler } = await boot()
-    const registration = registered.find(entry => entry.name === 'sidebar.right.pane.tab')
-    const face = registration?.inject?.(SESSION_ID)
+    const face = panelFace(registered)
     expect(face).toBeDefined()
-    await face!.remote.read(SESSION_ID, 'work/budget.xlsx')
-    await face!.remote.convertLegacy(SESSION_ID, 'work/legacy.doc')
-    await face!.remote.save(SESSION_ID, 'work/budget.xlsx', snapshot, 'xlsx', 'v1', { actor: 'user' })
-    await face!.remote.writeDraft(SESSION_ID, 'doc-1', 'work/budget.xlsx', 'v1', snapshot)
-    await face!.remote.readDraft(SESSION_ID, 'doc-1')
-    await face!.remote.clearDraft(SESSION_ID, 'doc-1')
-    face!.markTabDirty(TAB_ID, true)
+    await face.remote.read(SESSION_ID, 'work/budget.xlsx')
+    await face.remote.convertLegacy(SESSION_ID, 'work/legacy.doc')
+    await face.remote.save(SESSION_ID, 'work/budget.xlsx', snapshot, 'xlsx', 'v1', { actor: 'user' })
+    await face.remote.writeDraft(SESSION_ID, 'doc-1', 'work/budget.xlsx', 'v1', snapshot)
+    await face.remote.readDraft(SESSION_ID, 'doc-1')
+    await face.remote.clearDraft(SESSION_ID, 'doc-1')
+    face.markTabDirty(TAB_ID, true)
     let warnedAtFlush: boolean | undefined
-    const flush = vi.fn(() => { warnedAtFlush = face!.hooks.officeTab.getSnapshot()[TAB_ID]?.warned })
-    face!.registerDraftFlush(TAB_ID, flush)
+    const flush = vi.fn(() => { warnedAtFlush = face.hooks.officeTab.getSnapshot()[TAB_ID]?.warned })
+    face.registerDraftFlush(TAB_ID, flush)
     expect(() => closeHandler?.(SESSION_ID, { id: TAB_ID, title: 'budget.xlsx', contentId: ADDRESS }))
       .toThrow('unsaved changes')
     expect(flush).toHaveBeenCalledOnce()
     expect(warnedAtFlush).toBe(false)
-    expect(face!.hooks.officeTab.getSnapshot()[TAB_ID]).toEqual({ dirty: true, warned: true })
-    face!.dismissCloseWarning(TAB_ID)
-    expect(face!.hooks.officeTab.getSnapshot()[TAB_ID]).toEqual({ dirty: true, warned: false })
-    face!.markTabDirty(TAB_ID, false)
-    face!.rememberLegacySource(ADDRESS, 'work/legacy.doc')
+    expect(face.hooks.officeTab.getSnapshot()[TAB_ID]).toEqual({ dirty: true, warned: true })
+    face.dismissCloseWarning(TAB_ID)
+    expect(face.hooks.officeTab.getSnapshot()[TAB_ID]).toEqual({ dirty: true, warned: false })
+    face.markTabDirty(TAB_ID, false)
+    face.rememberLegacySource(ADDRESS, 'work/legacy.doc')
     expect(() => closeHandler?.(SESSION_ID, { id: TAB_ID, title: 'budget.xlsx', contentId: ADDRESS })).not.toThrow()
-    expect(face!.hooks.legacyNotice.getSnapshot()).toEqual({})
+    expect(face.hooks.legacyNotice.getSnapshot()).toEqual({})
   })
 
   it('records a missing document fact without a warning', async () => {
     const { registered, warn } = await boot()
-    const face = registered.find(entry => entry.name === 'sidebar.right.pane.tab')?.inject?.(SESSION_ID)
-    face?.markMissing(SESSION_ID, `${SESSION_ID}:work/budget.xlsx`)
+    const face = panelFace(registered)
+    face.markMissing(SESSION_ID, `${SESSION_ID}:work/budget.xlsx`)
     await Promise.resolve()
     await Promise.resolve()
     expect(warn).not.toHaveBeenCalled()
@@ -444,9 +467,9 @@ describe('ui-office-editor apply', () => {
 
   it('logs a refused close or missing fact without blocking the tab', async () => {
     const { registered, closeHandler, warn } = await boot({ factFailure: true })
-    const face = registered.find(entry => entry.name === 'sidebar.right.pane.tab')?.inject?.(SESSION_ID)
+    const face = panelFace(registered)
     expect(() => closeHandler?.(SESSION_ID, { id: TAB_ID, title: 'budget.xlsx', contentId: ADDRESS })).not.toThrow()
-    face?.markMissing(SESSION_ID, `${SESSION_ID}:work/budget.xlsx`)
+    face.markMissing(SESSION_ID, `${SESSION_ID}:work/budget.xlsx`)
     await Promise.resolve()
     await Promise.resolve()
     expect(warn).toHaveBeenCalledTimes(2)
@@ -507,6 +530,7 @@ describe('OfficePanel', () => {
       remote: remote.face,
     })} />)
     await waitFor(() => { expect(remote.save).not.toHaveBeenCalled() })
+    await enableSave(view)
     const save = view.container.querySelector('[data-office-save]')
     expect(save?.hasAttribute('disabled')).toBe(false)
     fireEvent.click(view.getByText(en.save))
@@ -523,6 +547,7 @@ describe('OfficePanel', () => {
       remote: remote.face,
     })} />)
     await waitFor(() => { expect(remote.save).not.toHaveBeenCalled() })
+    await enableSave(view)
     const save = view.container.querySelector('[data-office-save]')
     expect(save?.hasAttribute('disabled')).toBe(false)
     fireEvent.click(view.getByText(en.save))
@@ -547,6 +572,7 @@ describe('OfficePanel', () => {
       expect(label).not.toBe('')
       expect(label).not.toBe(kind)
       expect(Object.values(en)).toContain(label)
+      await enableSave(view)
       const save = view.container.querySelector('[data-office-save]')
       expect(save?.hasAttribute('disabled')).toBe(false)
     },
@@ -622,6 +648,7 @@ describe('OfficePanel', () => {
       remote: remote.face,
       onClose: close,
     })} />)
+    await enableSave(view, '[data-office-save-close]')
     fireEvent.click(await view.findByText(en.saveAndClose))
     await waitFor(() => { expect(close).toHaveBeenCalledOnce() })
   })
@@ -633,6 +660,7 @@ describe('OfficePanel', () => {
       value: { absolutePath: '/work/budget.xlsx', version: 'v1' },
       remote: remote.face,
     })} />)
+    await enableSave(view)
     fireEvent.click(await view.findByText(en.save))
     expect(await view.findByText(en['error.conflict'])).toBeDefined()
     fireEvent.click(view.getByText(en.reload))
@@ -646,6 +674,7 @@ describe('OfficePanel', () => {
       value: { absolutePath: '/work/budget.xlsx', version: 'v1' },
       remote: remote.face,
     })} />)
+    await enableSave(view)
     fireEvent.click(await view.findByText(en.save))
     expect(await view.findByText(en['error.outOfScope'])).toBeDefined()
   })

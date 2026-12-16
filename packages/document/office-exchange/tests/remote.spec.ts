@@ -20,6 +20,9 @@ import LocalOfficeExchange, { type OfficeDocumentSnapshot, type PreservedConstru
 import { unzipEntries } from './ooxml-package.ts'
 
 const FIXTURES = fileURLToPath(new URL('./fixtures/', import.meta.url))
+/** Real legacy files for the Web preview; upstream Kit fixtures and 97 filters are named in `apps/web/tests/fixtures/office/README.md`. */
+const LEGACY_DOC_FIXTURE = fileURLToPath(new URL('../../../../apps/web/tests/fixtures/office/preview.doc', import.meta.url))
+const LEGACY_PPT_FIXTURE = fileURLToPath(new URL('../../../../apps/web/tests/fixtures/office/preview.ppt', import.meta.url))
 const scope = { sessionId: SessionId('office-document-test'), workspaceRoot: '' }
 
 let ctx: Context
@@ -47,6 +50,11 @@ afterEach(async () => {
 
 async function copyFixture(name: string): Promise<string> {
   await copyFile(join(FIXTURES, name), join(root, name))
+  return name
+}
+
+async function copyLegacyFixture(source: string, name: string): Promise<string> {
+  await copyFile(source, join(root, name))
   return name
 }
 
@@ -389,24 +397,47 @@ function hashOf(bytes: Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex')
 }
 
-it('converts a legacy workbook inside the workspace root and reads it back', { timeout: 180_000 }, async (context) => {
-  const path = await copyFixture('legacy.xls')
-  const reason = await unavailableReason()
-  if (reason !== undefined) {
-    context.skip(`LibreOffice unavailable: ${reason}`)
-    return
-  }
-  const sourceBefore = await readFile(join(root, path))
-  const converted = await ctx.officeDocument.convertLegacy(scope, path, signal)
-  expect(converted.endsWith('.xlsx')).toBe(true)
-  expect(relative(root, converted).startsWith('..')).toBe(false)
-  expect((await readFile(converted)).byteLength).toBeGreaterThan(0)
+/** Legacy sources under immutability coverage, and the converted extension each one must yield. */
+const LEGACY_CONVERSIONS: readonly {
+  readonly extension: 'xls' | 'doc' | 'ppt'
+  readonly source: string
+  readonly name: string
+  readonly target: string
+}[] = [
+  { extension: 'xls', source: join(FIXTURES, 'legacy.xls'), name: 'legacy.xls', target: '.xlsx' },
+  { extension: 'doc', source: LEGACY_DOC_FIXTURE, name: 'preview.doc', target: '.docx' },
+  { extension: 'ppt', source: LEGACY_PPT_FIXTURE, name: 'preview.ppt', target: '.pptx' },
+]
 
-  const reopened = await ctx.officeDocument.read(scope, converted, signal)
-  expect(reopened.format).toBe('xlsx')
-  expect(workbookCell(reopened.snapshot, 1, 0)).toBe('Widget')
-  expect(hashOf(await readFile(join(root, path)))).toBe(hashOf(sourceBefore))
-})
+// A plain loop, not `it.each`: Vitest 4 passes only the fixture to each-case
+// callbacks, so a parametrized case has no TestContext to skip with.
+for (const { extension, source, name, target } of LEGACY_CONVERSIONS) {
+  it(`converts a legacy .${extension} source inside the workspace root and leaves it unchanged`, { timeout: 180_000 }, async (context) => {
+    const path = await copyLegacyFixture(source, name)
+    const reason = await unavailableReason()
+    if (reason !== undefined) {
+      context.skip(`LibreOffice unavailable: ${reason}`)
+      return
+    }
+    const sourceBefore = await readFile(join(root, path))
+    const converted = await ctx.officeDocument.convertLegacy(scope, path, signal)
+    expect(converted.endsWith(target)).toBe(true)
+    expect(relative(root, converted).startsWith('..')).toBe(false)
+    expect((await readFile(converted)).byteLength).toBeGreaterThan(0)
+
+    if (extension === 'xls') {
+      const reopened = await ctx.officeDocument.read(scope, converted, signal)
+      expect(reopened.format).toBe('xlsx')
+      expect(workbookCell(reopened.snapshot, 1, 0)).toBe('Widget')
+    } else if (extension === 'doc') {
+      const reopened = await ctx.officeDocument.read(scope, converted, signal)
+      expect(reopened.format).toBe('docx')
+      expect(documentStream(reopened.snapshot)).toContain('Office preview')
+    }
+    // A converted presentation stays preview-only, so only the artifact and the source hash are checked.
+    expect(hashOf(await readFile(join(root, path)))).toBe(hashOf(sourceBefore))
+  })
+}
 
 it('removes the conversion directory it created when conversion fails', async () => {
   await writeFile(join(root, 'notes.txt'), 'plain text')

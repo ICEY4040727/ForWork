@@ -10,7 +10,9 @@
 | `document_read` | `documentId` | structure summary: sheets/paragraphs/tables/cells/formulas | document closed or missing |
 | `document_edit_cells` | `documentId`, `fromVersion`, operations | new `contentVersion`, applied summary | stale version, out-of-root, unsupported feature |
 | `document_edit_paragraph` | `documentId`, `fromVersion`, operations | new `contentVersion`, applied summary | stale version, unsupported formatting |
-| `document_convert` | `path` | converted `path` | unsupported source, bound exceeded |
+| `document_convert` | `path` | converted `path` (editable copy for `.doc`/`.xls`; preview-only `.pptx` for `.ppt`) | unsupported source, `.ppt` source (converted copy is not editable), bound exceeded |
+
+A `.ppt` source is refused: `convertLegacy` produces a preview-only `.pptx`, so the tool fails as `conversion-failed` with `Conversion produced "<path>", which is not editable.` instead of returning a path.
 
 ## Preconditions
 

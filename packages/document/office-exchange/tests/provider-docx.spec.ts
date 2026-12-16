@@ -585,7 +585,7 @@ it('rejects bytes above the configured file bound', async () => {
     maxFileBytes: 8,
     maxCells: 100,
     maxConversionMs: 1_000,
-    commandTimeoutMs: 5_000,
+    commandTimeoutMs: 2_000,
     maxSourceAnchors: 100_000,
     maxSourceAnchorBytes: 8 * 1024 * 1024,
   })).rejects.toMatchObject({ code: 'too-large' })
@@ -597,7 +597,7 @@ it('rejects a document above the configured table-cell bound', async () => {
     maxFileBytes: 1_000_000,
     maxCells: 1,
     maxConversionMs: 1_000,
-    commandTimeoutMs: 5_000,
+    commandTimeoutMs: 2_000,
     maxSourceAnchors: 100_000,
     maxSourceAnchorBytes: 8 * 1024 * 1024,
   })).rejects.toMatchObject({ code: 'too-large' })
@@ -658,7 +658,7 @@ it('rejects a snapshot above the configured table-cell bound before writing', as
     maxFileBytes: 1_000_000,
     maxCells: 1,
     maxConversionMs: 1_000,
-    commandTimeoutMs: 5_000,
+    commandTimeoutMs: 2_000,
     maxSourceAnchors: 100_000,
     maxSourceAnchorBytes: 8 * 1024 * 1024,
   })).rejects.toMatchObject({ code: 'too-large' })

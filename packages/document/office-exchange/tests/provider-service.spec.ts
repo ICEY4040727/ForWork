@@ -1,4 +1,5 @@
 /** Concrete Exchange provider: file reads/writes, detection, and typed failures. */
+import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -24,6 +25,20 @@ const HEADER_IMAGE_FIXTURE = join(FIXTURES, 'preserve-header-image.docx')
 const CONTENT_CONTROL_FIXTURE = join(FIXTURES, 'preserve-content-control.docx')
 const EXCEL_TABLE_FIXTURE = join(FIXTURES, 'preserve-excel-table.xlsx')
 const LEGACY_FIXTURE = join(FIXTURES, 'legacy.xls')
+/** Real legacy files for the Web preview; upstream Kit fixtures and 97 filters are named in `apps/web/tests/fixtures/office/README.md`. */
+const LEGACY_DOC_FIXTURE = fileURLToPath(new URL('../../../../apps/web/tests/fixtures/office/preview.doc', import.meta.url))
+const LEGACY_PPT_FIXTURE = fileURLToPath(new URL('../../../../apps/web/tests/fixtures/office/preview.ppt', import.meta.url))
+
+/** Legacy sources under immutability coverage, and the converted extension each one must yield. */
+const LEGACY_CONVERSIONS: readonly {
+  readonly extension: 'xls' | 'doc' | 'ppt'
+  readonly fixture: string
+  readonly target: string
+}[] = [
+  { extension: 'xls', fixture: LEGACY_FIXTURE, target: '.xlsx' },
+  { extension: 'doc', fixture: LEGACY_DOC_FIXTURE, target: '.docx' },
+  { extension: 'ppt', fixture: LEGACY_PPT_FIXTURE, target: '.pptx' },
+]
 
 let ctx: Context
 
@@ -87,6 +102,11 @@ function countWorkbookCells(workbook: IWorkbookData): number {
 
 function removeSidecar(data: IDocumentData | IWorkbookData): void {
   delete (data as SidecarCarrier).officeExchange
+}
+
+/** SHA-256 of the source bytes, the same measure the real-engine round-trip uses. */
+function hashOf(bytes: Uint8Array): string {
+  return createHash('sha256').update(bytes).digest('hex')
 }
 
 let availability: Promise<string | undefined> | undefined
@@ -335,26 +355,39 @@ it('reads macro-enabled formats and saves them through their anchored source', a
   }
 })
 
-it('rejects a legacy workbook until conversion, then reads the converted file', { timeout: 180_000 }, async (context) => {
+it('rejects a legacy source until conversion, then reads the converted file without modifying the source', { timeout: 180_000 }, async (context) => {
   const exchange = await mount()
-  await expect(exchange.read(LEGACY_FIXTURE)).rejects.toMatchObject({ code: 'unsupported-format' })
-  await expect(exchange.detectUnsupported(LEGACY_FIXTURE)).rejects.toMatchObject({ code: 'unsupported-format' })
+  for (const { fixture } of LEGACY_CONVERSIONS) {
+    await expect(exchange.read(fixture)).rejects.toMatchObject({ code: 'unsupported-format' })
+    await expect(exchange.detectUnsupported(fixture)).rejects.toMatchObject({ code: 'unsupported-format' })
+  }
 
   const reason = await unavailableReason()
   if (reason !== undefined) {
     context.skip(`LibreOffice unavailable: ${reason}`)
     return
   }
-  const converted = await exchange.convertLegacy(LEGACY_FIXTURE)
-  try {
-    expect(converted.endsWith('.xlsx')).toBe(true)
-    expect(dirname(converted)).not.toBe(FIXTURES)
-    const result = await exchange.read(converted)
-    expect(result.format).toBe('xlsx')
-    expect(cellValue(workbookOf(result), 'Legacy', 0, 0)).toBe('Item')
-    expect(cellValue(workbookOf(result), 'Legacy', 1, 0)).toBe('Widget')
-  } finally {
-    await rm(dirname(converted), { recursive: true, force: true })
+  for (const { extension, fixture, target } of LEGACY_CONVERSIONS) {
+    const sourceBefore = await readFile(fixture)
+    const converted = await exchange.convertLegacy(fixture)
+    try {
+      expect(converted.endsWith(target)).toBe(true)
+      expect(dirname(converted)).not.toBe(FIXTURES)
+      expect((await readFile(converted)).byteLength).toBeGreaterThan(0)
+      if (extension === 'xls') {
+        const result = await exchange.read(converted)
+        expect(result.format).toBe('xlsx')
+        expect(cellValue(workbookOf(result), 'Legacy', 0, 0)).toBe('Item')
+        expect(cellValue(workbookOf(result), 'Legacy', 1, 0)).toBe('Widget')
+      } else if (extension === 'doc') {
+        const result = await exchange.read(converted)
+        expect(result.format).toBe('docx')
+      }
+      // A converted presentation stays preview-only, so only the artifact and the source hash are checked.
+      expect(hashOf(await readFile(fixture))).toBe(hashOf(sourceBefore))
+    } finally {
+      await rm(dirname(converted), { recursive: true, force: true })
+    }
   }
 })
 
@@ -468,7 +501,7 @@ it('resolves defaults through the schema and rejects invalid bounds loudly', asy
     maxFileBytes: 25 * 1024 * 1024,
     maxCells: 2_000_000,
     maxConversionMs: 60_000,
-    commandTimeoutMs: 5_000,
+    commandTimeoutMs: 2_000,
     maxSourceAnchors: 100_000,
     maxSourceAnchorBytes: 8 * 1024 * 1024,
   })

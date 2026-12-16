@@ -3,6 +3,7 @@
  * empty, or unreadable output, engine unavailability, cancellation, and the
  * configured conversion deadline.
  */
+import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -43,10 +44,10 @@ afterEach(async () => {
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true })
 })
 
-async function workspace(): Promise<{ input: string; output: string }> {
+async function workspace(extension: 'xls' | 'doc' | 'ppt' = 'xls'): Promise<{ input: string; output: string }> {
   const root = await mkdtemp(join(tmpdir(), 'dsh-office-legacy-mocked-'))
   roots.push(root)
-  const input = join(root, 'report.xls')
+  const input = join(root, `report.${extension}`)
   await writeFile(input, 'legacy bytes')
   return { input, output: join(root, 'converted') }
 }
@@ -71,6 +72,11 @@ async function failureOf(operation: Promise<unknown>): Promise<OfficeExchangeErr
     return error
   }
   throw new Error('expected the conversion to reject')
+}
+
+/** SHA-256 of the source bytes, the same measure the real-engine round-trip uses. */
+function hashOf(bytes: Uint8Array): string {
+  return createHash('sha256').update(bytes).digest('hex')
 }
 
 it('reports a conversion that produced no output file', async () => {
@@ -198,13 +204,28 @@ it('aborts a conversion that outlives maxConversionMs and leaves the source unch
   expect(mocks.createConverter).toHaveBeenCalledWith({ timeoutMs: 20 })
 })
 
-it('converts a small file under the default config', async () => {
-  mocks.createConverter.mockResolvedValue(engine(async (outputPath) => { await writeFile(outputPath, 'converted') }))
-  const { input, output } = await workspace()
+// A plain loop, not `it.each`: Vitest 4 passes only the fixture to each-case
+// callbacks, so a parametrized case has no TestContext to reach.
+const LEGACY_CONVERSIONS: readonly {
+  readonly extension: 'xls' | 'doc' | 'ppt'
+  readonly target: string
+}[] = [
+  { extension: 'xls', target: 'report.xlsx' },
+  { extension: 'doc', target: 'report.docx' },
+  { extension: 'ppt', target: 'report.pptx' },
+]
 
-  const converted = await convertLegacyFile(input, output, { config })
+for (const { extension, target } of LEGACY_CONVERSIONS) {
+  it(`converts a small .${extension} file under the default config without modifying the source`, async () => {
+    mocks.createConverter.mockResolvedValue(engine(async (outputPath) => { await writeFile(outputPath, 'converted') }))
+    const { input, output } = await workspace(extension)
+    const sourceBefore = await readFile(input)
 
-  expect(converted).toBe(join(output, 'report.xlsx'))
-  expect(await readFile(converted, 'utf8')).toBe('converted')
-  expect(mocks.createConverter).toHaveBeenCalledWith({ timeoutMs: config.maxConversionMs })
-})
+    const converted = await convertLegacyFile(input, output, { config })
+
+    expect(converted).toBe(join(output, target))
+    expect(await readFile(converted, 'utf8')).toBe('converted')
+    expect(hashOf(await readFile(input))).toBe(hashOf(sourceBefore))
+    expect(mocks.createConverter).toHaveBeenCalledWith({ timeoutMs: config.maxConversionMs })
+  })
+}

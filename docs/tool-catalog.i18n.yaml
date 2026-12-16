@@ -9,8 +9,8 @@
   en: 6cc2cd9ced70bb09
   zh: 1c0e6cb4ba2ed637
 /tool-schema-catalog/tool-package-map:
-  en: 76917e62166c2bc1
-  zh: 9c7388a1f5977d23
+  en: 79a0efcec33be478
+  zh: a920cead8e8c154d
 /tool-schema-catalog/forwork-plugin-manager:
   en: f2ce2536c6fa8aa9
   zh: f2ce2536c6fa8aa9
@@ -191,15 +191,24 @@
 /tool-schema-catalog/forwork-tool-office/document-convert:
   en: 666e7247241482ac
   zh: 7446b33b1e97e0e3
+/tool-schema-catalog/forwork-tool-office/document-create:
+  en: 4ce73eaa8c6ceb05
+  zh: 721ffaf6275922ef
 /tool-schema-catalog/forwork-tool-office/document-edit-cells:
   en: f6b680e4cc4396c8
   zh: ba8bc84555f06b9d
 /tool-schema-catalog/forwork-tool-office/document-edit-paragraph:
   en: 9105820c5f8771bd
   zh: c308521877ae448a
+/tool-schema-catalog/forwork-tool-office/document-export-pdf:
+  en: cde61f8c9bdc24a5
+  zh: eb60f97ec25e030d
 /tool-schema-catalog/forwork-tool-office/document-read:
-  en: bd3b929b15ac1501
-  zh: 661838bd5b6942ad
+  en: eb9421645c8630f2
+  zh: 3886dfd527e695a2
+/tool-schema-catalog/forwork-tool-office/document-read-saved:
+  en: 248be8bb88c16e04
+  zh: ba782fbc73c8aa37
 /tool-schema-catalog/forwork-tool-schedule:
   en: bdabee48c6768e0e
   zh: bdabee48c6768e0e

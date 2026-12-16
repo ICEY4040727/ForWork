@@ -21,18 +21,23 @@
 
 ```ts
 type CommandResult =
-  | { status: 'applied'; snapshot: OfficeDocumentSnapshot }
+  | { status: 'read'; snapshot: OfficeDocumentSnapshot; contentVersion: number }
+  | { status: 'applied'; snapshot: OfficeDocumentSnapshot; contentVersion: number }
   | { status: 'pending-edits' }
   | { status: 'conflict'; currentVersion: number }
   | { status: 'unsupported-feature'; features: readonly UnsupportedFeature[] }
   | { status: 'document-not-open' }
+
+type CommandOutcome = CommandResult | { status: 'timeout' }
 ```
 
+- `read` carries the live snapshot and its current content version; the Host returns the structure summary and writes nothing.
 - `applied` carries the post-command snapshot; the Host serializes it, persists with one version-guarded save (the only version bump), then appends `document/edit` with `actor = agent` and the inverse.
 - `pending-edits` means the live unit has unsaved user edits; the Host writes nothing and returns the tool error.
 - `conflict` means the live version differs from `fromVersion`; the Host writes nothing.
 - `unsupported-feature` means applying or saving would drop content; the Host writes nothing.
 - `document-not-open` means no live editor target was registered, or the registered target's unit was gone; the Host writes nothing.
+- `timeout` is the Host-side outcome when a registered target stays silent past `commandTimeoutMs`; the tool fails with `timeout` and writes nothing.
 
 ## Read
 
