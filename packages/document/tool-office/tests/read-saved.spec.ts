@@ -14,7 +14,7 @@ import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
-import { FsError } from '@forwork/fs'
+import { FsError, FsVersion } from '@forwork/fs'
 import type { FsInfo } from '@forwork/fs'
 import {
   OfficeExchangeError,
@@ -39,6 +39,7 @@ import {
   savedWorkbookSummary,
 } from '../src/read-saved.ts'
 import type {
+  SavedCellEntry,
   SavedDocumentContent,
   SavedDocumentSummary,
   SavedWorkbookSummary,
@@ -73,10 +74,64 @@ afterEach(async () => {
   await disposeHarness(h)
 })
 
+/** Whether a JSON value is a plain object. */
+function isJsonObject(value: unknown): value is Record<string, JsonValue> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 /** Narrow a JSON value to a plain object. */
 function objectOf(value: JsonValue | undefined): Record<string, JsonValue> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Error('expected a JSON object')
+  if (!isJsonObject(value)) throw new Error('expected a JSON object')
   return value
+}
+
+/** Whether a JSON value is an array of strings. */
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item: unknown) => typeof item === 'string')
+}
+
+/** Whether a JSON value is one saved workbook cell preview entry. */
+function isCellEntry(value: unknown): value is SavedCellEntry {
+  if (!isJsonObject(value)) return false
+  const cell = value['value']
+  const formula = value['formula']
+  return typeof value['sheet'] === 'string'
+    && typeof value['row'] === 'number'
+    && typeof value['column'] === 'number'
+    && (cell === undefined || typeof cell === 'string' || typeof cell === 'number' || typeof cell === 'boolean')
+    && (formula === undefined || typeof formula === 'string')
+}
+
+/** Whether a JSON value is a bounded workbook summary. */
+function isWorkbookSummary(value: unknown): value is SavedWorkbookSummary {
+  if (!isJsonObject(value)) return false
+  const cells = value['cells']
+  return isStringArray(value['sheets'])
+    && typeof value['totalCells'] === 'number'
+    && Array.isArray(cells)
+    && cells.every(isCellEntry)
+}
+
+/** Whether a JSON value is a bounded document summary. */
+function isDocumentSummary(value: unknown): value is SavedDocumentSummary {
+  if (!isJsonObject(value)) return false
+  return isStringArray(value['paragraphs']) && typeof value['totalParagraphs'] === 'number'
+}
+
+/** Whether a JSON value is an accepted saved-document read result. */
+function isSavedDocumentContent(value: unknown): value is SavedDocumentContent {
+  if (!isJsonObject(value)) return false
+  const format = value['format']
+  const workbook = value['workbook']
+  const document = value['document']
+  return typeof value['path'] === 'string'
+    && (format === 'xlsx' || format === 'xlsm' || format === 'docx' || format === 'docm')
+    && typeof value['bytes'] === 'number'
+    && isStringArray(value['unsupported'])
+    && isStringArray(value['preserved'])
+    && typeof value['truncated'] === 'boolean'
+    && (workbook === undefined || isWorkbookSummary(workbook))
+    && (document === undefined || isDocumentSummary(document))
 }
 
 /** Assemble the real Host seams behind a `DocumentToolCall`. */
@@ -146,7 +201,10 @@ async function accepted(
 ): Promise<SavedDocumentContent> {
   const value = await readThroughTool(path, extra)
   expect(value['status'], JSON.stringify(value)).toBe('ok')
-  return value as unknown as SavedDocumentContent
+  if (!isSavedDocumentContent(value)) {
+    throw new Error(`expected an accepted saved-file read, got ${JSON.stringify(value)}`)
+  }
+  return value
 }
 
 /** Execute one saved-file read and require a structured refusal. */
@@ -408,7 +466,12 @@ describe('document_read_saved document summaries', () => {
 
 describe('document_read_saved summary shaping', () => {
   it('keeps true totals, skips style-only cells, and fills sheet-name defaults', () => {
-    const data = {
+    const data: WorkbookData = {
+      id: 'shaping',
+      name: 'Shaping',
+      appVersion: '1.4.0',
+      locale: 'enUS' as WorkbookData['locale'],
+      styles: {},
       sheetOrder: ['first', 'missing', 'second'],
       sheets: {
         first: {
@@ -425,7 +488,7 @@ describe('document_read_saved summary shaping', () => {
         },
         second: {},
       },
-    } as unknown as WorkbookData
+    }
 
     const shaped = savedWorkbookSummary(data, 10)
 
@@ -446,28 +509,47 @@ describe('document_read_saved summary shaping', () => {
   })
 
   it('shapes declared, derived, absent, and empty paragraph boundaries', () => {
-    const absent = savedDocumentSummary({} as unknown as DocumentData, 10)
+    const absent = savedDocumentSummary({
+      id: 'absent',
+      documentStyle: {},
+    } satisfies DocumentData, 10)
     expect(absent).toEqual({ document: { paragraphs: [], totalParagraphs: 0 }, truncated: false })
 
-    const derived = savedDocumentSummary({ body: { dataStream: 'one\r\ntwo\n' } } as unknown as DocumentData, 1)
+    const derived = savedDocumentSummary({
+      id: 'derived',
+      documentStyle: {},
+      body: { dataStream: 'one\r\ntwo\n' },
+    } satisfies DocumentData, 1)
     expect(derived.document).toEqual({ paragraphs: ['one'], totalParagraphs: 2 })
     expect(derived.truncated).toBe(true)
 
     const emptyDeclared = savedDocumentSummary({
+      id: 'empty-declared',
+      documentStyle: {},
       body: { dataStream: 'x\ry\n', paragraphs: [] },
-    } as unknown as DocumentData, 10)
+    } satisfies DocumentData, 10)
     expect(emptyDeclared.document).toEqual({ paragraphs: ['x', 'y'], totalParagraphs: 2 })
     expect(emptyDeclared.truncated).toBe(false)
 
     const declared = savedDocumentSummary({
-      body: { dataStream: 'A\rB\r\n', paragraphs: [{ startIndex: 1 }, { startIndex: 3 }] },
-    } as unknown as DocumentData, 10)
+      id: 'declared',
+      documentStyle: {},
+      body: {
+        dataStream: 'A\rB\r\n',
+        paragraphs: [
+          { startIndex: 1, paragraphId: 'p1' },
+          { startIndex: 3, paragraphId: 'p2' },
+        ],
+      },
+    } satisfies DocumentData, 10)
     expect(declared.document).toEqual({ paragraphs: ['A', 'B'], totalParagraphs: 2 })
   })
 
   it('reports the observed byte size and falls back to zero', () => {
-    expect(reportedSize({ version: 'v', type: 'file', size: 42 } as unknown as FsInfo)).toBe(42)
-    expect(reportedSize({ version: 'v', type: 'file' } as unknown as FsInfo)).toBe(0)
+    const observed: FsInfo = { version: FsVersion('v'), type: 'file', size: 42 }
+    const sizeUnreported: FsInfo = { version: FsVersion('v'), type: 'file' }
+    expect(reportedSize(observed)).toBe(42)
+    expect(reportedSize(sizeUnreported)).toBe(0)
   })
 })
 
@@ -618,11 +700,12 @@ describe('document_read_saved refusals', () => {
 
   it('refuses a package whose parsed kind disagrees with its extension', async () => {
     const path = await h.copy('roundtrip.docx')
-    vi.spyOn(h.exchange, 'read').mockResolvedValueOnce({
+    const conflicting: ExchangeReadResult = {
       format: 'docx',
-      snapshot: { kind: 'workbook', data: {} },
+      snapshot: buildWorkbookSnapshot({ sheets: [{ name: 'Sheet1' }] }),
       unsupported: [],
-    } as unknown as ExchangeReadResult)
+    }
+    vi.spyOn(h.exchange, 'read').mockResolvedValueOnce(conflicting)
 
     const refusal = await refusalOf(path)
 
@@ -757,7 +840,7 @@ describe('document_read_saved tool surface', () => {
       type: 'object',
       required: ['path'],
       properties: {
-        path: { type: 'string', description: expect.stringContaining('.xlsx, .xlsm, .docx, or .docm') as unknown },
+        path: { type: 'string', description: expect.stringContaining('.xlsx, .xlsm, .docx, or .docm') as string },
         maxCells: { type: 'integer' },
         maxParagraphs: { type: 'integer' },
       },

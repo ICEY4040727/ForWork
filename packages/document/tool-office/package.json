@@ -44,6 +44,11 @@
     "@forwork/session": "workspace:*",
     "@forwork/tools": "workspace:*"
   },
+  "peerDependenciesMeta": {
+    "@forwork/office-to-pdf": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@forwork/cordis": "workspace:~",
     "@forwork/agent": "workspace:*",

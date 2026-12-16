@@ -115,7 +115,7 @@ packages/client/ui-office-editor/
 ├── tsconfig.client.json                       # reference to ../ui-sidebar-documentpreview/tsconfig.client.json
 └── tests/
     ├── legacy-notice-seat.spec.tsx            # seat renders and dismisses through the real store
-    ├── notice-lifecycle.spec.ts               # close pruning without races
+    ├── notice-lifecycle.client.spec.ts        # close pruning without races
     └── plugin registration spec (existing)    # contribution name, id, locale, inject face
 
 apps/web/tests/document-preview.e2e.ts         # legacy .ppt block: banner visible, named source, dismissible

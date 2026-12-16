@@ -13,7 +13,7 @@ import { basename, dirname, join } from 'node:path'
 import type { FsErrorCode } from '@forwork/fs'
 import { FsError } from '@forwork/fs'
 import { OfficeExchangeError } from '@forwork/office-exchange'
-import type { OfficeDocumentSnapshot, SheetPayload } from '@forwork/office-exchange'
+import type { OfficeDocumentSnapshot } from '@forwork/office-exchange'
 import type { ToolRunContext } from '@forwork/tools'
 import type { JsonValue } from '@forwork/util-values'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -96,6 +96,11 @@ async function create(
   options: CallOptions = {},
 ): Promise<OfficeToolResult<CreateDocumentOutput>> {
   return await createDocument(callOf(options), input)
+}
+
+/** Forward a deliberately malformed input to the tool's runtime validation. */
+function rawInput(input: unknown): CreateDocumentInput {
+  return input as CreateDocumentInput
 }
 
 /** Narrow a result to a refusal. */
@@ -426,9 +431,9 @@ describe('document_create refusals', () => {
   })
 
   it('propagates an unexpected producer failure instead of misclassifying it', async () => {
-    const sheets = [null as unknown as SheetPayload]
+    const sheets = [null]
 
-    await expect(create({ path: 'broken.xlsx', sheets })).rejects.toThrow(TypeError)
+    await expect(create(rawInput({ path: 'broken.xlsx', sheets }))).rejects.toThrow(TypeError)
     expect(await listRoot()).toEqual([])
     expect(h.writeIntents).toEqual([])
   })

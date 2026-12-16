@@ -63,10 +63,11 @@ const CITATION_LINES = [
 /** The published citation's author field is part of the same citation. */
 const CITATION_AUTHOR_LINES = ['author={DeepSeek-AI}'] as const
 
-/** The user-visible default workspace directory keeps its current name until a
- * data migration renames it; see the exceptions note. */
+/** The user-visible default workspace directory and the pre-ForWork directory
+ * renamed in place by its data migration; see the exceptions note. */
 const WORKSPACE_DIRECTORY_LINES = [
   "paths.join(directory, 'deepseek-harness', DEFAULT_WORKSPACE_DIRECTORY)",
+  "const LEGACY_WORKSPACE_PARENT_DIRECTORY = 'deepseek-harness'",
   '`<Documents>/deepseek-harness`',
 ] as const
 

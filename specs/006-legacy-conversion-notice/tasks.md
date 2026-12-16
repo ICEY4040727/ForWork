@@ -110,7 +110,7 @@ These may run in parallel once T004–T009 are in place.
       empty store renders nothing; a record renders the source-naming banner; dismissal writes
       `dismissed: true` to the shared store and removes the banner; the office panel bound to the
       same store then shows none (SC-001, SC-002).
-- [x] T011 [P] [US1] Add `packages/client/ui-office-editor/tests/notice-lifecycle.spec.ts`:
+- [x] T011 [P] [US1] Add `packages/client/ui-office-editor/tests/notice-lifecycle.client.spec.ts`:
       the first snapshot forgets nothing; an address still open keeps its record; an address that
       leaves the inventory is forgotten; unsubscribing stops further pruning (US1 #5).
 - [x] T012 [P] [US1] Update `packages/client/ui-office-editor/tests/editor.spec.tsx`: the
@@ -219,7 +219,7 @@ untouched (`legacy-open.spec.tsx`, `legacy-notice.spec.tsx` stay green unmodifie
 
 ```text
 Task: "Seat spec in packages/client/ui-office-editor/tests/legacy-notice-seat.spec.tsx"
-Task: "Lifecycle spec in packages/client/ui-office-editor/tests/notice-lifecycle.spec.ts"
+Task: "Lifecycle spec in packages/client/ui-office-editor/tests/notice-lifecycle.client.spec.ts"
 Task: "Registration expectation in packages/client/ui-office-editor/tests/editor.spec.tsx"
 Task: "Office-body stub in packages/client/ui-sidebar-documentpreview/tests/renderer-loading.client.spec.tsx"
 Task: "Face spec in packages/client/ui-office-editor/tests/face.client.spec.ts"

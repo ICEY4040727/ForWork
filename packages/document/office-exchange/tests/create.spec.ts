@@ -50,12 +50,22 @@ function expectInvalid(callback: () => unknown, message: string | RegExp): void 
   expect(callback).toThrow(message)
 }
 
+/** Forward a deliberately malformed payload to a builder's runtime validation. */
+function rawWorkbook(payload: unknown): WorkbookPayload {
+  return payload as WorkbookPayload
+}
+
+/** Forward a deliberately malformed payload to a builder's runtime validation. */
+function rawDocument(payload: unknown): DocumentPayload {
+  return payload as DocumentPayload
+}
+
 const FORBIDDEN_NAME_CHARACTERS = ['[', ']', ':', '*', '?', '/', '\\'] as const
 
 it('refuses a workbook without sheets', () => {
   expectInvalid(() => buildWorkbookSnapshot({ sheets: [] }), /at least one sheet/i)
   expectInvalid(
-    () => buildWorkbookSnapshot({ sheets: undefined } as unknown as WorkbookPayload),
+    () => buildWorkbookSnapshot(rawWorkbook({ sheets: undefined })),
     /at least one sheet/i,
   )
 })
@@ -74,7 +84,7 @@ it('refuses duplicate sheet names case-insensitively', () => {
 it('refuses an empty or non-string sheet name', () => {
   expectInvalid(() => buildWorkbookSnapshot({ sheets: [{ name: '' }] }), /at least 1 character/i)
   expectInvalid(
-    () => buildWorkbookSnapshot({ sheets: [{ name: 7 } as unknown as { name: string }] }),
+    () => buildWorkbookSnapshot(rawWorkbook({ sheets: [{ name: 7 }] })),
     /at least 1 character/i,
   )
 })
@@ -161,9 +171,9 @@ it('refuses a malformed A1 coordinate', () => {
 
 it('refuses a non-string cell coordinate', () => {
   expectInvalid(
-    () => buildWorkbookSnapshot({
-      sheets: [{ name: 'Sheet1', cells: [{ cell: 7 as unknown as string, value: 1 }] }],
-    }),
+    () => buildWorkbookSnapshot(rawWorkbook({
+      sheets: [{ name: 'Sheet1', cells: [{ cell: 7, value: 1 }] }],
+    })),
     'Cell 7 is not a valid A1 coordinate',
   )
 })
@@ -249,11 +259,11 @@ it('refuses a paragraph containing the literal \\x1A control character', () => {
 
 it('refuses a non-string paragraph and a missing paragraphs array', () => {
   expectInvalid(
-    () => buildDocumentSnapshot({ paragraphs: ['ok', 7] } as unknown as DocumentPayload),
+    () => buildDocumentSnapshot(rawDocument({ paragraphs: ['ok', 7] })),
     /paragraph 2 contains a forbidden control character/i,
   )
   expectInvalid(
-    () => buildDocumentSnapshot({ paragraphs: undefined } as unknown as DocumentPayload),
+    () => buildDocumentSnapshot(rawDocument({ paragraphs: undefined })),
     /requires a paragraphs array/i,
   )
 })
