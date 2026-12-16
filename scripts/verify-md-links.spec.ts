@@ -141,4 +141,28 @@ describe('findViolations fragments', () => {
     const root = layout({ 'a.md': '# A\n\n[ghost](missing.md#anything)\n' })
     expect(violationsIn(root, 'a.md')).toEqual([{ url: 'missing.md#anything', reason: 'target' }])
   })
+
+  it('skips missing targets under retired agent-note buckets while checking other targets and existing fragments', () => {
+    const root = layout({
+      'docs/guide.md': [
+        '[impl](../.agents/notes/implemented/foo.md#sec)',
+        '[arch](../.agents/notes/archived/bar.md)',
+        '[prop](../.agents/notes/proposed/baz.md)',
+        '[rej](../.agents/notes/rejected/qux.md)',
+        '[kept-ok](../.agents/notes/implemented/kept.md#real)',
+        '[kept-bad](../.agents/notes/implemented/kept.md#missing)',
+        '[notes-readme](../.agents/notes/README.md)',
+        '[notes-agents](../.agents/notes/AGENTS.md)',
+        '[doc-missing](missing.md)',
+        '',
+      ].join('\n'),
+      '.agents/notes/implemented/kept.md': '# Kept\n\n## Real\n',
+    })
+    expect(violationsIn(root, 'docs/guide.md')).toEqual([
+      { url: '../.agents/notes/implemented/kept.md#missing', reason: 'anchor' },
+      { url: '../.agents/notes/README.md', reason: 'target' },
+      { url: '../.agents/notes/AGENTS.md', reason: 'target' },
+      { url: 'missing.md', reason: 'target' },
+    ])
+  })
 })

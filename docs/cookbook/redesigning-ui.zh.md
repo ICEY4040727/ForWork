@@ -8,7 +8,7 @@ description: "从界面清单到视觉验收完成一次 UI 重新设计：阶�
 
 ## 概览
 
-当一项改动替换或重构已发布的 UI 时使用本手册——新的桌面 frame、不同的信息架构或导航模型，或覆盖全产品的视觉语言。它是[重新设计阶段](../../.agents/skills/dsh-client-ui-ux/references/redesign-workflow.md)的执行配套；该参考拥有规则、产物与退出标准，本页说明如何执行每个阶段，以及负责人在每个阶段决定什么。局部改动走 [UI 改动流程](../../.agents/skills/dsh-client-ui-ux/SKILL.md#required-review-loop)；明确要求的审查使用[审查手册](reviewing-ui-design.zh.md)。
+当一项改动替换或重构已发布的 UI 时使用本手册——新的桌面 frame、不同的信息架构或导航模型，或覆盖全产品的视觉语言。它是[重新设计阶段](../../.agents/skills/forwork-client-ui-ux/references/redesign-workflow.md)的执行配套；该参考拥有规则、产物与退出标准，本页说明如何执行每个阶段，以及负责人在每个阶段决定什么。局部改动走 [UI 改动流程](../../.agents/skills/forwork-client-ui-ux/SKILL.md#required-review-loop)；明确要求的审查使用[审查手册](reviewing-ui-design.zh.md)。
 
 这套顺序之所以存在，是因为重新设计没有可参照的页面。每个早期界面都会成为先例，因此代价最高的错误都发生在早期：在选定方向前给大量界面上样式、把旧布局重建成旧样子而不是重新设计信息架构，或把设计画板当作真实客户端可用的证据。这些阶段让此类错误能以较低成本被发现。
 
@@ -33,7 +33,7 @@ description: "从界面清单到视觉验收完成一次 UI 重新设计：阶�
 
 | 改动 | 流程 |
 |---|---|
-| 文案、图标、颜色、间距或单个控件的局部布局 | [UI 改动流程](../../.agents/skills/dsh-client-ui-ux/SKILL.md#required-review-loop) |
+| 文案、图标、颜色、间距或单个控件的局部布局 | [UI 改动流程](../../.agents/skills/forwork-client-ui-ux/SKILL.md#required-review-loop) |
 | 在现有 frame 内重构一个页面或一组组件 | 轻量路径，并在风险需要时补充[审查证据](reviewing-ui-design.zh.md) |
 | 新 frame、新区域、导航模型或信息架构 | 阶段 0–5 |
 | 在已发布界面上新增或替换设计语言 | 阶段 0–5，阶段 3 扩展到每个受影响的组件族 |
@@ -116,7 +116,7 @@ description: "从界面清单到视觉验收完成一次 UI 重新设计：阶�
 | 焦点、悬停、禁用与减少动效 | 它们是运行时状态，不是图片 |
 | 滚动约束、浮层裁切与视口适配 | 它们取决于真实 DOM 与窗口 |
 
-在实际的浏览器或 Electron 外壳中，以生产宽度、明暗两套主题运行客户端，并用[最低检查要求](../../.agents/skills/dsh-client-ui-ux/SKILL.md#minimum-checks-for-affected-ui)检查受影响状态。从这一刻起，运行中的客户端就是参照；设计画板成为历史产物。
+在实际的浏览器或 Electron 外壳中，以生产宽度、明暗两套主题运行客户端，并用[最低检查要求](../../.agents/skills/forwork-client-ui-ux/SKILL.md#minimum-checks-for-affected-ui)检查受影响状态。从这一刻起，运行中的客户端就是参照；设计画板成为历史产物。
 
 完成标准：外壳可以运行，没有引入字面颜色或几何值，并且上述事实已在真实客户端中验证。
 
@@ -156,11 +156,11 @@ description: "从界面清单到视觉验收完成一次 UI 重新设计：阶�
 <a id="further-exploration"></a>
 ## 延伸阅读
 
-- [重新设计阶段](../../.agents/skills/dsh-client-ui-ux/references/redesign-workflow.md) — 规范性阶段、退出标准、决策协议与工具角色。
+- [重新设计阶段](../../.agents/skills/forwork-client-ui-ux/references/redesign-workflow.md) — 规范性阶段、退出标准、决策协议与工具角色。
 - [审查手册](reviewing-ui-design.zh.md) — 覆盖记录、发现与视觉证据。
 - [UI 设计原则与审查案例](../ui-design-review-cases.zh.md) — 每个阶段审查所适用的判断标准。
 - [Web UI 样式参考](../web-styling.zh.md) — 令牌、材质与组件复用。
-- [响应式 UI](../../.agents/skills/dsh-responsive-ui/SKILL.md) — 宽度、输入与折叠规则。
+- [响应式 UI](../../.agents/skills/forwork-responsive-ui/SKILL.md) — 宽度、输入与折叠规则。
 
 <a id="dev-note"></a>
 ## 开发备注

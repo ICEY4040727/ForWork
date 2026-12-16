@@ -47,8 +47,6 @@ pnpm forwork web
 ## 社区与支持
 
 - 通过 [GitHub Discussions](https://github.com/ICEY4040727/ForWork/discussions) 提交反馈或 bug 报告。
-- 为你的插件仓库添加 [`dsh-plugin`](https://github.com/topics/dsh-plugin) 话题，便于被发现。
-- 欢迎加入 ForWork 企微群！扫描下方二维码填写入群问卷，小助手会定期发送入群邀请。
 
 ## 参与贡献
 
@@ -61,18 +59,6 @@ pnpm forwork web
 `pnpm run dev:web` 会在一个终端里完成构建、启动，并在源码修改时重建 client bundle；`make help` 列出 Web 与 Desktop 对应的 Make target。完整表格见开发指南的「应用命令」一节。
 
 面向 agent：请遵循 [AGENTS.md](AGENTS.md)。
-
-## 引用
-
-```bibtex
-@misc{deepseek-harness2026,
-  title={ForWork: Everything is a Plugin},
-  author={DeepSeek-AI},
-  year={2026},
-  publisher={GitHub},
-  howpublished={\url{https://github.com/deepseek-ai/deepseek-harness}},
-}
-```
 
 ## 许可证
 

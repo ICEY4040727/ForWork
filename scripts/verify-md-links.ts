@@ -33,9 +33,19 @@ function isAgentNotePath(path: string): boolean {
   return path.replaceAll('\\', '/').startsWith('.agents/notes/')
 }
 
+const RETIRED_AGENT_NOTE_DIR = /^\.agents\/notes\/(?:archived|implemented|proposed|rejected)\//
+
+/**
+ * True for paths under the four `.agents/notes/` directories archived to local
+ * git tag `archive/dsh-agent-notes-2026-12-16`.
+ */
+function isRetiredAgentNoteTarget(path: string): boolean {
+  return RETIRED_AGENT_NOTE_DIR.test(path.replaceAll('\\', '/'))
+}
+
 /**
  * Discover authored Markdown sources, deduplicating symlinks.
- * Files under `.agents/notes/` (including archived notes) are excluded as sources, but links to them remain checked.
+ * Files under `.agents/notes/` are excluded as sources; links to existing notes and root `.agents/notes/*.md` files remain checked.
  * @param scanRoot - absolute repository root; pass the same root to findViolations for matching diagnostics.
  * @returns forward-slash source paths relative to scanRoot.
  */
@@ -209,7 +219,10 @@ export function markdownLinkCache(): MarkdownLinkCache {
  * relative target that does not exist, or a fragment onto a Markdown file
  * (same-file `#anchor` links included) that names no heading slug or explicit
  * `<a id>` there. Fragments onto non-Markdown targets (`file.ts#L10`) carry
- * renderer-owned semantics and are not judged.
+ * renderer-owned semantics and are not judged. Missing targets resolving under
+ * `.agents/notes/{archived,implemented,proposed,rejected}/` (archived at local
+ * git tag `archive/dsh-agent-notes-2026-12-16`) are skipped; existing files and
+ * their fragments, plus `.agents/notes/*.md`, remain checked.
  * @param absPath - absolute path of the Markdown source to scan.
  * @param cache - parses and target probes shared across files for cross-link checks.
  * @param scanRoot - repository root violations are reported relative to.
@@ -228,6 +241,8 @@ export function findViolations(
     const target = pathPart(url)
     const resolved = target === '' ? absPath : resolve(dir, target)
     if (!cache.exists(resolved)) {
+      // Retired upstream Agent Notes live at local git tag `archive/dsh-agent-notes-2026-12-16`.
+      if (isRetiredAgentNoteTarget(relative(scanRoot, resolved))) continue
       out.push({ file, line, url, reason: 'target' })
       continue
     }

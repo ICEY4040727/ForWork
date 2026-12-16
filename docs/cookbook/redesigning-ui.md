@@ -8,7 +8,7 @@ English | [中文](redesigning-ui.zh.md)
 
 ## Summary
 
-Use this cookbook when a change replaces or restructures shipped UI — a new desktop frame, a different information architecture or navigation model, or a product-wide visual language. It is the execution companion to the [redesign stages](../../.agents/skills/dsh-client-ui-ux/references/redesign-workflow.md); that reference owns the rules, artifacts and exit criteria, and this page explains how to run each stage and what the owner is deciding. Local changes follow the [UI change workflow](../../.agents/skills/dsh-client-ui-ux/SKILL.md#required-review-loop); an explicitly requested review uses the [review cookbook](reviewing-ui-design.md).
+Use this cookbook when a change replaces or restructures shipped UI — a new desktop frame, a different information architecture or navigation model, or a product-wide visual language. It is the execution companion to the [redesign stages](../../.agents/skills/forwork-client-ui-ux/references/redesign-workflow.md); that reference owns the rules, artifacts and exit criteria, and this page explains how to run each stage and what the owner is deciding. Local changes follow the [UI change workflow](../../.agents/skills/forwork-client-ui-ux/SKILL.md#required-review-loop); an explicitly requested review uses the [review cookbook](reviewing-ui-design.md).
 
 The sequence exists because a redesign has no reference page. Every early screen becomes a precedent, so the expensive mistakes happen early: styling many screens before choosing a direction, rebuilding the old layout instead of redesigning the information architecture, or treating a design board as proof that the real client works. The stages make those mistakes cheap to catch.
 
@@ -33,7 +33,7 @@ Classify the change before choosing a process. The stages apply only when the st
 
 | Change | Process |
 |---|---|
-| Copy, icon, color, spacing or one control's local layout | [UI change workflow](../../.agents/skills/dsh-client-ui-ux/SKILL.md#required-review-loop) |
+| Copy, icon, color, spacing or one control's local layout | [UI change workflow](../../.agents/skills/forwork-client-ui-ux/SKILL.md#required-review-loop) |
 | One page or component family restructured inside the existing frame | Lightweight path plus [review evidence](reviewing-ui-design.md) when the risk warrants it |
 | New frame, regions, navigation model or information architecture | Stages 0–5 |
 | New or replaced design language across shipped surfaces | Stages 0–5, with Stage 3 expanded to every affected family |
@@ -116,7 +116,7 @@ Implement the frame, the hero screen and the archetypes with the real owners: `u
 | Focus, hover, disabled and reduced motion | They are runtime states, not pictures |
 | Scroll containment, overlay clipping and viewport fit | They depend on the real DOM and window |
 
-Run the client in the actual browser or Electron shell at production width, in both themes, and inspect the affected states with the [minimum checks](../../.agents/skills/dsh-client-ui-ux/SKILL.md#minimum-checks-for-affected-ui). From this point the running client is the reference; design boards become historical artifacts.
+Run the client in the actual browser or Electron shell at production width, in both themes, and inspect the affected states with the [minimum checks](../../.agents/skills/forwork-client-ui-ux/SKILL.md#minimum-checks-for-affected-ui). From this point the running client is the reference; design boards become historical artifacts.
 
 Done when the shell runs, no literal colors or geometry values were introduced, and the facts above are verified in the real client.
 
@@ -156,11 +156,11 @@ Done when every inventory surface is verified in its new seat, the machine check
 <a id="further-exploration"></a>
 ## Further Exploration
 
-- [Redesign stages](../../.agents/skills/dsh-client-ui-ux/references/redesign-workflow.md) — the normative stages, exit criteria, decision protocol and tool roles.
+- [Redesign stages](../../.agents/skills/forwork-client-ui-ux/references/redesign-workflow.md) — the normative stages, exit criteria, decision protocol and tool roles.
 - [Review cookbook](reviewing-ui-design.md) — coverage records, findings and visual evidence.
 - [UI design principles and review cases](../ui-design-review-cases.md) — the judgment criteria each stage's review applies.
 - [Web UI style reference](../web-styling.md) — tokens, materials and component reuse.
-- [Responsive UI](../../.agents/skills/dsh-responsive-ui/SKILL.md) — width, input and collapse rules.
+- [Responsive UI](../../.agents/skills/forwork-responsive-ui/SKILL.md) — width, input and collapse rules.
 
 <a id="dev-note"></a>
 ## Dev Note

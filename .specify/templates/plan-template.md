@@ -44,7 +44,7 @@
 
 ## UI Redesign Gate
 
-> **Fill ONLY when the feature replaces or restructures shipped UI** — a new frame, a different information architecture or navigation model, or a product-wide visual language. Local UI changes use the lightweight path in the [client UI skill](../../.agents/skills/dsh-client-ui-ux/SKILL.md); delete this section otherwise. Stage definitions and exit criteria live in the [redesign stages](../../.agents/skills/dsh-client-ui-ux/references/redesign-workflow.md).
+> **Fill ONLY when the feature replaces or restructures shipped UI** — a new frame, a different information architecture or navigation model, or a product-wide visual language. Local UI changes use the lightweight path in the [client UI skill](../../.agents/skills/forwork-client-ui-ux/SKILL.md); delete this section otherwise. Stage definitions and exit criteria live in the [redesign stages](../../.agents/skills/forwork-client-ui-ux/references/redesign-workflow.md).
 
 | Record | Value |
 |---|---|

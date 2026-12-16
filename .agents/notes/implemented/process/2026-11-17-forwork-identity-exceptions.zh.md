@@ -47,6 +47,14 @@ Status: implemented
 
 另有若干产物是出于决策而非任务而延后。`<Documents>/deepseek-harness` 默认工作区目录只能随数据迁移一起改名。导航栏字标在设计师提供 ForWork 标识之前仍是 DeepSeek 字形资产；该 SVG 只包含路径轮廓，令牌扫描无法看到它。指名外部 DeepSeek 模型、搜索与 Web 服务的提供方文档和源码注释，仍作为对该提供方的引用而非本产品身份被放行。
 
+### 延后的内部与协议标识符（2026-12-15 审计补充）
+
+除上文协议令牌（`DSH_*`、`"dsh":` 清单键、`.dsh` 主配置目录与 `dsh-app://`）及 [T102](../../../../specs/001-office-agent-framework/tasks.md) 外，2026-12-15 审计补充记录了以下延后标识符：
+
+- 内部 URI 与样式前缀：`dsh-resource://` URI 方案与 `--dsh-*` CSS 自定义属性（与 `DSH_*`、`"dsh":`、`.dsh`、`dsh-app://` 一并延后）。
+- 其余 8 个非测试 `deepseek-harness` 协议与运行时标识符：`deepseek-harness-acp`（`packages/acp/acp/src/index.ts`）、`deepseek-harness`（`packages/experimental/claude-code-mods/src/host-ops.ts` 与 `src/types.ts` 中的 `MODS_API_VERSION.engine`）、`x-deepseek-harness-user-id`、`x-deepseek-harness-session-id`、`x-deepseek-harness-compact`（`packages/llm/llm-deepseek/src/adapter.ts`）、`deepseek-harness-sdk-runtime`（`packages/sdk/server/src/server.ts` 与 `packages/sdk/protocol/src/types.ts`）、`deepseek-harness-subagent-acp`（`packages/subagent/subagent-acp/src/run.ts`）以及 `deepseek-harness`（`packages/subagent/subagent-codex/src/wire.ts`）。
+- `DSH_RESOURCE_CACHE` 的默认路径 `~/.cache/deepseek-harness/resources`（`python/sdk-runtime/src/deepseek_harness_runtime/_resources.py`），随 T102 一并延后。
+
 ## 考虑过的替代方案
 
 **在本版本内借助会话格式修订迁移协议令牌。** 本版本没有这样的修订，也没有 home 迁移，改名会分裂存储、破坏已安装的插件，而协议并不要求改名，收益只是命名。

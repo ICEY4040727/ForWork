@@ -43,8 +43,6 @@ pnpm forwork web
 ## Community and support
 
 - Submit feedback or bug reports through [GitHub Discussions](https://github.com/ICEY4040727/ForWork/discussions).
-- Add the [`dsh-plugin`](https://github.com/topics/dsh-plugin) topic to your plugin repository for discoverability.
-- Join <a href="https://discord.gg/4MrtZUhpxg">ForWork Discord community</a>.
 
 ## Contributing
 
@@ -57,18 +55,6 @@ Start with the [development guide](docs/development.md) and [architecture docume
 `pnpm run dev:web` builds, serves, and rebuilds client bundles on source edits in one terminal, and `make help` lists the matching Make targets for Web and Desktop; the guide's application commands section owns the full table.
 
 For agents, follow [AGENTS.md](AGENTS.md).
-
-## Citation
-
-```bibtex
-@misc{deepseek-harness2026,
-  title={ForWork: Everything is a Plugin},
-  author={DeepSeek-AI},
-  year={2026},
-  publisher={GitHub},
-  howpublished={\url{https://github.com/deepseek-ai/deepseek-harness}},
-}
-```
 
 ## License
 

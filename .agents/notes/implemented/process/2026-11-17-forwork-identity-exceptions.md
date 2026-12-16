@@ -47,6 +47,14 @@ Two groups stay under [T102](../../../../specs/001-office-agent-framework/tasks.
 
 Two further artifacts are deferred by decision rather than by task. The `<Documents>/deepseek-harness` default workspace directory moves only with a data migration. The navigation wordmark stays a DeepSeek glyph asset until a designer supplies the ForWork mark; the SVG carries path outlines, so the token scan cannot see it. Provider documentation and source comments that name the external DeepSeek model, search, and web services stay allowlisted as references to that provider, not as this product's identity.
 
+### Deferred internal and wire identifiers (2026-12-15 audit)
+
+Alongside the protocol tokens above (`DSH_*`, `"dsh":` manifest keys, `.dsh` home/config directory, and `dsh-app://`) and [T102](../../../../specs/001-office-agent-framework/tasks.md), the 2026-12-15 audit recorded these additional deferred identifiers:
+
+- Internal URI and styling prefixes: the `dsh-resource://` URI scheme and `--dsh-*` CSS custom properties (alongside `DSH_*`, `"dsh":`, `.dsh`, and `dsh-app://`).
+- Eight remaining non-test `deepseek-harness` wire and runtime identifiers: `deepseek-harness-acp` (`packages/acp/acp/src/index.ts`), `deepseek-harness` (`MODS_API_VERSION.engine` in `packages/experimental/claude-code-mods/src/host-ops.ts` and `src/types.ts`), `x-deepseek-harness-user-id`, `x-deepseek-harness-session-id`, and `x-deepseek-harness-compact` (`packages/llm/llm-deepseek/src/adapter.ts`), `deepseek-harness-sdk-runtime` (`packages/sdk/server/src/server.ts` and `packages/sdk/protocol/src/types.ts`), `deepseek-harness-subagent-acp` (`packages/subagent/subagent-acp/src/run.ts`), and `deepseek-harness` (`packages/subagent/subagent-codex/src/wire.ts`).
+- The `~/.cache/deepseek-harness/resources` default path for `DSH_RESOURCE_CACHE` (`python/sdk-runtime/src/deepseek_harness_runtime/_resources.py`), deferred alongside T102.
+
 ## Alternatives considered
 
 **Migrate the protocol tokens behind a session-format amendment in this release.** The release has no such amendment and no home migration, so the rename would split storage and break installed plugins for a naming gain that the protocol does not require.
