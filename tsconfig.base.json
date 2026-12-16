@@ -307,6 +307,8 @@
       "@forwork/client-shortcuts/protocol": ["./packages/client/shortcuts/src/protocol.ts"],
       "@forwork/client-shortcuts": ["./packages/client/shortcuts/src"],
       "@forwork/client-ui-shortcuts": ["./packages/client/ui-shortcuts/src"],
+      "@forwork/client-ui-frame": ["./packages/client/ui-frame/src/index.ts"],
+      "@forwork/client-ui-frame/client": ["./packages/client/ui-frame/src/client/index.ts"],
       "@forwork/client-ui-layout": ["./packages/client/ui-layout/src"],
       "@forwork/client-ui-sidebar": ["./packages/client/ui-sidebar/src"],
       "@forwork/client-ui-brand-official": ["./packages/client/ui-brand-official/src"],
