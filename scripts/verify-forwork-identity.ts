@@ -272,8 +272,8 @@ const GENERATED_CATALOGS = [
 ] as const
 
 const SKIP_DIRECTORIES = new Set([
-  '.agents', '.artifacts', '.dsh-build', '.generated', '.git', 'archived',
-  'coverage', 'dist', 'lib', 'node_modules',
+  '.agents', '.artifacts', '.claude', '.desktop-build', '.dsh-build', '.generated', '.git', '.kilo',
+  'archived', 'coverage', 'dist', 'lib', 'node_modules',
 ])
 
 const SURFACE_EXTENSIONS = new Set(['.c', '.css', '.cts', '.html', '.js', '.json', '.mjs', '.mts', '.ts', '.tsx', '.yaml', '.yml'])

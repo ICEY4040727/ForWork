@@ -45,12 +45,14 @@ describe('Markdown source discovery', () => {
       ])
   })
 
-  it('checks package instructions, nested docs, and detail documents while excluding frozen notes', () => {
+  it('checks package instructions, nested docs, and detail documents while excluding agent notes', () => {
     const root = layout({
       'packages/AGENTS.md': '[missing](missing.md)\n',
       'packages/core/README.md': '[missing](missing.md)\n',
       'packages/core/probe/README.md': '[missing](missing.md)\n',
       'packages/core/probe/docs/DETAIL.md': '![missing](missing.png)\n',
+      '.agents/notes/README.md': '[index](missing.md)\n',
+      '.agents/notes/implemented/process/active.md': '[legacy](missing.md)\n',
       '.agents/notes/archived/process/frozen.md': '[historical](missing.md)\n',
     })
     const sources = markdownLinkSourcePaths(root)

@@ -141,12 +141,18 @@ describe('collectForworkIdentityFiles', () => {
     const root = fixture()
     for (const file of [
       '.agents/notes/archived/process/old.md',
+      'apps/desktop/.desktop-build/package.json',
+      'packages/probe/.claude/src/index.ts',
+      'packages/probe/.kilo/src/index.ts',
       'docs/archived/old.md',
       'website/tests/wordmark.spec.ts',
       'website/.generated/page.md',
     ]) write(root, file, 'deepseek-harness')
     const collected = collectForworkIdentityFiles(root).map(path => path.slice(root.length + 1).replaceAll('\\', '/'))
     expect(collected).not.toContain('.agents/notes/archived/process/old.md')
+    expect(collected).not.toContain('apps/desktop/.desktop-build/package.json')
+    expect(collected).not.toContain('packages/probe/.claude/src/index.ts')
+    expect(collected).not.toContain('packages/probe/.kilo/src/index.ts')
     expect(collected).not.toContain('docs/archived/old.md')
     expect(collected).not.toContain('website/tests/wordmark.spec.ts')
     expect(collected).not.toContain('website/.generated/page.md')
