@@ -1,0 +1,11 @@
+# Additive coexistence overlay: disable the old frame rows and enable the new
+# Stage-Adaptive frame for independent US1/US2 verification via --patch.
+# Temporary — deleted together with the old frame packages in US3 (T022).
+- id: ui-layout
+  disabled: true
+- id: ui-sidebar
+  disabled: true
+- id: ui-sidebar-right
+  disabled: true
+- id: ui-frame
+  disabled: false
