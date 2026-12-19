@@ -6,6 +6,7 @@
 
 ## 这里放什么
 
+- `new-frame-final.html` —— 双态自适应办公工作台的**已同步双态 HTML 参考稿**（2026-12-19 更新）。在浏览器中打开后可一键切换 Explore Mode（`240px` 左轨 + `flex: 1` 居中对话区、`800px` 最大阅读宽度，无空画布占位）与 Document Stage Mode（左轨默认折叠 `0px`、可按需展开至 `240px`；`flex: 1` 且 `≥640px` 的文档主舞台，带标签栏与 `ActiveDocumentSelection` 选区上下文胶囊；`400px` 右侧对话停靠栏，可拖动 `340–520px` / 可折叠），并支持 Light/Dark、仅活动时出现的 `frame.status`、`frame.overlay` 中的模态 Settings 页，以及「显示标注」标注层（标出 16 个插槽键与 25 个 P0 Core Office 表面）。它直接链接 `packages/client/ui-theme/src/styles/` 下的真实样式表，并镜像 `../design-system.md` 的 10 个 `†` 令牌；4 个已排除表面（`ui-plugin-market`、`ui-entry-customization`、`ui-settings-account`、`ui-settings-session-log`）只在排除说明中出现。
 - `01-overview.svg` —— 双态自适应 IA 总览画板（探索态与文档舞台态下的 rail / canvas / chat / chrome / status / overlay）。
 - `NN-<surface>.png|svg` —— 25 个 P0 核心办公表面各一张画面（以及按需补充的 P1 参考画面），映射关系见 `../parity-checklist.md`。
 - `annotations/` —— 难以从图片看出的布局、交互、状态与响应式说明。
@@ -14,7 +15,7 @@
 
 ## Paper
 
-源设计存放在 Paper 文件 `01M7W00FZQP71YENPNG7RQRWKF`（双态自适应工作台与 25 个 P0 核心办公表面画板，见 `../ia-design.md`，替代早期 50 画板固定三栏草案）：
+源设计存放在 Paper 文件 `01M7W00FZQP71YENPNG7RQRWKF`（双态自适应工作台与 25 个 P0 核心办公表面画板，见 `../ia-design.md`，替代早期 50 画板固定三栏草案）。已提交的 HTML 参考稿 `new-frame-final.html` 已同步为同一双态布局，是负责人做 T007 视觉签核时评审的产物：
 
 - Paper 文档：`01M7W00FZQP71YENPNG7RQRWKF`
 - 工具决策记录：`.agents/notes/proposed/process/2026-11-18-visual-design-tooling-for-frame-replacement.md`
@@ -23,6 +24,6 @@ Paper 只是设计工具，不是运行时或构建依赖，其画板不会被�
 
 ## 规则
 
-- 不要在这里自造设计令牌；映射到现有 `--dsw-alias-*` 与 `--dsh-*` 变量。确实需要的新令牌走 `packages/client/ui-theme`（同一次变更中加入静态条目与语义别名）。
+- 不要在这里自造设计令牌；映射到现有 `--dsw-alias-*` 与 `--dsh-*` 变量（含 `../design-system.md` 中记录的 10 个 `†` 新 frame 令牌）。确实需要的新令牌走 `packages/client/ui-theme`（同一次变更中加入静态条目与语义别名）。
 - 每张导出画面都要映射到 `../contracts/frame-slots.md` 中的 slot key 以及 `../ia-design.md` 中的区域。
 - 结构变化时更新导出物；已评审的 `../ia-design.md` 是权威。

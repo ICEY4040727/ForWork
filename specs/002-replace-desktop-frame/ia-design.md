@@ -231,10 +231,10 @@ Desktop windows use the OS native window material (macOS vibrancy / Windows acry
 | Ephemeral state data model | `specs/002-replace-desktop-frame/data-model.md` | Derived Explore/Stage state, session-scoped `ArtifactTab`, transient selection object & `FR-007` boundary |
 | Design system and token sheet | `specs/002-replace-desktop-frame/design-system.md` | `--dsw-*` palette + dual-mode `--dsh-frame-*` tokens |
 | Visual reference boards (Paper) | Paper document `01M7W00FZQP71YENPNG7RQRWKF` | Requires sync to Stage-Adaptive Workbench & 25 P0 Core boards before T007 sign-off |
-| Historical HTML / SVG draft | `specs/002-replace-desktop-frame/design/new-frame-final.html` | Superseded 2026-11-20 fixed-split draft; update to dual-mode before T007 sign-off |
+| Dual-mode HTML reference | `specs/002-replace-desktop-frame/design/new-frame-final.html` | Synced 2026-12-19 to the Stage-Adaptive dual-mode layout (Explore Mode + Document Stage Mode, 25 P0 Core surfaces, 16 slot keys, modal Settings in `frame.overlay`, active-only `frame.status`, annotation layer); ready for owner visual sign-off |
 
 The Penpot exploration is historical and is not a current artifact.
 
 Review gate: the design owner and engineering approve this revised document, the tiered `parity-checklist.md`, and the updated Paper reference boards covering Explore Mode, Stage Mode, and the 25 P0 Core Office surfaces. Approval is the T007 gate and unblocks frame implementation (T008+). The Stage-Adaptive Workbench revision was authored on 2026-12-03; formal T007 sign-off is pending.
 
-Signed off by: pending.
+Signed off by: pending (ready for owner visual sign-off on synced design/new-frame-final.html)

@@ -24,18 +24,20 @@ frame 替换（spec `002-replace-desktop-frame`）要求在实现新 frame 之�
 
 ### 产物形式
 
-评审用的设计以 `specs/002-replace-desktop-frame/ia-design.md` 加上 `specs/002-replace-desktop-frame/design/` 下导出的 PNG/SVG 画面与标注形式提交。Paper 文件从 `design/README.md` 链接，不作为唯一来源。每个设计区域都要映射到 `contracts/frame-slots.md` 中的 slot key。
+评审用的设计以 `specs/002-replace-desktop-frame/ia-design.md`（双态自适应办公工作台 IA）加上 `specs/002-replace-desktop-frame/design-system.md`（令牌表）以及 `specs/002-replace-desktop-frame/design/` 目录形式提交。当前可视化产物是已同步的双态 HTML 参考稿 `specs/002-replace-desktop-frame/design/new-frame-final.html`：它直接链接真实的 `ui-theme` 样式表，可切换 Explore Mode / Document Stage Mode、Light/Dark、仅活动时出现的 `frame.status`、`frame.overlay` 中的模态 Settings 页，并带标注层标出全部 16 个插槽键与 25 个 P0 Core Office 表面；可按需附带导出的 PNG/SVG 画面与标注。Paper 文件从 `design/README.md` 链接，不作为唯一来源。每个设计区域都要映射到 `contracts/frame-slots.md` 中的 slot key。
+
+本次 frame 替换移除六个包：`ui-layout`、`ui-sidebar`、`ui-sidebar-right`、`ui-dockkit`、`ui-plugin-market`、`ui-entry-customization`。设计同时排除 `ui-settings-account` 与 `ui-settings-session-log`。
 
 ### 评审门槛
 
-设计负责人与工程共同批准 `ia-design.md` 与导出产物。该批准是解锁 frame 实现（任务 T007+）的门槛。
+设计负责人与工程共同批准 `ia-design.md`、`design-system.md` 与导出产物（已同步的 `design/new-frame-final.html` 及 `parity-checklist.md`）。该批准是解锁 frame 实现（任务 T007+）的门槛。
 
-不引入设计令牌管线。`packages/client/ui-theme/src/styles/` 仍是 `--dsw-*` 的唯一权威；新 frame 复用 `--dsw-alias-*` 与 `--dsh-*`。确实需要的新令牌走现有 `ui-theme` 流程（同一次变更中加入静态条目与语义别名）。
+不引入设计令牌管线。`packages/client/ui-theme/src/styles/` 仍是 `--dsw-*` 的唯一权威。新 frame 复用现有 `--dsw-alias-*` 与 `--dsh-*` 令牌；`design-system.md` 记录的 10 个 `†` 新 frame 令牌（`--dsw-alias-bubble-user`、`--dsw-alias-bubble-assistant`、`--dsw-alias-accent`、`--dsw-alias-doc-surface`、`--dsw-glass-window`、`--dsw-glass-panel`、`--dsw-glass-canvas`、`--dsw-glass-line`、`--dsw-glass-shadow`、`--dsh-radius-control`）已通过现有 `ui-theme` 流程加入（同一次变更中加入静态条目与语义别名）。以后确实需要的新令牌同样走该流程。
 
 ## Alternatives considered
 
 - **以 Penpot 文件为唯一来源。** 评审会依赖外部工具，产物也难以离线归档；提交导出物让评审自包含。
-- **从 Penpot 到 `ui-theme` 的设计令牌管线。** 会制造第二个令牌权威、增加构建与门槛机制，而本特性不需要新令牌；frame 复用现有别名即可。
+- **从 Penpot 到 `ui-theme` 的设计令牌管线。** 会制造第二个令牌权威、增加构建与门槛机制；本特性只需要 10 个 `†` 令牌，按常规 `ui-theme` 变更流程加入即可。
 - **把可视化编辑器（Puck，MIT）嵌入产品。** 那是新的用户能力，涉及权限、状态与持久化，不属于设计工具，需要单独规范。
 - **以 tldraw 作设计画布。** 生产使用需付费许可证，与已发布依赖的许可证约束冲突。
 - **以 Onlook 为主工具。** 其桌面版目前仅支持 macOS，而产品目标是 Windows 与 macOS；Paper 是跨平台选择。
@@ -43,10 +45,10 @@ frame 替换（spec `002-replace-desktop-frame`）要求在实现新 frame 之�
 
 ## Acceptance criteria
 
-- `ia-design.md` 与 `design/` 导出覆盖除插件市场外的所有已发布功能面，并带评审签署。
+- `ia-design.md`、`design-system.md` 与 `design/` 导出（已同步的双态 `new-frame-final.html`）覆盖全部 25 个 P0 Core Office 表面与 16 个 slot key，排除 4 个范围外表面（`ui-plugin-market`、`ui-entry-customization`、`ui-settings-account`、`ui-settings-session-log`），并带评审签署。
 - 每个设计区域都映射到 `contracts/frame-slots.md` 中的 slot key。
 - 采用这些工具不产生任何 `package.json`、`pnpm-lock.yaml`、发布产物或源码改动。
-- 不存在设计令牌管线；`ui-theme` 仍是唯一令牌权威。
+- 不存在设计令牌管线；`ui-theme` 仍是唯一令牌权威（10 个 `†` 令牌通过常规 `ui-theme` 变更加入）。
 
 ## Risks
 
