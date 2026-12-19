@@ -25,7 +25,7 @@ Three roles make the stages usable without a dedicated design department. The pr
 
 The toolchain separates exploration from acceptance. Paper boards and static HTML are disposable exploration; renders committed under the feature's `design/` directory are review references; the running browser or Electron client is the only acceptance surface. Penpot, OpenUI and similar canvases stay optional development-only tools with no pipeline into the repository, and `ui-theme` remains the only token source.
 
-The pipeline has one home per fact. The [redesign stages](../../../skills/dsh-client-ui-ux/references/redesign-workflow.md) own the normative rules, exit criteria, decision protocol and tool roles. The [redesign cookbook](../../../../docs/cookbook/redesigning-ui.md) owns the execution steps and owner guidance. The Spec-Kit [plan template](../../../../.specify/templates/plan-template.md) adds a UI redesign gate: a feature that replaces or restructures shipped UI records its stage, approved direction and archetype/state coverage, and generates no implementation tasks before the direction is approved.
+The pipeline has one home per fact. The [redesign stages](../../../skills/forwork-client-ui-ux/references/redesign-workflow.md) own the normative rules, exit criteria, decision protocol and tool roles. The [redesign cookbook](../../../../docs/cookbook/redesigning-ui.md) owns the execution steps and owner guidance. The Spec-Kit [plan template](../../../../.specify/templates/plan-template.md) adds a UI redesign gate: a feature that replaces or restructures shipped UI records its stage, approved direction and archetype/state coverage, and generates no implementation tasks before the direction is approved.
 
 The client UI skill changed with the decision. Its workflow table and rule-owner map route redesigns to the new reference; the reuse rule binds content to the owning frame's declared slots instead of naming a fixed sidebar; and the approval rule no longer cites a dated roster — it requires product-owner review, a designer when available, and the recorded Stage 2 decision.
 
@@ -52,6 +52,6 @@ No runtime behavior changed, so there is no unit test for the sequence. The docu
 
 ## Related
 
-- [Redesign stages](../../../skills/dsh-client-ui-ux/references/redesign-workflow.md)
+- [Redesign stages](../../../skills/forwork-client-ui-ux/references/redesign-workflow.md)
 - [Redesign cookbook](../../../../docs/cookbook/redesigning-ui.md)
 - [Review cookbook](../../../../docs/cookbook/reviewing-ui-design.md)

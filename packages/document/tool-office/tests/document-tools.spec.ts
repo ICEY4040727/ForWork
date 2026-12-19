@@ -1147,6 +1147,8 @@ describe('live renderer target', () => {
   })
 
   it('applies an edit through a registered target and saves it once', async () => {
+    await disposeHarness(h)
+    h = await createHarness({ commandTimeoutMs: 2_000 })
     const path = await h.copy('roundtrip.xlsx')
     const initial = await readWorkbook(path)
     const sheetId = firstSheet(initial.snapshot)

@@ -25,7 +25,7 @@ Status: implemented
 
 工具链把探索与验收分开。Paper 画板与静态 HTML 是一次性探索；提交到特性 `design/` 目录下的渲染图是审查参照；运行中的浏览器或 Electron 客户端是唯一验收面。Penpot、OpenUI 及类似画布只是可选的开发期工具，不向仓库输送管线，`ui-theme` 仍是唯一的令牌来源。
 
-这套流程每个事实只有一个归属位置。[重新设计阶段](../../../skills/dsh-client-ui-ux/references/redesign-workflow.md)拥有规范性规则、退出标准、决策协议与工具角色。[重新设计手册](../../../../docs/cookbook/redesigning-ui.zh.md)拥有执行步骤与负责人指引。Spec-Kit [计划模板](../../../../.specify/templates/plan-template.md)新增 UI Redesign Gate：替换或重构已发布 UI 的特性必须记录阶段、已批准方向与组件形态/状态覆盖，且在方向获批前不生成实现任务。
+这套流程每个事实只有一个归属位置。[重新设计阶段](../../../skills/forwork-client-ui-ux/references/redesign-workflow.md)拥有规范性规则、退出标准、决策协议与工具角色。[重新设计手册](../../../../docs/cookbook/redesigning-ui.zh.md)拥有执行步骤与负责人指引。Spec-Kit [计划模板](../../../../.specify/templates/plan-template.md)新增 UI Redesign Gate：替换或重构已发布 UI 的特性必须记录阶段、已批准方向与组件形态/状态覆盖，且在方向获批前不生成实现任务。
 
 客户端 UI 技能随之改变。它的流程表与规则归属表把重新设计路由到新参考；复用规则把内容绑定到所属 frame 声明的 slot，而不是指名固定侧栏；审批规则不再引用具名名单——它要求产品负责人审查、有设计师时请设计师参与，以及已记录的阶段 2 决策。
 
@@ -52,6 +52,6 @@ Status: implemented
 
 ## 相关
 
-- [重新设计阶段](../../../skills/dsh-client-ui-ux/references/redesign-workflow.md)
+- [重新设计阶段](../../../skills/forwork-client-ui-ux/references/redesign-workflow.md)
 - [重新设计手册](../../../../docs/cookbook/redesigning-ui.zh.md)
 - [审查手册](../../../../docs/cookbook/reviewing-ui-design.zh.md)
