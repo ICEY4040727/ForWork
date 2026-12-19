@@ -270,8 +270,11 @@
     - id: ui-layout
       name: '@forwork/client-ui-layout'
 
+    # Kept disabled during the additive window so its root slot does not collide
+    # with ui-layout; enable it for previews with frame-preview.overlay.yml.
     - id: ui-frame
       name: '@forwork/client-ui-frame'
+      disabled: true
 
     - id: ui-renderer
       name: '@forwork/client-ui-renderer'
