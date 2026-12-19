@@ -7,13 +7,16 @@ body {
   --dsw-static-amber-500: rgb(245, 158, 11);
   --dsw-static-amber-600: rgb(221, 134, 41);
   --dsw-static-amber-900: rgb(39, 36, 31);
+  --dsw-static-blue-25: rgb(237, 243, 254);
   --dsw-static-blue-100: rgb(219, 234, 254);
   --dsw-static-blue-300: rgb(147, 197, 253);
+  --dsw-static-blue-350: rgb(108, 140, 255);
   --dsw-static-blue-400: rgb(96, 165, 250);
   --dsw-static-blue-450: rgb(77, 147, 248);
   --dsw-static-blue-500: rgb(59, 130, 246);
   --dsw-static-blue-50: rgb(239, 246, 255);
   --dsw-static-blue-50p: rgb(234, 243, 255);
+  --dsw-static-blue-550: rgb(65, 118, 230);
   --dsw-static-blue-600: rgb(37, 99, 235);
   --dsw-static-blue-75: rgb(229, 240, 255);
   --dsw-static-blue-800: rgb(30, 64, 175);
@@ -38,6 +41,7 @@ body {
   --dsw-static-green-500-a12: rgb(34 197 94 / 12%);
   --dsw-static-green-900: rgb(35, 60, 44);
   --dsw-static-neutral-00: rgb(255, 255, 255);
+  --dsw-static-neutral-25: rgb(247, 248, 250);
   --dsw-static-neutral-1000: rgb(0, 0, 0);
   --dsw-static-neutral-100: rgb(245, 245, 245);
   --dsw-static-neutral-150: rgb(237, 237, 237);
@@ -71,9 +75,13 @@ body {
   --dsw-static-neutral-bluish-75: rgb(241, 243, 245);
   --dsw-static-neutral-bluish-800: rgb(53, 54, 56);
   --dsw-static-neutral-bluish-850: rgb(44, 44, 46);
+  --dsw-static-neutral-bluish-855: rgb(42, 45, 50);
+  --dsw-static-neutral-bluish-865: rgb(35, 38, 43);
   --dsw-static-neutral-bluish-875: rgb(35, 35, 36);
   --dsw-static-neutral-bluish-900: rgb(27, 27, 28);
+  --dsw-static-neutral-bluish-920: rgb(36, 48, 74);
   --dsw-static-neutral-bluish-90: rgb(237, 240, 244);
+  --dsw-static-neutral-bluish-95: rgb(235, 239, 242);
   --dsw-static-neutral-bluish-950: rgb(21, 21, 23);
   --dsw-static-red-100: rgb(254, 226, 226);
   --dsw-static-red-400: rgb(242, 90, 90);
@@ -93,13 +101,16 @@ body[data-ds-dark-theme] {
   --dsw-static-amber-500: rgb(245, 158, 11);
   --dsw-static-amber-600: rgb(221, 134, 41);
   --dsw-static-amber-900: rgb(39, 36, 31);
+  --dsw-static-blue-25: rgb(237, 243, 254);
   --dsw-static-blue-100: rgb(219, 234, 254);
   --dsw-static-blue-300: rgb(147, 197, 253);
+  --dsw-static-blue-350: rgb(108, 140, 255);
   --dsw-static-blue-400: rgb(96, 165, 250);
   --dsw-static-blue-450: rgb(77, 147, 248);
   --dsw-static-blue-500: rgb(59, 130, 246);
   --dsw-static-blue-50: rgb(239, 246, 255);
   --dsw-static-blue-50p: rgb(234, 243, 255);
+  --dsw-static-blue-550: rgb(65, 118, 230);
   --dsw-static-blue-600: rgb(37, 99, 235);
   --dsw-static-blue-75: rgb(229, 240, 255);
   --dsw-static-blue-800: rgb(30, 64, 175);
@@ -124,6 +135,7 @@ body[data-ds-dark-theme] {
   --dsw-static-green-500-a12: rgb(34 197 94 / 12%);
   --dsw-static-green-900: rgb(35, 60, 44);
   --dsw-static-neutral-00: rgb(255, 255, 255);
+  --dsw-static-neutral-25: rgb(247, 248, 250);
   --dsw-static-neutral-1000: rgb(0, 0, 0);
   --dsw-static-neutral-100: rgb(245, 245, 245);
   --dsw-static-neutral-150: rgb(237, 237, 237);
@@ -157,9 +169,13 @@ body[data-ds-dark-theme] {
   --dsw-static-neutral-bluish-75: rgb(241, 243, 245);
   --dsw-static-neutral-bluish-800: rgb(53, 54, 56);
   --dsw-static-neutral-bluish-850: rgb(44, 44, 46);
+  --dsw-static-neutral-bluish-855: rgb(42, 45, 50);
+  --dsw-static-neutral-bluish-865: rgb(35, 38, 43);
   --dsw-static-neutral-bluish-875: rgb(35, 35, 36);
   --dsw-static-neutral-bluish-900: rgb(27, 27, 28);
+  --dsw-static-neutral-bluish-920: rgb(36, 48, 74);
   --dsw-static-neutral-bluish-90: rgb(237, 240, 244);
+  --dsw-static-neutral-bluish-95: rgb(235, 239, 242);
   --dsw-static-neutral-bluish-950: rgb(21, 21, 23);
   --dsw-static-red-100: rgb(254, 226, 226);
   --dsw-static-red-400: rgb(242, 90, 90);
@@ -175,6 +191,16 @@ body[data-ds-dark-theme] {
 
 body {
   --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-00);
+  /* New-frame tokens (design-system.md §2-§3; T008a). */
+  --dsw-alias-accent: var(--dsw-static-blue-550);
+  --dsw-alias-bubble-user: var(--dsw-static-blue-25);
+  --dsw-alias-bubble-assistant: var(--dsw-static-neutral-25);
+  --dsw-alias-doc-surface: var(--dsw-static-neutral-bluish-95);
+  --dsw-glass-window: rgba(255, 255, 255, 0.3);
+  --dsw-glass-panel: rgba(255, 255, 255, 0.24);
+  --dsw-glass-canvas: rgba(255, 255, 255, 0.54);
+  --dsw-glass-line: rgba(255, 255, 255, 0.55);
+  --dsw-glass-shadow: 0 28px 70px rgba(15, 17, 21, 0.22);
   --dsw-alias-bg-document-preview: var(--dsw-static-neutral-bluish-100);
   --dsw-alias-bg-document-selection: color-mix(in srgb, var(--dsw-static-blue-500) 40%, transparent);
   --dsw-alias-label-document-preview: var(--dsw-static-neutral-bluish-700);
@@ -299,6 +325,16 @@ body {
 
 body[data-ds-dark-theme] {
   --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-950);
+  /* New-frame tokens (design-system.md §2-§3; T008a). */
+  --dsw-alias-accent: var(--dsw-static-blue-350);
+  --dsw-alias-bubble-user: var(--dsw-static-neutral-bluish-920);
+  --dsw-alias-bubble-assistant: var(--dsw-static-neutral-bluish-865);
+  --dsw-alias-doc-surface: var(--dsw-static-neutral-bluish-855);
+  --dsw-glass-window: rgba(24, 25, 28, 0.4);
+  --dsw-glass-panel: rgba(24, 25, 28, 0.32);
+  --dsw-glass-canvas: rgba(24, 25, 28, 0.6);
+  --dsw-glass-line: rgba(255, 255, 255, 0.14);
+  --dsw-glass-shadow: 0 28px 70px rgba(0, 0, 0, 0.52);
   --dsw-alias-bg-document-preview: var(--dsw-static-neutral-bluish-950);
   --dsw-alias-bg-document-selection: color-mix(in srgb, var(--dsw-static-blue-500) 40%, transparent);
   --dsw-alias-label-document-preview: var(--dsw-static-neutral-bluish-300);
