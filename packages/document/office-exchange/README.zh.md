@@ -166,7 +166,7 @@ const { format, snapshot, unsupported } = await ctx.officeExchange.read(path, si
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- 保留表面的九个已关闭残留类别——富文本共享字符串与内联字符串单元格、把文字与图片、嵌入对象或域混合的段落或 run、正文级与内联内容控件、段落级域以及 Office 数学公式——以公开记录 [Office 交换已知限制](../../../docs/user/guide/office-limitations.zh.md) 为准，其中给出每个类别的存储构造、拒绝结果、fixture 与测试。它引用的可行性报告（`specs/003-rich-text-formula-preserve/feasibility-validation.md`，尚未提交到仓库）评估可编辑公式表面，是评估而非承诺。
+- 保留表面的九个已关闭残留类别——富文本共享字符串与内联字符串单元格、把文字与图片、嵌入对象或域混合的段落或 run、正文级与内联内容控件、段落级域以及 Office 数学公式——以公开记录 [Office 交换已知限制](../../../docs/user/guide/office-limitations.zh.md) 为准，其中给出每个类别的存储构造、拒绝结果、fixture 与测试。它引用的可行性报告[可行性验证](../../../specs/003-rich-text-formula-preserve/feasibility-validation.md)评估可编辑公式表面，是评估而非承诺。
 - `LocalOfficeExchange` 只读写本地路径；工作区限制属于提供路径的工具层与 Session 层。
 - 旧版转换需要 LibreOffice kit；引擎不可用时转换失败，不会回退。
 - PowerPoint 编辑在加入幻灯片单元及其转换之前为只读。

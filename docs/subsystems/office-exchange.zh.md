@@ -52,7 +52,7 @@
 
 拒绝会指出每一个耦合构造，而不只是第一个。每个构造在确定性消息中以 `<element> in <part> at <location>: <detail>` 出现，条目之间用 `; ` 连接；同一元素在一次拒绝中重复出现时写一次并附 `×N`。docx 的位置是未压缩部件中的 `at bytes <start>-<end>`；xlsx 的位置是 `<sheetId>!<A1>`。元素是每类记录的精确拒绝记号——`w:drawing`、`w:pict`、`w:object`、`w:fldChar`、`w:instrText`、`w:fldSimple`、`w:sdt`、`m:oMath`、`m:oMathPara`，或 XLSX 的文字名 `rich-text shared string` 与 `rich inline text`。拒绝不写入任何内容、不记录保存事实，源字节保持不变；它在提供方边界报告为 `unsupported-feature`，在文档边界报告为 `office-document/unsupported-feature`。
 
-公式持有精确的定位。写入器在段落未被触碰时逐字节保留内联（`m:oMath`）与独立（`m:oMathPara`）公式，并拒绝任何对该承载公式段落的编辑——包括对该段落中周围文字的编辑。该套件不交付可编辑公式能力：任何公式都不会被重新编码、规范化、转换或重新生成。可行性报告（`specs/003-rich-text-formula-preserve/feasibility-validation.md`，尚未提交到仓库）只是对可编辑表面所需条件的证据性评估，不作任何交付承诺。
+公式持有精确的定位。写入器在段落未被触碰时逐字节保留内联（`m:oMath`）与独立（`m:oMathPara`）公式，并拒绝任何对该承载公式段落的编辑——包括对该段落中周围文字的编辑。该套件不交付可编辑公式能力：任何公式都不会被重新编码、规范化、转换或重新生成。[可行性报告](../../specs/003-rich-text-formula-preserve/feasibility-validation.md)只是对可编辑表面所需条件的证据性评估，不作任何交付承诺。
 
 ## Seam 操作与失败
 
