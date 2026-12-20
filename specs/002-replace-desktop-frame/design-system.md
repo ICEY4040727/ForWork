@@ -8,7 +8,7 @@ Token naming: `--dsw-*` is the canonical semantic token namespace owned by `pack
 
 - **Frosted chrome, readable stage.** Glass belongs to the window, project rail, AI assistant panel, and status bar. The artifact stage (`frame.canvas`) stays higher-opacity so dense spreadsheets and long-form documents remain legible.
 - **One palette, two schemes.** Light and dark use the same semantic names; components never branch on the scheme or write literal colors.
-- **Stage-adaptive workbench.** Explore Mode gives the AI assistant the main reading area (`800px` centered measure) with no empty canvas placeholder; Document Stage Mode hands the flexible center stage (`≥640px`, `1040px` default at `1440px`) to the active artifact while docking the assistant on the right (`400px`, resizable `340–520px`, collapsible).
+- **Stage-adaptive workbench.** Explore Mode gives the AI assistant the main reading area (single visual container, no chat header; inner column `min(100% − 2 × --dsh-frame-chat-gutter, --dsh-frame-chat-measure-max)` centered — `--dsh-frame-chat-gutter: 32px`, `--dsh-frame-chat-measure-max: 1280px`, ≈`1136px` at `1440px` with the rail open) with no empty canvas placeholder; Document Stage Mode hands the flexible center stage (`≥640px`, `1040px` default at `1440px`) to the active artifact while docking the assistant on the right (`400px`, resizable `340–520px`, collapsible, one compact `≤40px` title line).
 - **Calm motion.** Short durations and a single easing curve; reduced motion removes transitions.
 
 ## 2. Color tokens
@@ -91,10 +91,11 @@ Published by the frame so panels can clear the title bar and align with dual-mod
 | `--dsh-frame-rail-width` | `240px` | Project rail width when expanded (`0px` collapsed) |
 | `--dsh-frame-canvas-min-width` | `640px` | Desktop minimum width of the flexible `frame.canvas` stage in Stage Mode (`0px` in Explore Mode) |
 | `--dsh-frame-chat-width` | `400px` | Default Stage-mode `frame.chat` dock width (user-resizable `340px–520px`; `0px` collapsed in Stage Mode) |
-| `--dsh-frame-chat-measure` | `800px` | Centered inner reading and composer measure inside `frame.chat` during Explore Mode (`flex: 1`) |
+| `--dsh-frame-chat-gutter` | `32px` | Horizontal gutter on each side of the Explore-mode `frame.chat` inner column |
+| `--dsh-frame-chat-measure-max` | `1280px` | Maximum width of the centered Explore-mode `frame.chat` inner column: `.chat-inner` width = `min(100% − 2 × --dsh-frame-chat-gutter, --dsh-frame-chat-measure-max)` |
 | `--dsh-frame-status-height` | `28px` | Active-only status bar height (`0px` when idle) |
 
-At `1440px` reference width, the active horizontal budgets are `240 + 0 + 1200 = 1440px` in Explore Mode (rail open, `800px` chat measure), `0 + 1040 + 400 = 1440px` in Stage Mode default (rail auto-collapsed), `240 + 800 + 400 = 1440px` in Stage Mode with rail expanded, and `0 + 1440 + 0 = 1440px` in Stage Mode focus (rail and chat collapsed). The frame keeps publishing `--dsh-frame-top-clearance`, `--dsh-frame-leading-clearance`, `--dsh-frame-overlay-top`, and `--dsh-windows-*` for native title-bar clearance.
+At `1440px` reference width, the active horizontal budgets are `240 + 0 + 1200 = 1440px` in Explore Mode (rail open; chat inner column `min(1200 − 2 × 32, 1280) = 1136px` centered), `0 + 1040 + 400 = 1440px` in Stage Mode default (rail auto-collapsed), `240 + 800 + 400 = 1440px` in Stage Mode with rail expanded, and `0 + 1440 + 0 = 1440px` in Stage Mode focus (rail and chat collapsed). The frame keeps publishing `--dsh-frame-top-clearance`, `--dsh-frame-leading-clearance`, `--dsh-frame-overlay-top`, and `--dsh-windows-*` for native title-bar clearance.
 
 ## 8. Usage rules
 
@@ -112,4 +113,4 @@ At `1440px` reference width, the active horizontal budgets are `240 + 0 + 1200 =
 - Consume `--dsh-*` frame geometry tokens where a panel must clear the title bar or adapt to active region geometry. The frame publishes them; surfaces read them.
 - The 10 **†** CSS tokens above are introduced in `packages/client/ui-theme` in Phase 3 (as static entries plus semantic aliases in one change) before frame styling begins; any subsequent token additions follow the same `ui-theme` rule and are documented here.
 - The browser/prototype applies `backdrop-filter: blur(36px) saturate(160%)` to the window and `18px` to the rail, conversation, and status panels; desktop builds rely on the native material bridge and must not paint an opaque background over it.
-- The companion structural reference is [ia-design.md](ia-design.md) §3–§6; [design/new-frame-final.html](design/new-frame-final.html) is the synced dual-mode HTML reference (Explore Mode + Document Stage Mode, 25 P0 Core Office surfaces, 16 slot keys, modal Settings in `frame.overlay`, active-only `frame.status`), updated 2026-12-19 and ready for owner visual sign-off.
+- The companion structural reference is [ia-design.md](ia-design.md) §3–§6; [design/new-frame-final.html](design/new-frame-final.html) is the synced dual-mode HTML reference (Explore Mode + Document Stage Mode, 25 P0 Core Office surfaces, 12 root + 3 keyed = 15 slot keys, project → session rail, `files` canvas tab, modal Settings in `frame.overlay`, active-only `frame.status`), updated 2026-12-20 with owner annotations D1–D5 and ready for owner visual sign-off.

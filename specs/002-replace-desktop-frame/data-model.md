@@ -14,7 +14,7 @@ Viewing state the new frame owns, held in a declared store (per `packages/client
 | `navigationCollapsedReason: 'auto' \| 'manual'` | writable | Distinguishes IA auto-collapse from a user's explicit choice; manual state is restored when leaving Stage Mode while auto state is re-applied on each Stage entry, per [`ia-design.md`](ia-design.md) §8. |
 | `navigationPinned: boolean` | writable | User pinned the rail open in Stage Mode; wins over auto-collapse and becomes `true` only via an explicit pin action. |
 | `chatPanelOpen: boolean` | writable | Chat dock visibility; `false` in Stage Mode yields the 0px collapsed dock with a toggle in `frame.chrome`, never an unmount of `ui-conversation`. |
-| `chatPanelWidth: number` | writable | Chat dock width clamped to `[340, 520]` px in Stage Mode; ignored in Explore Mode where chat is `flex: 1` with an `800px` centered measure. |
+| `chatPanelWidth: number` | writable | Chat dock width clamped to `[340, 520]` px in Stage Mode; ignored in Explore Mode where chat is `flex: 1` with a centered inner column `min(100% − 2 × --dsh-frame-chat-gutter, --dsh-frame-chat-measure-max)` (`32px` gutter, `1280px` max; ≈`1136px` at `1440px` with the rail open). |
 
 **Excluded field:** `FramePresentationState` omits any tab-order array (`canvasTabOrder`). Tab order is owned by `ctx.canvas.openTabs` and derived from the session projection plus global tab order; implementers MUST NOT introduce a frame-local order array.
 
@@ -26,7 +26,7 @@ The old frame called a tab record a `TabRecord` inside `ui-sidebar-right`'s per-
 |-------|------|---------|
 | `tabId` | `CanvasTabId` | Unique instance id, minted per surface with a monotonically increasing counter (replaces dockkit's `Mint`). |
 | `definitionId` | `string` | `CanvasTabDefinition.id`; the *renderer key* used for `frame.canvas.tab.{body,title,header}` and for the derived `activeCanvasKey`. |
-| `kind` | `string` | Type discriminator (`'office'`, `'preview'`, `'plan'`, `'terminal'`, `'browser'`, `'schedule'`, …), arbitrated by `CanvasTabDefinition.priority` (`extension` > `builtin` > `fallback`). |
+| `kind` | `string` | Type discriminator (`'office'`, `'preview'`, `'files'`, `'plan'`, `'terminal'`, `'browser'`, `'schedule'`, …), arbitrated by `CanvasTabDefinition.priority` (`extension` > `builtin` > `fallback`). The builtin `'files'` tab is session-scoped (`scope: 'session'`), its `contentId` is the current session's project, and its title is `文件 · <project name>`. |
 | `contentId` | `string` | Content identity (`dsh-resource://file/<id>` address or page address). Distinct documents of the same kind have distinct `contentId`s; this is what `0号台账.xlsx` vs `汇总表.xlsx` means. |
 | `title` | `string` | Rendered chip title (thunk; dirty marker `*` is derived from the owning change surface, not stored here). |
 | `scope` | `'session' \| 'global'` | Lifecycle owner. `session` tabs carry `sessionId` and disappear on Session switch/restore; `global` tabs carry `sessionId === null` and persist across Session switches but never enter a Session projection. |

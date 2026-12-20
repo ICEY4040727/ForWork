@@ -66,7 +66,26 @@ interface CanvasTabDefinition {
 
 - Stage one registers the **static definition**: address globs, priority band, veto, thunked title, `scope`, and the three keyed slot seats. `extension` outranks `builtin`, `builtin` outranks `fallback`; an `extension` and a `builtin` may coexist on one `kind` with the extension in force; a `fallback` shares its `kind` with nothing; duplicate `id` throws. This preserves the current [`tab-registry.ts`](../../../packages/client/ui-sidebar-right/src/client/tab-registry.ts) arbitration, including `dsh-resource://file/**` URI whole-address globs and `*.md` basename path globs.
 - Stage two is the keyed slot registration under `definition.slots.body` / `.title` / `.header` for each body implementation. The current Office editor registers **three** seats (body, title with dirty `*`, header with save/conflict state); the new frame MUST keep all three or the lossless-editing contract is broken. See the slot map below.
-- `scope` is required because `frame.canvas.tab` hosts session-owned durable documents (Office editor, plan review, deliverables), session-ephemeral previews (document preview, terminal, browser, subagent lineage), and global/workspace-scoped managers (schedule). The registry carries the scope; the tab instance carries the owning session id (or `null` for global). This is how close/Session-switch/restart rules stay deterministic.
+- `scope` is required because `frame.canvas.tab` hosts session-owned durable documents (Office editor, plan review, deliverables), the builtin **`files` tab** (`kind: 'files'`, `scope: 'session'`, `priority: 'builtin'`: the current session project's files grouped by folder, D5), session-ephemeral previews (document preview, terminal, browser, subagent lineage), and global/workspace-scoped managers (schedule). The registry carries the scope; the tab instance carries the owning session id (or `null` for global). This is how close/Session-switch/restart rules stay deterministic.
+
+Builtin `files` tab definition example (D5: `ui-sidebar-files` is a canvas tab definition, not a rail slot):
+
+```ts
+const filesTab: CanvasTabDefinition = {
+  id: 'files',
+  kind: 'files',
+  priority: 'builtin',
+  scope: 'session',                     // one files view per session, bound to that session's project
+  title: (address) => `文件 · ${projectName}`,  // projectName resolved from the session's project; contentId = project
+  slots: {
+    body: 'frame.canvas.tab.body',
+    title: 'frame.canvas.tab.title',
+    header: 'frame.canvas.tab.header',
+  },
+}
+
+ctx.canvas.openPage('files', sessionId) // project row "Open Files" action or the /files command; enters Stage Mode (expected)
+```
 
 ```ts
 interface CanvasTabRegistry {
@@ -102,6 +121,7 @@ interface CanvasTabActions {
 ```
 
 - `openTabs` is a stable observable list of `ArtifactTab` descriptors for the **currently active session** plus global tabs; `activeTab` is the selected `ArtifactTab` and is the single source for the frame's derived `activeCanvasKey` (see [`../data-model.md`](../data-model.md)). `openTabs` MUST keep the same snapshot reference between changes (client `AGENTS.md` reactive rule 5).
+- `openPage(kind, sessionId)` opens or activates the session-scoped tab registered for `kind` via `canvasTabs.get(kind)`. The builtin `files` tab is opened with `ctx.canvas.openPage('files', sessionId)` (project row "Open Files" action, `/files` command): `contentId` is the current session's project, the tab title is `文件 · <project name>`, and opening it sets the derived `activeCanvasKey`, so the frame enters Document Stage Mode (expected behavior). Clicking a file inside the `files` tab opens or activates that file's document tab in the same session via `openResourceIn(sessionId, address)`.
 - `openResourceIn` resolves the address via `canvasTabs.claim()` and opens or reveals a tab. `replaceTab` performs an in-place replacement of the specified `CanvasTabId` (legacy `.doc/.xls/.ppt` converted copy replaces the original tab in place — `OfficePanel.tsx:147`). It MUST resolve `sessionId === null` as a global tab and never write global tabs into a Session projection.
 - `closeTab` first awaits every handler registered for the tab's `kind`; a handler may flush a draft, emit a durable close event, or throw to veto the close and show a warning. The Office close and replacement path requires five invariants:
   1. `changes.flushDraft(tab.tabId)` before the editor unmounts;
@@ -116,7 +136,7 @@ interface CanvasTabActions {
 
 ## Slot seats required by the service contract
 
-The 13 root-scoped slots in [`frame-slots.md`](frame-slots.md) are unchanged, and the frame declares 3 named keyed child seats under `frame.canvas` for artifact bodies, titles, and headers (16 declared slot keys total). `ctx.canvasTabs` definitions declare these child seat keys explicitly:
+The 12 root-scoped slots in [`frame-slots.md`](frame-slots.md) are unchanged, and the frame declares 3 named keyed child seats under `frame.canvas` for artifact bodies, titles, and headers (15 declared slot keys total). `ctx.canvasTabs` definitions declare these child seat keys explicitly:
 
 | Old seat | New seat | Kind | Purpose |
 |----------|----------|------|---------|
@@ -125,7 +145,7 @@ The 13 root-scoped slots in [`frame-slots.md`](frame-slots.md) are unchanged, an
 | `sidebar.right.pane.header` | `frame.canvas.tab.header` | keyed by `tab.definitionId` | Editor header/toolbar: save state, conflict warnings, format conversion. |
 | `sidebar.right.pane.tab` (list) | `frame.canvas.tab` | `list` root slot (optional strip chrome) + controller-driven strip | `0..N` tab chips driven by `ctx.canvas.openTabs`; the `list` root slot accepts optional strip chrome extensions only. |
 
-`frame.canvas.tab` is declared as a `list` root slot strictly for optional strip chrome extensions, whereas the `0..N` tab chips themselves are controller-driven from `ctx.canvas.openTabs`. Together with the 3 keyed child seats (`frame.canvas.tab.body`, `frame.canvas.tab.title`, `frame.canvas.tab.header`), the frame declares 13 root-scoped slots + 3 keyed child seats (16 declared slot keys total), matching [`frame-slots.md`](frame-slots.md) and [`../ia-design.md`](../ia-design.md) §6.
+`frame.canvas.tab` is declared as a `list` root slot strictly for optional strip chrome extensions, whereas the `0..N` tab chips themselves are controller-driven from `ctx.canvas.openTabs`. Together with the 3 keyed child seats (`frame.canvas.tab.body`, `frame.canvas.tab.title`, `frame.canvas.tab.header`), the frame declares 12 root-scoped slots + 3 keyed child seats (15 declared slot keys total), matching [`frame-slots.md`](frame-slots.md) and [`../ia-design.md`](../ia-design.md) §6.
 
 ## Active document/selection context (T017 / SC-005)
 

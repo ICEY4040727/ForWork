@@ -6,11 +6,17 @@
 <title>ForWork 新 Frame 双态参考稿 — Stage-Adaptive Office Workbench</title>
 <!--
   specs/002-replace-desktop-frame/design/new-frame-final.html
-  Synced dual-mode reference (2026-12-19): Stage-Adaptive Office Workbench.
-  - Explore Mode: 240px rail + flex:1 centered chat (800px max measure), no canvas placeholder.
+  Synced dual-mode reference (2026-12-20 owner annotations D1-D5): Stage-Adaptive Office Workbench.
+  - Explore Mode: 240px project rail (project -> session tree) + flex:1 chat column
+    (min(100% - 2 x gutter, measure-max), centered; 1136px at 1440 with the rail open),
+    no canvas placeholder, no chat header (session title lives in frame.chrome only).
   - Document Stage Mode: rail default collapsed (0px, expandable to 240px) + flex:1 canvas
-    (>=640px) with tab strip + ActiveDocumentSelection selection pill + 400px chat dock
-    (resizable 340-520px / collapsible) on the right.
+    (>=640px) with tab strip (document tab + "文件 · 销售台账" files tab) + ActiveDocumentSelection
+    selection pill + 400px chat dock (resizable 340-520px / collapsible, compact 40px title row).
+  - D1 one visual container for the chat region; D2 chat gutter / measure-max; D3 rail toggle in
+    frame.chrome.leading; D4 project -> session tree; D5 frame.rail.files removed (ui-sidebar-files
+    is a builtin session-scoped canvas tab definition, kind 'files').
+  - Ungrouped removal and multi-folder projects are delivered by spec 007; 002 only reserves the display.
   - Tokens are consumed from packages/client/ui-theme (base.css, design-platform.css) plus
     the 10 new-frame tokens (†, T008a) mirrored below from design-system.md.
   - Surfaces and slot keys follow ia-design.md §6, contracts/frame-slots.md and parity-checklist.md.
@@ -61,8 +67,12 @@
   --dsh-frame-rail-width: 240px;
   --dsh-frame-canvas-min-width: 640px;
   --dsh-frame-chat-width: 400px;
-  --dsh-frame-chat-measure: 800px;
+  --dsh-frame-chat-gutter: 32px;
+  --dsh-frame-chat-measure-max: 1280px;
   --dsh-frame-status-height: 28px;
+  /* macOS traffic-light clearance published by the frame; 0px in this reference window
+     (the three dots mock the native window controls) */
+  --dsh-frame-leading-clearance: 0px;
 
   --stage-chat-width: var(--dsh-frame-chat-width);
 }
@@ -116,6 +126,7 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
   outline-offset: 2px;
 }
 code { font-family: var(--dsh-font-family-code-default); font-size: 12px; }
+.ico { width: 14px; height: 14px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 
 .page { padding: 0 clamp(8px, 2.4vw, 28px) 48px; }
 
@@ -201,7 +212,8 @@ code { font-family: var(--dsh-font-family-code-default); font-size: 12px; }
   border-bottom: 1px solid var(--dsw-glass-line);
   background: color-mix(in srgb, var(--dsw-glass-panel) 55%, transparent);
 }
-.chrome-leading { display: flex; align-items: center; gap: 7px; padding: 0 4px; height: 100%; }
+.chrome-leading { display: flex; align-items: center; gap: 7px; padding: 0 4px 0 calc(4px + var(--dsh-frame-leading-clearance)); height: 100%; }
+.chrome-leading .chrome-btn { margin-left: 4px; }
 .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--dsw-alias-border-l4); border: 1px solid var(--dsw-alias-border-l2); }
 .dot.clos { background: color-mix(in srgb, var(--dsw-alias-label-tertiary) 55%, transparent); }
 .chrome-title { font: var(--dsw-font-caption); font-weight: 500; color: var(--dsw-alias-label-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -257,7 +269,7 @@ code { font-family: var(--dsh-font-family-code-default); font-size: 12px; }
 .brand-name { font: var(--dsw-font-brand); font-weight: 500; letter-spacing: 0.02em; }
 
 .rail-section { display: flex; flex-direction: column; gap: var(--dsh-space-1); min-height: 0; }
-.rail-section.rail-files { flex: 1 1 auto; overflow: hidden; }
+.rail-section.rail-projects { flex: 1 1 auto; overflow: hidden; }
 .new-session {
   display: flex; align-items: center; gap: 8px;
   height: var(--dsh-button-height); padding: 0 12px;
@@ -269,18 +281,21 @@ code { font-family: var(--dsh-font-family-code-default); font-size: 12px; }
 }
 .new-session:hover { background: var(--dsw-alias-button-floating-hover); }
 .new-session svg { flex: 0 0 auto; }
-.workspace-switch {
-  display: flex; align-items: center; gap: 8px;
-  height: var(--dsh-row-height); padding: 0 10px;
-  border-radius: var(--dsh-radius-control);
-  text-align: left;
-  transition: background var(--dsh-motion-standard) var(--dsh-ease);
+.new-session-hint {
+  padding: 0 10px 2px;
+  font: var(--dsw-font-micro); font-size: 11px; line-height: 16px;
+  color: var(--dsw-alias-label-tertiary);
 }
-.workspace-switch:hover { background: var(--dsw-alias-button-floating-hover); }
-.ws-ico { color: var(--dsw-alias-accent); font-size: 14px; }
-.ws-name { font: var(--dsw-font-body); font-weight: 500; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ws-meta { font: var(--dsw-font-micro); color: var(--dsw-alias-label-tertiary); }
-.ws-chev { color: var(--dsw-alias-label-tertiary); font-size: 11px; }
+.add-project {
+  display: flex; align-items: center; gap: 8px;
+  height: 36px; padding: 0 10px;
+  border-radius: var(--dsh-radius-control);
+  color: var(--dsw-alias-label-secondary);
+  font: var(--dsw-font-caption); font-weight: 500;
+  text-align: left;
+  transition: background var(--dsh-motion-standard) var(--dsh-ease), color var(--dsh-motion-standard) var(--dsh-ease);
+}
+.add-project:hover { background: var(--dsw-alias-button-floating-hover); color: var(--dsw-alias-label-primary); }
 .rail-label {
   display: flex; align-items: center; gap: 6px;
   padding: 8px 10px 4px;
@@ -304,6 +319,62 @@ code { font-family: var(--dsh-font-family-code-default); font-size: 12px; }
 .row-text { flex: 1 1 auto; font: var(--dsw-font-body); font-weight: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row-pin { font-size: 8px; color: var(--dsw-alias-accent); }
 .rail-row.file-row { height: 40px; }
+
+/* D4: project -> session tree inside frame.rail.workspaces (ui-workspace).
+   No "Ungrouped" group and no workspace switcher; multi-folder projects are a spec 007
+   reserved display only. */
+.project-list { display: flex; flex-direction: column; gap: 2px; }
+.project { display: flex; flex-direction: column; gap: 1px; }
+.project-row {
+  position: relative;
+  display: flex; align-items: center;
+  height: 40px; padding: 0 6px 0 4px;
+  border-radius: var(--dsh-radius-control);
+  color: var(--dsw-alias-label-secondary);
+  transition: background var(--dsh-motion-standard) var(--dsh-ease), color var(--dsh-motion-standard) var(--dsh-ease);
+}
+.project-row:hover { background: var(--dsw-alias-button-floating-hover); color: var(--dsw-alias-label-primary); }
+.project-main {
+  display: flex; align-items: center; gap: 6px;
+  flex: 1 1 auto; min-width: 0; height: 100%;
+  text-align: left;
+}
+.project-caret {
+  width: 14px; flex: 0 0 14px; text-align: center;
+  font-size: 10px; color: var(--dsw-alias-label-tertiary);
+  transition: transform var(--dsh-motion-standard) var(--dsh-ease);
+}
+.project.is-expanded .project-caret { transform: rotate(90deg); }
+.project-name { flex: 1 1 auto; min-width: 0; font: var(--dsw-font-body); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folder-count {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px;
+  font: var(--dsw-font-micro); font-size: 11px; color: var(--dsw-alias-label-tertiary); white-space: nowrap;
+}
+.badge-007 {
+  display: inline-flex; align-items: center; height: 16px; padding: 0 5px;
+  border-radius: 4px; border: 1px dashed var(--dsw-alias-border-l4);
+  font: var(--dsw-font-micro); font-size: 10px; line-height: 16px; font-weight: 500;
+  color: var(--dsw-alias-label-tertiary); white-space: nowrap;
+}
+.project-row .row-actions { position: absolute; right: 6px; top: 0; bottom: 0; }
+.project-row:hover .row-actions, .project-row:focus-within .row-actions { display: inline-flex; }
+.project-row:hover .folder-count, .project-row:focus-within .folder-count { visibility: hidden; }
+.project-sessions { display: none; flex-direction: column; gap: 1px; padding-left: 16px; }
+.project.is-expanded .project-sessions { display: flex; }
+.project-sessions .rail-row { height: 38px; }
+.project-menu {
+  margin: 2px 4px 4px 20px; padding: 4px;
+  border-radius: var(--dsw-radius-md);
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
+}
+.project-menu[hidden] { display: none; }
+body.annot .project-menu[hidden] { display: block; }
+.ctx-item.is-disabled {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  color: var(--dsw-alias-label-caption); cursor: not-allowed; pointer-events: none;
+}
 .row-actions { display: none; align-items: center; gap: 2px; }
 .file-row:hover .row-actions, .file-row:focus-within .row-actions { display: inline-flex; }
 .mini-btn {
@@ -313,7 +384,6 @@ code { font-family: var(--dsh-font-family-code-default); font-size: 12px; }
   font-size: 12px; line-height: 1;
 }
 .mini-btn:hover { background: var(--dsw-alias-button-elevated-fill); color: var(--dsw-alias-label-primary); }
-.rail-divider { height: 1px; margin: 4px 10px; background: var(--dsw-glass-line); }
 .rail-spacer { flex: 1 1 auto; }
 .rail-footer { display: flex; flex-direction: column; }
 .rail-footer .rail-row { height: var(--dsh-row-height); }
@@ -503,7 +573,48 @@ code { font-family: var(--dsh-font-family-code-default); font-size: 12px; }
   background: color-mix(in srgb, var(--dsw-alias-doc-surface) 30%, var(--dsw-alias-bg-base));
 }
 
-/* frame.chat — frosted conversation panel (dock 400px in Stage, flex:1 in Explore) */
+/* Canvas tab panels: only the active tab's keyed body / header seats render */
+.frame:not([data-tab="doc"]) [data-tab-panel="doc"],
+.frame:not([data-tab="pdf"]) [data-tab-panel="pdf"],
+.frame:not([data-tab="files"]) [data-tab-panel="files"] { display: none; }
+.frame[data-tab="files"] .selection-pill { display: none; }
+
+/* PDF preview tab body (ui-sidebar-documentpreview) */
+.pdf-body { align-items: center; }
+.pdf-page {
+  display: flex; flex-direction: column; gap: 12px;
+  width: 560px; max-width: 100%; flex: 1 1 auto; min-height: 0;
+  padding: 24px 28px;
+  border-radius: var(--dsw-radius-md);
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+  overflow: hidden;
+}
+.pdf-head { display: flex; align-items: baseline; gap: 10px; font: var(--dsw-font-caption); color: var(--dsw-alias-label-tertiary); }
+.pdf-head b { font: var(--dsw-font-body-strong); color: var(--dsw-alias-label-primary); }
+.pdf-line { flex: 0 0 10px; height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--dsw-alias-label-tertiary) 20%, transparent); }
+.pdf-line.w-50 { width: 50%; }
+.pdf-line.w-60 { width: 60%; }
+.pdf-line.w-70 { width: 70%; }
+.pdf-line.w-80 { width: 80%; }
+.pdf-line.w-85 { width: 85%; }
+.pdf-line.w-90 { width: 90%; }
+
+/* D5: files canvas tab (ui-sidebar-files as a builtin session-scoped tab definition, kind 'files') */
+.files-body { gap: var(--dsh-space-2); }
+.files-note { font: var(--dsw-font-caption); color: var(--dsw-alias-label-tertiary); }
+.files-note code { font-size: 11px; }
+.folder-group { display: flex; flex-direction: column; gap: 2px; }
+.folder-head { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; font: var(--dsw-font-caption); font-weight: 500; color: var(--dsw-alias-label-secondary); }
+.file-main { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; height: 100%; text-align: left; }
+.files-body .file-row { height: 44px; padding: 0 12px; }
+.files-body .file-row.is-open { background: color-mix(in srgb, var(--dsw-alias-accent) 8%, transparent); }
+body.annot .file-row .row-actions { display: inline-flex; }
+
+/* frame.chat — the single visual container of the conversation region (D1): frosted panel,
+   dock 400px in Stage, flex:1 in Explore. ui-conversation (.chat-inner) and ui-chat
+   (.chat-scroll) are code layers only: no border, background, or padding of their own. */
 .chat {
   position: relative;
   display: flex;
@@ -511,58 +622,58 @@ code { font-family: var(--dsh-font-family-code-default); font-size: 12px; }
   width: var(--stage-chat-width);
   min-width: 0;
   overflow: hidden;
+  padding: 0 20px;
   background: var(--dsw-glass-panel);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
   border-left: 1px solid var(--dsw-glass-line);
   transition: flex-basis var(--dsh-motion-surface) var(--dsh-ease), width var(--dsh-motion-surface) var(--dsh-ease);
 }
-.frame[data-chat="closed"] .chat { flex-basis: 0; width: 0; border-left-width: 0; }
+.frame[data-chat="closed"] .chat { flex-basis: 0; width: 0; padding: 0; border-left-width: 0; }
 .frame[data-mode="explore"] .chat {
-  flex: 1 1 auto; width: auto; border-left-width: 0;
+  flex: 1 1 auto; width: auto; padding: 0; border-left-width: 0;
 }
 .chat-inner {
   display: flex; flex-direction: column;
-  flex: 0 0 var(--stage-chat-width);
-  width: var(--stage-chat-width);
+  flex: 1 1 auto; width: auto; min-width: 0;
   height: 100%; min-height: 0;
 }
+/* D2: the Explore column widens with the window: min(100% - 2 x gutter, measure-max), centered.
+   1440 reference, rail open: 1200 - 2 x 32 = 1136px. */
 .frame[data-mode="explore"] .chat-inner {
-  flex: 1 1 auto; width: 100%; max-width: var(--dsh-frame-chat-measure);
+  flex: 0 0 auto;
+  width: min(calc(100% - 2 * var(--dsh-frame-chat-gutter)), var(--dsh-frame-chat-measure-max));
   margin: 0 auto;
 }
+/* D1: the Stage dock keeps one compact title row (<=40px): session title + collapse button.
+   Explore has no chat header; the session title lives in frame.chrome only. */
 .chat-head {
-  display: flex; align-items: center; gap: 12px;
-  padding: 18px 20px 12px;
-  flex: 0 0 auto;
-}
-.chat-avatar {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 34px; height: 34px; flex: 0 0 34px;
-  border-radius: 11px;
-  background: var(--dsw-alias-label-primary);
-  color: var(--dsw-alias-label-primary-inverted);
-  font-size: 15px;
+  display: flex; align-items: center; gap: 8px;
+  height: 40px; max-height: 40px; flex: 0 0 40px;
+  border-bottom: 1px solid var(--dsw-glass-line);
 }
 .chat-title-block { flex: 1 1 auto; min-width: 0; }
-.chat-title-block h2 { margin: 0; font: var(--dsw-font-body-strong); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.chat-meta { display: flex; align-items: center; gap: 6px; font: var(--dsw-font-micro); color: var(--dsw-alias-label-tertiary); white-space: nowrap; overflow: hidden; }
+.chat-title-block h2 { margin: 0; font: var(--dsw-font-caption); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chat-close {
   display: inline-flex; align-items: center; justify-content: center;
   width: 28px; height: 28px; border-radius: 8px;
   color: var(--dsw-alias-label-tertiary); font-size: 12px;
 }
 .chat-close:hover { background: var(--dsw-alias-button-floating-hover); color: var(--dsw-alias-label-primary); }
+/* ui-conversation label: pinned to the chat container's bottom-left so it stays visible in
+   both modes (the compact Stage title row has no room for it) */
+body.annot .surface-tag.tag-float { position: absolute; left: 3px; bottom: 2px; z-index: 41; }
 
 .chat-scroll {
   position: relative;
   flex: 1 1 auto; min-height: 0;
   overflow-y: auto;
-  padding: 4px 20px 8px;
+  padding: 0;
   scrollbar-width: thin;
   scrollbar-color: var(--dsw-alias-border-l4) transparent;
 }
 .msg { display: flex; gap: 10px; margin: 14px 0; }
+.msg:first-of-type { margin-top: 20px; }
 .msg.user { justify-content: flex-end; }
 .msg .avatar {
   display: inline-flex; align-items: center; justify-content: center;
@@ -637,7 +748,7 @@ code { font-family: var(--dsh-font-family-code-default); font-size: 12px; }
 }
 .approval-card { border-color: color-mix(in srgb, var(--dsw-alias-accent) 40%, transparent); }
 
-.chat-compose { position: relative; flex: 0 0 auto; padding: 8px 20px 18px; display: flex; flex-direction: column; gap: 8px; }
+.chat-compose { position: relative; flex: 0 0 auto; padding: 8px 0 18px; display: flex; flex-direction: column; gap: 8px; }
 .selection-pill {
   display: inline-flex; align-items: center; gap: 8px;
   align-self: flex-start; max-width: 100%;
@@ -852,21 +963,15 @@ body.annot .surface-tag {
   border: 1px solid color-mix(in srgb, var(--dsw-alias-accent) 45%, transparent);
 }
 body.annot .slot-tag.slot-tag-inline { position: static; margin-left: 4px; }
+/* keyed title seat: only the active tab's title carries data-slot (set in sync()) */
+body.annot .tab-title:not([data-slot]) .slot-tag-inline { display: none; }
 .annot-only { display: none; }
 body.annot .annot-only { display: block; }
-.ctx-preview {
-  position: absolute; left: 12px; right: 12px; top: 168px; z-index: 45;
-  padding: 6px;
-  border-radius: var(--dsw-radius-md);
-  border: 1px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-bg-base);
-  box-shadow: var(--dsw-glass-shadow);
-  font: var(--dsw-font-micro);
-}
+/* ui-context-menu sample: see .project-menu (D4 project row "⋯" menu) */
 .ctx-item { padding: 6px 8px; border-radius: 7px; color: var(--dsw-alias-label-secondary); }
 .ctx-item:hover { background: var(--dsw-alias-button-floating-hover); color: var(--dsw-alias-label-primary); }
 .drag-hint {
-  position: absolute; left: 20px; right: 20px; top: -64px;
+  position: absolute; left: 0; right: 0; top: -80px;
   padding: 8px 12px; border-radius: var(--dsh-radius-control);
   border: 1px dashed var(--dsw-alias-accent);
   background: color-mix(in srgb, var(--dsw-alias-accent) 10%, var(--dsw-alias-bg-base));
@@ -909,17 +1014,19 @@ body.annot .annot-only { display: block; }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-folder" viewBox="0 0 16 16"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h2.6a1.5 1.5 0 0 1 1.06.44l.9.9a.5.5 0 0 0 .36.16H12.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5v-7Z"/></symbol></svg>
 
 <header class="docbar">
   <div class="doc-title">
     <strong>ForWork · 新 Frame 双态参考稿</strong>
-    <span>Stage-Adaptive Office Workbench · 1440 × 860 参考窗 · 令牌对齐 design-system.md（2026-12-03）</span>
+    <span>Stage-Adaptive Office Workbench · 1440 × 860 参考窗 · 2026-12-20 owner 批注 D1–D5</span>
   </div>
   <div class="doc-controls">
     <div class="seg" role="group" aria-label="切换模式">
       <button class="seg-btn is-active" data-set-mode="explore" type="button">Explore Mode</button>
       <button class="seg-btn" data-set-mode="stage" type="button">Document Stage Mode</button>
     </div>
+    <button class="doc-btn" id="openFilesDemo" type="button">打开文件标签</button>
     <button class="doc-btn" id="themeToggle" type="button">切换深色</button>
     <button class="doc-btn" id="statusToggle" type="button">状态条：活动（点击隐藏）</button>
     <button class="doc-btn" id="annotToggle" type="button" aria-pressed="false">显示标注</button>
@@ -930,22 +1037,23 @@ body.annot .annot-only { display: block; }
 <div class="page">
   <div class="stage" id="stage">
     <div class="stage-scaler" id="scaler">
-      <div class="frame" id="frame" data-mode="explore" data-rail="open" data-chat="open" data-status="active" data-slot="root">
+      <div class="frame" id="frame" data-mode="explore" data-rail="open" data-chat="open" data-status="active" data-tab="doc" data-slot="root">
         <span class="slot-tag">root</span>
 
         <!-- frame.chrome (40px) -->
         <header class="titlebar" data-slot="frame.chrome">
           <span class="slot-tag">frame.chrome</span>
-          <div class="chrome-leading" data-slot="frame.chrome.leading" aria-hidden="true">
+          <!-- D3: rail toggle lives in frame.chrome.leading, after the macOS traffic-light clearance -->
+          <div class="chrome-leading" data-slot="frame.chrome.leading">
             <span class="slot-tag">frame.chrome.leading</span>
             <span class="dot clos"></span><span class="dot"></span><span class="dot"></span>
+            <button class="chrome-btn is-on" id="railToggle" type="button" aria-pressed="true" title="切换项目导航（rail）" aria-label="切换项目导航（rail）">
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2.5"/><path d="M6 2.5v11"/></svg>
+            </button>
           </div>
           <div class="chrome-title" id="chromeTitle">ForWork · 销售台账 · 汇总分析</div>
           <div class="chrome-trailing" data-slot="frame.chrome.trailing">
             <span class="slot-tag">frame.chrome.trailing</span>
-            <button class="chrome-btn is-on" id="railToggle" type="button" aria-pressed="true" title="切换项目导航（rail）" aria-label="切换项目导航（rail）">
-              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2.5"/><path d="M6 2.5v11"/></svg>
-            </button>
             <button class="chrome-btn is-on stage-only" id="chatToggle" type="button" aria-pressed="true" title="切换对话停靠栏" aria-label="切换对话停靠栏">
               <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.5h10a1 1 0 0 1 1 1v5.5a1 1 0 0 1-1 1H7.2L4.6 13.2v-2.2H3a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/></svg>
             </button>
@@ -965,57 +1073,84 @@ body.annot .annot-only { display: block; }
                 <span class="surface-tag">ui-brand-official</span>
               </div>
 
-              <div class="rail-section" data-slot="frame.rail.workspaces" data-surface="ui-workspace">
+              <!-- D4: Claude Code style project tree. Brand -> New Session -> Add Project -> projects
+                   (expandable, sessions nested, most recent first) -> Settings footer. No "Ungrouped"
+                   group and no workspace switcher; Ungrouped removal and multi-folder projects are
+                   delivered by spec 007 (002 reserves the folder-count display only). -->
+              <div class="rail-section rail-projects" data-slot="frame.rail.workspaces" data-surface="ui-workspace">
                 <span class="slot-tag">frame.rail.workspaces</span>
-                <button class="new-session" type="button">
+                <button class="new-session" type="button" title="建在当前会话所属项目；无当前项目时弹出项目选择">
                   <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>
                   新建会话
                   <span class="surface-tag">ui-workspace</span>
                 </button>
-                <button class="workspace-switch" type="button" title="切换工作区（目录选择走 frame.overlay）">
-                  <span class="ws-ico" aria-hidden="true">▣</span>
-                  <span class="ws-name">销售台账</span>
-                  <span class="ws-meta">本地</span>
-                  <span class="ws-chev" aria-hidden="true">▾</span>
+                <div class="new-session-hint">建在当前项目「销售台账」；无当前项目时弹出项目选择</div>
+                <button class="add-project" type="button">
+                  <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>
+                  添加项目
                 </button>
-                <div class="rail-label">会话</div>
-                <div class="rail-list">
-                  <button class="rail-row is-active" type="button"><span class="row-ico" aria-hidden="true">◈</span><span class="row-text">汇总分析</span><span class="row-pin" aria-hidden="true">●</span></button>
-                  <button class="rail-row" type="button"><span class="row-ico" aria-hidden="true">◈</span><span class="row-text">季度对账差异</span></button>
-                  <button class="rail-row" type="button"><span class="row-ico" aria-hidden="true">◈</span><span class="row-text">周报数据整理</span></button>
-                </div>
-              </div>
-
-              <div class="rail-divider" aria-hidden="true"></div>
-
-              <div class="rail-section rail-files" data-slot="frame.rail.files" data-surface="ui-sidebar-files">
-                <span class="slot-tag">frame.rail.files</span>
-                <div class="rail-label">项目文件 <span class="surface-tag">ui-sidebar-files</span></div>
-                <div class="rail-list">
-                  <div class="rail-row file-row is-active" role="button" tabindex="0">
-                    <span class="file-ico x" aria-hidden="true">X</span><span class="row-text">0号台账.xlsx</span>
-                    <span class="row-actions">
-                      <button class="mini-btn" type="button" title="在应用中打开" aria-label="在应用中打开" data-surface="ui-open-in-app">↗</button>
-                      <button class="mini-btn" type="button" title="文件操作" aria-label="文件操作" data-surface="ui-file-actions">⋯</button>
-                    </span>
+                <div class="rail-label">项目</div>
+                <div class="project-list">
+                  <div class="project is-expanded" data-project="sales">
+                    <div class="project-row">
+                      <button class="project-main" type="button" aria-expanded="true">
+                        <span class="project-caret" aria-hidden="true">▸</span>
+                        <span class="project-name">销售台账</span>
+                        <span class="folder-count" title="spec 007 预留：项目关联多个文件夹由 spec 007 交付">2 个文件夹<span class="badge-007">007 预留</span></span>
+                      </button>
+                      <span class="row-actions">
+                        <button class="mini-btn" type="button" title="在「销售台账」新建会话（固定在该项目）" aria-label="在「销售台账」新建会话">＋</button>
+                        <button class="mini-btn" type="button" title="打开文件" aria-label="打开「销售台账」的文件" data-open-files="sales"><svg class="ico" aria-hidden="true"><use href="#i-folder"/></svg></button>
+                        <button class="mini-btn" type="button" title="项目菜单" aria-label="「销售台账」项目菜单" aria-haspopup="menu" data-project-menu>⋯</button>
+                      </span>
+                    </div>
+                    <div class="project-sessions">
+                      <button class="rail-row is-active" type="button"><span class="row-ico" aria-hidden="true">◈</span><span class="row-text">汇总分析</span><span class="row-pin" aria-hidden="true">●</span></button>
+                      <button class="rail-row" type="button"><span class="row-ico" aria-hidden="true">◈</span><span class="row-text">季度对账差异</span></button>
+                      <button class="rail-row" type="button"><span class="row-ico" aria-hidden="true">◈</span><span class="row-text">周报数据整理</span></button>
+                    </div>
+                    <div class="project-menu" id="projectMenu" data-surface="ui-context-menu" role="menu" aria-label="项目菜单" hidden>
+                      <div class="ctx-item" role="menuitem">重命名</div>
+                      <div class="ctx-item is-disabled" role="menuitem" aria-disabled="true">管理文件夹… <span class="badge-007">spec 007 预留</span></div>
+                      <div class="ctx-item" role="menuitem">移除项目</div>
+                      <span class="surface-tag">ui-context-menu</span>
+                    </div>
                   </div>
-                  <div class="rail-row file-row" role="button" tabindex="0">
-                    <span class="file-ico p" aria-hidden="true">P</span><span class="row-text">0号台账.pdf</span>
+                  <div class="project" data-project="contracts">
+                    <div class="project-row">
+                      <button class="project-main" type="button" aria-expanded="false">
+                        <span class="project-caret" aria-hidden="true">▸</span>
+                        <span class="project-name">合同归档</span>
+                        <span class="folder-count" title="spec 007 预留：项目关联多个文件夹由 spec 007 交付">1 个文件夹<span class="badge-007">007 预留</span></span>
+                      </button>
+                      <span class="row-actions">
+                        <button class="mini-btn" type="button" title="在「合同归档」新建会话（固定在该项目）" aria-label="在「合同归档」新建会话">＋</button>
+                        <button class="mini-btn" type="button" title="打开文件" aria-label="打开「合同归档」的文件"><svg class="ico" aria-hidden="true"><use href="#i-folder"/></svg></button>
+                        <button class="mini-btn" type="button" title="项目菜单" aria-label="「合同归档」项目菜单" aria-haspopup="menu" data-project-menu>⋯</button>
+                      </span>
+                    </div>
+                    <div class="project-sessions">
+                      <button class="rail-row" type="button"><span class="row-ico" aria-hidden="true">◈</span><span class="row-text">年度合同盘点</span></button>
+                      <button class="rail-row" type="button"><span class="row-ico" aria-hidden="true">◈</span><span class="row-text">续签提醒清单</span></button>
+                    </div>
                   </div>
-                  <div class="rail-row file-row" role="button" tabindex="0">
-                    <span class="file-ico c" aria-hidden="true">C</span><span class="row-text">销售明细.csv</span>
+                  <div class="project" data-project="budget">
+                    <div class="project-row">
+                      <button class="project-main" type="button" aria-expanded="false">
+                        <span class="project-caret" aria-hidden="true">▸</span>
+                        <span class="project-name">预算编制</span>
+                        <span class="folder-count" title="spec 007 预留：项目关联多个文件夹由 spec 007 交付">1 个文件夹<span class="badge-007">007 预留</span></span>
+                      </button>
+                      <span class="row-actions">
+                        <button class="mini-btn" type="button" title="在「预算编制」新建会话（固定在该项目）" aria-label="在「预算编制」新建会话">＋</button>
+                        <button class="mini-btn" type="button" title="打开文件" aria-label="打开「预算编制」的文件"><svg class="ico" aria-hidden="true"><use href="#i-folder"/></svg></button>
+                        <button class="mini-btn" type="button" title="项目菜单" aria-label="「预算编制」项目菜单" aria-haspopup="menu" data-project-menu>⋯</button>
+                      </span>
+                    </div>
+                    <div class="project-sessions">
+                      <button class="rail-row" type="button"><span class="row-ico" aria-hidden="true">◈</span><span class="row-text">Q4 费用测算</span></button>
+                    </div>
                   </div>
-                  <div class="rail-row file-row" role="button" tabindex="0">
-                    <span class="file-ico m" aria-hidden="true">M</span><span class="row-text">说明.md</span>
-                  </div>
-                </div>
-                <!-- overlay surface sample, visible only in annotation mode -->
-                <div class="ctx-preview annot-only" data-surface="ui-context-menu" role="menu" aria-label="文件右键菜单">
-                  <div class="ctx-item">在文档舞台打开</div>
-                  <div class="ctx-item">在应用中打开</div>
-                  <div class="ctx-item">重命名</div>
-                  <div class="ctx-item">复制路径</div>
-                  <span class="surface-tag">ui-context-menu</span>
                 </div>
               </div>
 
@@ -1036,31 +1171,37 @@ body.annot .annot-only { display: block; }
 
             <div class="tabstrip" data-slot="frame.canvas.tab" role="tablist" aria-label="打开的标签">
               <span class="slot-tag">frame.canvas.tab</span>
-              <div class="tab is-active" role="tab" aria-selected="true">
+              <div class="tab is-active" role="tab" aria-selected="true" data-tab="doc">
                 <span class="file-ico x" aria-hidden="true">X</span>
                 <span class="tab-title" data-slot="frame.canvas.tab.title">0号台账.xlsx<span class="dirty">*</span><span class="slot-tag slot-tag-inline">frame.canvas.tab.title</span></span>
                 <button class="tab-close" type="button" aria-label="关闭 0号台账.xlsx">✕</button>
               </div>
-              <div class="tab" role="tab" aria-selected="false" data-surface="ui-sidebar-documentpreview">
+              <div class="tab" role="tab" aria-selected="false" data-tab="pdf" data-surface="ui-sidebar-documentpreview">
                 <span class="file-ico p" aria-hidden="true">P</span>
                 <span class="tab-title">0号台账.pdf</span>
                 <button class="tab-close" type="button" aria-label="关闭 0号台账.pdf">✕</button>
                 <span class="surface-tag">ui-sidebar-documentpreview</span>
               </div>
+              <!-- D5: files tab — ui-sidebar-files is a builtin session-scoped tab definition (kind 'files'),
+                   opened via ctx.canvas.openPage('files', sessionId); contentId = the session's project. -->
+              <div class="tab" role="tab" aria-selected="false" data-tab="files" data-tab-kind="files" data-surface="ui-sidebar-files">
+                <svg class="ico" aria-hidden="true"><use href="#i-folder"/></svg>
+                <span class="tab-title" data-slot="frame.canvas.tab.title">文件 · 销售台账<span class="slot-tag slot-tag-inline">frame.canvas.tab.title</span></span>
+                <button class="tab-close" type="button" aria-label="关闭 文件 · 销售台账">✕</button>
+                <span class="surface-tag">ui-sidebar-files</span>
+              </div>
               <button class="tab-add" type="button" aria-label="新建标签" title="新建标签">＋</button>
             </div>
 
-            <div class="canvas-head" data-slot="frame.canvas.tab.header">
+            <div class="canvas-head" data-slot="frame.canvas.tab.header" data-tab-panel="doc">
               <span class="slot-tag">frame.canvas.tab.header</span>
               <div class="crumbs"><span>销售台账</span><span class="sep">/</span><span>0号台账.xlsx</span><span class="sep">/</span><b>销售额</b></div>
               <div class="head-actions">
                 <span class="save-state">已保存 · v3</span>
-                <button class="btn small" type="button" data-surface="ui-open-in-app">在应用中打开 <span class="surface-tag">ui-open-in-app</span></button>
-                <button class="btn small" type="button" data-surface="ui-file-actions">更多 <span class="surface-tag">ui-file-actions</span></button>
               </div>
             </div>
 
-            <div class="canvas-body" data-slot="frame.canvas.tab.body" data-surface="ui-office-editor">
+            <div class="canvas-body" data-slot="frame.canvas.tab.body" data-tab-panel="doc" data-surface="ui-office-editor">
               <span class="slot-tag">frame.canvas.tab.body</span>
               <div class="formula-bar">
                 <span class="cell-ref">D1:F138</span>
@@ -1119,22 +1260,86 @@ body.annot .annot-only { display: block; }
                 </div>
               </div>
             </div>
+
+            <div class="canvas-body pdf-body" data-slot="frame.canvas.tab.body" data-tab-panel="pdf" data-surface="ui-sidebar-documentpreview" aria-label="0号台账.pdf 预览">
+              <span class="slot-tag">frame.canvas.tab.body</span>
+              <div class="pdf-page">
+                <div class="pdf-head"><b>0号台账.pdf</b><span>第 1 / 12 页 · 预览</span><span class="surface-tag">ui-sidebar-documentpreview</span></div>
+                <div class="pdf-line w-90"></div>
+                <div class="pdf-line w-70"></div>
+                <div class="pdf-line w-80"></div>
+                <div class="pdf-line w-50"></div>
+                <div class="pdf-line w-85"></div>
+                <div class="pdf-line w-60"></div>
+              </div>
+            </div>
+
+            <!-- D5: files canvas tab (ui-sidebar-files). Grouped by folder; demo data uses 2 folders,
+                 the multi-folder model is delivered by spec 007 (display reserved only). -->
+            <div class="canvas-head" data-slot="frame.canvas.tab.header" data-tab-panel="files">
+              <span class="slot-tag">frame.canvas.tab.header</span>
+              <div class="crumbs"><span>销售台账</span><span class="sep">/</span><b>文件</b></div>
+              <div class="head-actions">
+                <span class="save-state">2 个文件夹 · spec 007 预留</span>
+              </div>
+            </div>
+
+            <div class="canvas-body files-body" data-slot="frame.canvas.tab.body" data-tab-panel="files" data-surface="ui-sidebar-files">
+              <span class="slot-tag">frame.canvas.tab.body</span>
+              <div class="files-note">内置会话作用域标签（<code>kind: 'files'</code> · <code>scope: 'session'</code> · builtin 优先级 · <code>ctx.canvas.openPage('files', sessionId)</code>）。点击文件在同一会话的画布里打开或激活对应文档标签；打开文件标签会进入 Stage 模式（预期行为）。</div>
+              <div class="folder-group">
+                <div class="folder-head"><svg class="ico" aria-hidden="true"><use href="#i-folder"/></svg>台账原件<span class="badge-007">spec 007 预留</span></div>
+                <div class="rail-list">
+                  <div class="rail-row file-row is-open">
+                    <button class="file-main" type="button" data-open-tab="doc" title="打开或激活 0号台账.xlsx 标签">
+                      <span class="file-ico x" aria-hidden="true">X</span><span class="row-text">0号台账.xlsx</span>
+                    </button>
+                    <span class="row-actions">
+                      <button class="mini-btn" type="button" title="在应用中打开" aria-label="在应用中打开 0号台账.xlsx" data-surface="ui-open-in-app">↗</button>
+                      <button class="mini-btn" type="button" title="文件操作" aria-label="0号台账.xlsx 文件操作" data-surface="ui-file-actions">⋯</button>
+                    </span>
+                  </div>
+                  <div class="rail-row file-row">
+                    <button class="file-main" type="button" data-open-tab="pdf" title="打开或激活 0号台账.pdf 标签">
+                      <span class="file-ico p" aria-hidden="true">P</span><span class="row-text">0号台账.pdf</span>
+                    </button>
+                    <span class="row-actions">
+                      <button class="mini-btn" type="button" title="在应用中打开" aria-label="在应用中打开 0号台账.pdf" data-surface="ui-open-in-app">↗</button>
+                      <button class="mini-btn" type="button" title="文件操作" aria-label="0号台账.pdf 文件操作" data-surface="ui-file-actions">⋯</button>
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div class="folder-group">
+                <div class="folder-head"><svg class="ico" aria-hidden="true"><use href="#i-folder"/></svg>参考资料<span class="badge-007">spec 007 预留</span></div>
+                <div class="rail-list">
+                  <div class="rail-row file-row">
+                    <button class="file-main" type="button" title="演示稿未内置该文件的标签">
+                      <span class="file-ico c" aria-hidden="true">C</span><span class="row-text">销售明细.csv</span>
+                    </button>
+                  </div>
+                  <div class="rail-row file-row">
+                    <button class="file-main" type="button" title="演示稿未内置该文件的标签">
+                      <span class="file-ico m" aria-hidden="true">M</span><span class="row-text">说明.md</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </main>
 
           <!-- frame.chat -->
           <section class="chat" data-slot="frame.chat" data-surface="ui-conversation" aria-label="AI 助手">
             <span class="slot-tag">frame.chat</span>
+            <span class="surface-tag tag-float">ui-conversation</span>
             <div class="chat-inner">
-              <div class="chat-head">
-                <span class="chat-avatar" aria-hidden="true">✦</span>
+              <!-- D1: Stage dock keeps one compact title row (<=40px): session title + collapse button.
+                   Explore has no chat header; the session title lives in frame.chrome only. -->
+              <div class="chat-head stage-only">
                 <div class="chat-title-block">
                   <h2>销售台账 · 汇总分析</h2>
-                  <div class="chat-meta">
-                    <span>ForWork 助手 · 本地工作区</span>
-                    <span class="surface-tag">ui-conversation</span>
-                  </div>
                 </div>
-                <button class="chat-close stage-only" id="chatClose" type="button" title="折叠对话停靠栏" aria-label="折叠对话停靠栏">✕</button>
+                <button class="chat-close" id="chatClose" type="button" title="折叠对话停靠栏" aria-label="折叠对话停靠栏">✕</button>
               </div>
 
               <div class="chat-scroll" data-surface="ui-chat">
@@ -1340,16 +1545,15 @@ body.annot .annot-only { display: block; }
     </div>
     <div class="legend-grid">
       <article class="legend-card">
-        <h3>16 个插槽键</h3>
-        <h4>13 个根插槽</h4>
+        <h3>15 个插槽键</h3>
+        <h4>12 个根插槽</h4>
         <ul class="token-list">
           <li><code>root</code><span class="desc">应用挂载根</span></li>
           <li><code>frame.chrome</code><span class="desc">40px 标题栏</span></li>
-          <li><code>frame.chrome.leading</code><span class="desc">窗口控制区</span></li>
-          <li><code>frame.chrome.trailing</code><span class="desc">rail / 对话停靠栏开关</span></li>
+          <li><code>frame.chrome.leading</code><span class="desc">窗口控制避让（<code>--dsh-frame-leading-clearance</code>）+ 左轨开关</span></li>
+          <li><code>frame.chrome.trailing</code><span class="desc">Stage 对话停靠栏开关</span></li>
           <li><code>frame.rail</code><span class="desc">项目导航（240px / 0px）</span></li>
-          <li><code>frame.rail.workspaces</code><span class="desc">新建会话、工作区切换、会话列表</span></li>
-          <li><code>frame.rail.files</code><span class="desc">统一项目文件</span></li>
+          <li><code>frame.rail.workspaces</code><span class="desc">项目 → 会话树（新建会话、添加项目）</span></li>
           <li><code>frame.rail.settings</code><span class="desc">设置入口（打开模态）</span></li>
           <li><code>frame.canvas</code><span class="desc">文档主舞台（≥640px，Explore 为 0px）</span></li>
           <li><code>frame.canvas.tab</code><span class="desc">标签栏（list 根槽）</span></li>
@@ -1363,27 +1567,30 @@ body.annot .annot-only { display: block; }
           <li><code>frame.canvas.tab.title</code><span class="desc">标签标题</span></li>
           <li><code>frame.canvas.tab.header</code><span class="desc">画布头部工具条</span></li>
         </ul>
-        <p class="legend-note">无 inspector 槽（<code>frame.inspector</code> / <code>frame.inspector.tab</code> 已移除）。</p>
+        <p class="legend-note">无 inspector 槽（<code>frame.inspector</code> / <code>frame.inspector.tab</code> 已移除）。已移除 <code>frame.rail.files</code>（D5：项目文件改为画布标签）。未分组移除与多文件夹由 spec 007 交付，002 仅预留展示。</p>
       </article>
 
       <article class="legend-card">
         <h3>25 个 P0 Core Office 表面</h3>
         <ul class="surface-list">
           <li><strong>frame.chat（9）</strong><br><code>ui-conversation</code> · <code>ui-chat</code> · <code>ui-tool</code> · <code>ui-attachment</code> · <code>ui-approval</code> · <code>ui-user-questions</code> · <code>ui-model-selection</code> · <code>ui-reference</code> · <code>ui-deliverables</code></li>
-          <li><strong>frame.rail（5）</strong><br><code>ui-brand-official</code> · <code>ui-workspace</code> · <code>ui-sidebar-files</code> · <code>ui-file-actions</code> · <code>ui-open-in-app</code></li>
+          <li><strong>frame.rail（2）</strong><br><code>ui-brand-official</code> · <code>ui-workspace</code></li>
           <li><strong>frame.canvas / 标签（2）</strong><br><code>ui-office-editor</code> · <code>ui-sidebar-documentpreview</code></li>
+          <li><strong>frame.canvas.tab（files 标签）（3）</strong><br><code>ui-sidebar-files</code> · <code>ui-file-actions</code> · <code>ui-open-in-app</code></li>
           <li><strong>frame.status（1）</strong><br><code>ui-jobs</code></li>
           <li><strong>frame.overlay（8）</strong><br><code>ui-settings-general</code> · <code>ui-settings-models</code> · <code>client-locale</code> · <code>ui-shortcuts</code> · <code>ui-directory-picker-browse</code> · <code>ui-directory-picker-native</code> · <code>ui-context-menu</code> · <code>ui-file-drag</code></li>
         </ul>
-        <p class="legend-note">共 25 个：Chat 9 + Rail 5 + Canvas 2 + Status 1 + Overlay/Settings 8。标注模式下 <code>ui-context-menu</code> 与 <code>ui-file-drag</code> 以示例块呈现。</p>
+        <p class="legend-note">共 25 个：Chat 9 + Rail 2 + Canvas 2 + files 标签 3 + Status 1 + Overlay/Settings 8。标注模式下 <code>ui-context-menu</code>（项目行 <code>⋯</code> 菜单）与 <code>ui-file-drag</code> 以示例块呈现。</p>
       </article>
 
       <article class="legend-card">
         <h3>双态几何与边界</h3>
         <ul class="plain-list">
-          <li><strong>Explore Mode</strong>：左轨 240px + 对话 flex:1 居中，最大阅读宽度 800px；无空画布占位（1440 预算 240 + 0 + 1200）。</li>
-          <li><strong>Document Stage Mode</strong>：左轨默认折叠 0px、可按需展开 240px；画布 flex:1 且 ≥640px（1440 默认 1040px）；对话停靠栏 400px，可拖动 340–520px、可折叠至 0px。</li>
-          <li><strong>ActiveDocumentSelection</strong>：<code>0号台账!D1:F138</code> 以可附加、可移除的胶囊挂在对话输入区上方（<code>ui-reference</code>）。</li>
+          <li><strong>Explore Mode</strong>：左轨 240px（项目 → 会话树）+ 对话列 <code>min(100% − 2 × 32px, 1280px)</code> 居中（1440 左轨展开时 1136px）；无空画布占位（预算 240 + 0 + 1200）；无对话标题栏，会话标题只在 <code>frame.chrome</code>。</li>
+          <li><strong>Document Stage Mode</strong>：左轨默认折叠 0px、可按需展开 240px；画布 flex:1 且 ≥640px（1440 默认 1040px），标签栏同时有文档标签与「文件 · 销售台账」文件标签，可切换；对话停靠栏 400px（单行 ≤40px 紧凑标题），可拖动 340–520px、可折叠至 0px。</li>
+          <li><strong>左轨 D4</strong>：品牌头 → 新建会话（建在当前会话所属项目；无当前项目时弹出项目选择）→ 添加项目 → 项目列表（项目下按最近排序嵌套会话）→ 底部 Settings。项目行悬停显示 <code>+</code>（固定在该项目新建会话）/ 文件夹「打开文件」/ <code>⋯</code>（重命名 / 管理文件夹…（007 预留，置灰）/ 移除项目）。不出现「未分组」，也没有工作区切换器。</li>
+          <li><strong>文件标签 D5</strong>：<code>ui-sidebar-files</code> 为内置画布标签定义（<code>kind: 'files'</code> · <code>scope: 'session'</code> · builtin 优先级），<code>ctx.canvas.openPage('files', sessionId)</code> 打开，<code>contentId</code> 为当前会话所属项目，标题「文件 · 项目名」；入口：项目行「打开文件」、<code>/files</code> 命令（及顶部「打开文件标签」演示按钮）。文件按文件夹分组，点击文件打开或激活对应文档标签；打开文件标签会进入 Stage 模式（预期行为）。</li>
+          <li><strong>ActiveDocumentSelection</strong>：<code>0号台账!D1:F138</code> 以可附加、可移除的胶囊挂在对话输入区上方（<code>ui-reference</code>）；文件标签激活时不显示。</li>
           <li><strong>frame.status</strong>：仅在存在活动任务/作业时出现（28px）；空闲时高度 0（用顶部「状态条」按钮切换）。</li>
           <li><strong>frame.overlay</strong>：模态 Settings（通用 / 模型 / 快捷键）、目录选择、右键菜单、拖拽反馈、Toast 与对话框。</li>
           <li><strong>玻璃层</strong>：窗口 <code>glass-window</code>（blur 36px saturate 160%）；rail / 对话面板 / 状态条 <code>glass-panel</code>（blur 18px）；画布 <code>glass-canvas</code> 不模糊，文档页保持实体底色。</li>
@@ -1422,6 +1629,9 @@ body.annot .annot-only { display: block; }
   var navItems = Array.prototype.slice.call(document.querySelectorAll('[data-open-panel]'));
   var panels = Array.prototype.slice.call(document.querySelectorAll('.settings-panel'));
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+  var tabTitles = Array.prototype.slice.call(document.querySelectorAll('.tab .tab-title'));
+  var openFilesDemo = document.getElementById('openFilesDemo');
+  var projectMenu = document.getElementById('projectMenu');
 
   var state = {
     mode: 'explore',
@@ -1430,7 +1640,8 @@ body.annot .annot-only { display: block; }
     chatOpen: true,
     chatWidth: 400,
     status: 'active',
-    annot: false
+    annot: false,
+    activeTab: 'doc'
   };
   var currentScale = 1;
 
@@ -1448,7 +1659,19 @@ body.annot .annot-only { display: block; }
     frame.dataset.rail = state.railOpen ? 'open' : 'closed';
     frame.dataset.chat = state.chatOpen ? 'open' : 'closed';
     frame.dataset.status = state.status;
+    frame.dataset.tab = state.activeTab;
     frame.style.setProperty('--stage-chat-width', state.chatWidth + 'px');
+
+    tabs.forEach(function (t) {
+      var on = t.getAttribute('data-tab') === state.activeTab;
+      t.classList.toggle('is-active', on);
+      t.setAttribute('aria-selected', String(on));
+    });
+    /* keyed title seat (frame.canvas.tab.title): only the active tab's title carries it */
+    tabTitles.forEach(function (t) {
+      if (t.closest('.tab').getAttribute('data-tab') === state.activeTab) t.setAttribute('data-slot', 'frame.canvas.tab.title');
+      else t.removeAttribute('data-slot');
+    });
 
     railToggle.setAttribute('aria-pressed', String(state.railOpen));
     railToggle.classList.toggle('is-on', state.railOpen);
@@ -1461,8 +1684,9 @@ body.annot .annot-only { display: block; }
       b.setAttribute('aria-pressed', String(on));
     });
 
+    var tabTitle = state.activeTab === 'files' ? '文件 · 销售台账' : (state.activeTab === 'pdf' ? '0号台账.pdf' : '0号台账.xlsx');
     chromeTitle.textContent = state.mode === 'stage'
-      ? 'ForWork · 0号台账.xlsx · 销售台账'
+      ? (state.activeTab === 'files' ? 'ForWork · 文件 · 销售台账' : 'ForWork · ' + tabTitle + ' · 销售台账')
       : 'ForWork · 销售台账 · 汇总分析';
     statusToggle.textContent = state.status === 'active'
       ? '状态条：活动（点击隐藏）'
@@ -1472,8 +1696,10 @@ body.annot .annot-only { display: block; }
   }
 
   function setMode(mode) {
+    var entering = state.mode !== mode;
     state.mode = mode;
     if (mode === 'stage') {
+      if (entering) state.activeTab = 'doc';
       // Rail auto-collapses on entry to Stage unless the user pinned it open.
       state.railOpen = state.railPinned;
       state.chatOpen = true;
@@ -1592,17 +1818,49 @@ body.annot .annot-only { display: block; }
     if (e.key === 'End') { state.chatWidth = 520; sync(); e.preventDefault(); }
   });
 
-  /* Tabs / choices: small visual affordances for the reference */
+  /* Canvas tabs (D5): document tab / PDF preview tab / files tab switch the active panel */
   tabs.forEach(function (tab) {
     tab.addEventListener('click', function () {
-      tabs.forEach(function (t) {
-        t.classList.remove('is-active');
-        t.setAttribute('aria-selected', 'false');
-      });
-      tab.classList.add('is-active');
-      tab.setAttribute('aria-selected', 'true');
+      state.activeTab = tab.getAttribute('data-tab');
+      sync();
     });
   });
+
+  /* D5: ctx.canvas.openPage('files', sessionId) — opening the files tab enters Stage Mode (expected) */
+  function openFilesTab() {
+    setMode('stage');
+    state.activeTab = 'files';
+    sync();
+  }
+  openFilesDemo.addEventListener('click', openFilesTab);
+  Array.prototype.slice.call(document.querySelectorAll('[data-open-files]')).forEach(function (b) {
+    b.addEventListener('click', openFilesTab);
+  });
+  /* clicking a file in the files tab opens or activates its document tab in the same session */
+  Array.prototype.slice.call(document.querySelectorAll('[data-open-tab]')).forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.activeTab = b.getAttribute('data-open-tab');
+      sync();
+    });
+  });
+
+  /* D4: project rows expand / collapse; the "⋯" menu moves to the clicked project */
+  Array.prototype.slice.call(document.querySelectorAll('.project-main')).forEach(function (b) {
+    b.addEventListener('click', function () {
+      var project = b.closest('.project');
+      var open = project.classList.toggle('is-expanded');
+      b.setAttribute('aria-expanded', String(open));
+    });
+  });
+  Array.prototype.slice.call(document.querySelectorAll('[data-project-menu]')).forEach(function (b) {
+    b.addEventListener('click', function () {
+      var project = b.closest('.project');
+      var wasOpen = projectMenu.parentNode === project && !projectMenu.hidden;
+      if (projectMenu.parentNode !== project) project.appendChild(projectMenu);
+      projectMenu.hidden = wasOpen;
+    });
+  });
+
   Array.prototype.slice.call(document.querySelectorAll('.choice-row')).forEach(function (row) {
     Array.prototype.slice.call(row.querySelectorAll('.choice')).forEach(function (c) {
       c.addEventListener('click', function () {
