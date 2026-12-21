@@ -70,8 +70,9 @@
   --dsh-frame-chat-gutter: 32px;
   --dsh-frame-chat-measure-max: 1280px;
   --dsh-frame-status-height: 28px;
-  /* macOS traffic-light clearance published by the frame; 0px in this reference window
-     (the three dots mock the native window controls) */
+  /* macOS window-control clearance published by the frame; 0px in this reference window,
+     which no longer mocks the native traffic lights. The real macOS shell publishes the
+     traffic-light clearance width through this token. */
   --dsh-frame-leading-clearance: 0px;
 
   --stage-chat-width: var(--dsh-frame-chat-width);
@@ -213,9 +214,6 @@ code { font-family: var(--dsh-font-family-code-default); font-size: 12px; }
   background: color-mix(in srgb, var(--dsw-glass-panel) 55%, transparent);
 }
 .chrome-leading { display: flex; align-items: center; gap: 7px; padding: 0 4px 0 calc(4px + var(--dsh-frame-leading-clearance)); height: 100%; }
-.chrome-leading .chrome-btn { margin-left: 4px; }
-.dot { width: 11px; height: 11px; border-radius: 50%; background: var(--dsw-alias-border-l4); border: 1px solid var(--dsw-alias-border-l2); }
-.dot.clos { background: color-mix(in srgb, var(--dsw-alias-label-tertiary) 55%, transparent); }
 .chrome-title { font: var(--dsw-font-caption); font-weight: 500; color: var(--dsw-alias-label-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chrome-trailing { display: flex; align-items: center; gap: 4px; margin-left: auto; height: 100%; }
 .chrome-btn {
@@ -1043,10 +1041,10 @@ body.annot .annot-only { display: block; }
         <!-- frame.chrome (40px) -->
         <header class="titlebar" data-slot="frame.chrome">
           <span class="slot-tag">frame.chrome</span>
-          <!-- D3: rail toggle lives in frame.chrome.leading, after the macOS traffic-light clearance -->
+          <!-- D3: rail toggle lives in frame.chrome.leading, after the window-control clearance
+               published by --dsh-frame-leading-clearance (this reference window does not mock the native traffic lights) -->
           <div class="chrome-leading" data-slot="frame.chrome.leading">
             <span class="slot-tag">frame.chrome.leading</span>
-            <span class="dot clos"></span><span class="dot"></span><span class="dot"></span>
             <button class="chrome-btn is-on" id="railToggle" type="button" aria-pressed="true" title="切换项目导航（rail）" aria-label="切换项目导航（rail）">
               <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2.5"/><path d="M6 2.5v11"/></svg>
             </button>

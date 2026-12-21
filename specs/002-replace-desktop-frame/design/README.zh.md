@@ -15,7 +15,7 @@
 
 ## Paper
 
-源设计存放在 Paper 文件 `01M7W00FZQP71YENPNG7RQRWKF`（双态自适应工作台与 25 个 P0 核心办公表面画板，见 `../ia-design.md`，替代早期 50 画板固定三栏草案）。已提交的 HTML 参考稿 `new-frame-final.html` 已同步为同一双态布局，是负责人做 T007 视觉签核时评审的产物：
+源设计存放在 Paper 文件 `01M7W00FZQP71YENPNG7RQRWKF`，已于 2026-12-21 同步到带 owner 批注 D1–D5 的双态自适应工作台（见 `../ia-design.md`，替代早期 50 画板固定三栏草案）。主页面 `New Frame — Stage-Adaptive (D1–D5)` 包含 4 张 D1–D5 主画板——Explore Mode、Document Stage Mode — Sheet、Document Stage Mode — Files Tab & Project Menu、Settings Modal Overlay；3 张已排除表面画板已删除，旧画板页已归档至分隔线下方。已提交的 HTML 参考稿 `new-frame-final.html` 已同步为同一双态布局，是负责人做 T007 视觉签核时评审的产物：
 
 - Paper 文档：`01M7W00FZQP71YENPNG7RQRWKF`
 - 工具决策记录：`.agents/notes/proposed/process/2026-11-18-visual-design-tooling-for-frame-replacement.md`

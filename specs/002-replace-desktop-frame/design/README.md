@@ -15,7 +15,7 @@ Naming: zero-padded order prefix + surface slug, e.g. `02-conversation.png`, `07
 
 ## Paper
 
-The source design lives in the Paper file `01M7W00FZQP71YENPNG7RQRWKF` (Stage-Adaptive Workbench and 25 P0 Core Office surface boards, per `../ia-design.md`, superseding the earlier 50-board fixed-split draft). The committed HTML reference `new-frame-final.html` is synced to the same dual-mode layout and is the artifact the owner reviews for T007 visual sign-off:
+The source design lives in the Paper file `01M7W00FZQP71YENPNG7RQRWKF`, synced 2026-12-21 to the Stage-Adaptive Workbench with owner annotations D1–D5 (per `../ia-design.md`, superseding the earlier 50-board fixed-split draft). Its main page `New Frame — Stage-Adaptive (D1–D5)` holds 4 D1–D5 main artboards — Explore Mode, Document Stage Mode — Sheet, Document Stage Mode — Files Tab & Project Menu, and Settings Modal Overlay; the 3 excluded-surface artboards were deleted, and the old artboard pages are archived below the divider. The committed HTML reference `new-frame-final.html` is synced to the same dual-mode layout and is the artifact the owner reviews for T007 visual sign-off:
 
 - Paper document: `01M7W00FZQP71YENPNG7RQRWKF`
 - Tooling note: `.agents/notes/proposed/process/2026-11-18-visual-design-tooling-for-frame-replacement.md`
