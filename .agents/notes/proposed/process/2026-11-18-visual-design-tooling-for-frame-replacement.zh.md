@@ -16,7 +16,7 @@ frame 替换（spec `002-replace-desktop-frame`）要求在实现新 frame 之�
 
 | 工具 | 角色 | 许可证 | 说明 |
 |------|------|--------|------|
-| Paper | 主要设计画布，用于 IA、layout、面板组织与标注 | — | 本特性 IA/layout 工作使用的实时设计画布。Paper 画板承载当前设计（见 `specs/002-replace-desktop-frame/ia-design.md`） |
+| Paper | 新 frame 的唯一视觉来源；所有视觉调整与 T007 视觉签核都在 Paper 中进行 | — | 本特性使用的实时设计画布。Paper 画板承载当前设计（见 `specs/002-replace-desktop-frame/ia-design.md`）；提交的 HTML 只是 `export_jsx` 导出的只读预览快照 |
 | OpenUI | 前置的提示式生成发散 | Apache-2.0 | 产物一次性：基于 Tailwind，不可发布（仓库禁止 Tailwind）。选定的方向要回到真实技术栈重写 |
 | Onlook | 可选的、针对真实仓库的实时检查（仅 macOS） | Apache-2.0 | 通过 agent 修改真实文件；在一次性 git worktree 上运行，且绝不提交其改动 |
 | Penpot | 未采用——历史上曾作为主画布被考虑 | MPL-2.0 | 参见"Alternatives considered"。仅作为历史/可选参考保留 |
@@ -24,7 +24,7 @@ frame 替换（spec `002-replace-desktop-frame`）要求在实现新 frame 之�
 
 ### 产物形式
 
-评审用的设计以 `specs/002-replace-desktop-frame/ia-design.md`（双态自适应办公工作台 IA）加上 `specs/002-replace-desktop-frame/design-system.md`（令牌表）以及 `specs/002-replace-desktop-frame/design/` 目录形式提交。当前可视化产物是已同步的双态 HTML 参考稿 `specs/002-replace-desktop-frame/design/new-frame-final.html`：它直接链接真实的 `ui-theme` 样式表，可切换 Explore Mode / Document Stage Mode、Light/Dark、仅活动时出现的 `frame.status`、`frame.overlay` 中的模态 Settings 页，并带标注层标出全部 16 个插槽键与 25 个 P0 Core Office 表面；可按需附带导出的 PNG/SVG 画面与标注。Paper 文件从 `design/README.md` 链接，不作为唯一来源。每个设计区域都要映射到 `contracts/frame-slots.md` 中的 slot key。
+评审用的设计以 `specs/002-replace-desktop-frame/ia-design.md`（双态自适应工作台 IA，结构/插槽/服务权威）、`specs/002-replace-desktop-frame/design-system.md`（令牌表）、`contracts/` + `parity-checklist.md` 以及 `specs/002-replace-desktop-frame/design/` 目录形式提交。Paper 是**唯一视觉层**：布局、间距、色彩、字号和控件样式都在 Paper 中创作，T007 视觉签核以 Paper 为准。`design/new-frame-final.html` 是由 Paper 4 张 D1–D5 主画板 `export_jsx` 导出的只读离线预览快照（极简画板切换栏 + 真实 `ui-theme` 令牌样式表；无手写视觉 CSS/DOM）。运行时 CSS 令牌由 `packages/client/ui-theme` 维护。每个设计区域都要映射到 `contracts/frame-slots.md` 中的 slot key。
 
 本次 frame 替换移除六个包：`ui-layout`、`ui-sidebar`、`ui-sidebar-right`、`ui-dockkit`、`ui-plugin-market`、`ui-entry-customization`。设计同时排除 `ui-settings-account` 与 `ui-settings-session-log`。
 
@@ -36,7 +36,7 @@ frame 替换（spec `002-replace-desktop-frame`）要求在实现新 frame 之�
 
 ## Alternatives considered
 
-- **以 Penpot 文件为唯一来源。** 评审会依赖外部工具，产物也难以离线归档；提交导出物让评审自包含。
+- **以 Penpot 文件为唯一来源。** 已否决：评审会依赖外部工具，产物也难以离线归档。当前 v1.2 模型以 Paper 为唯一*视觉*来源，并提交只读 `export_jsx` 快照供离线预览；结构/插槽/服务与运行时令牌分别由文档和代码权威维护。
 - **从 Penpot 到 `ui-theme` 的设计令牌管线。** 会制造第二个令牌权威、增加构建与门槛机制；本特性只需要 10 个 `†` 令牌，按常规 `ui-theme` 变更流程加入即可。
 - **把可视化编辑器（Puck，MIT）嵌入产品。** 那是新的用户能力，涉及权限、状态与持久化，不属于设计工具，需要单独规范。
 - **以 tldraw 作设计画布。** 生产使用需付费许可证，与已发布依赖的许可证约束冲突。
@@ -45,7 +45,7 @@ frame 替换（spec `002-replace-desktop-frame`）要求在实现新 frame 之�
 
 ## Acceptance criteria
 
-- `ia-design.md`、`design-system.md` 与 `design/` 导出（已同步的双态 `new-frame-final.html`）覆盖全部 25 个 P0 Core Office 表面与 16 个 slot key，排除 4 个范围外表面（`ui-plugin-market`、`ui-entry-customization`、`ui-settings-account`、`ui-settings-session-log`），并带评审签署。
+- `ia-design.md`、`contracts/` 与 `parity-checklist.md` 承载结构/插槽/服务权威（15 个插槽键、25 个 P0 核心表面、4 个排除表面）；Paper 是唯一视觉来源与 T007 视觉签核对象，`design/new-frame-final.html` 只是其只读导出预览快照，不是第二套视觉来源。
 - 每个设计区域都映射到 `contracts/frame-slots.md` 中的 slot key。
 - 采用这些工具不产生任何 `package.json`、`pnpm-lock.yaml`、发布产物或源码改动。
 - 不存在设计令牌管线；`ui-theme` 仍是唯一令牌权威（10 个 `†` 令牌通过常规 `ui-theme` 变更加入）。

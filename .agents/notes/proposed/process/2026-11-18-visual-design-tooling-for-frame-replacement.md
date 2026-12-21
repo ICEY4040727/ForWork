@@ -16,7 +16,7 @@ Adopt a dev-only visual design workflow for this feature. Nothing in it is added
 
 | Tool | Role | License | Notes |
 |------|------|---------|-------|
-| Paper | Primary design canvas for the IA, layout, panel organization, and annotations | — | The real-time design canvas used for this feature's IA/layout work. Paper boards carry the current design (see `specs/002-replace-desktop-frame/ia-design.md`) |
+| Paper | Sole visual source of truth for the new frame; all visual changes and T007 visual sign-off happen here | — | The real-time design canvas used for this feature. Paper boards carry the current design (see `specs/002-replace-desktop-frame/ia-design.md`); the committed HTML is only a read-only `export_jsx` preview snapshot |
 | OpenUI | Pre-stage generative ideation from prompts | Apache-2.0 | Output is throwaway: Tailwind-based and not shippable (the repo bans Tailwind). Rebuild any chosen direction in the real stack |
 | Onlook | Optional live checks against the real repo (macOS only) | Apache-2.0 | Edits real files through an agent; run it on a throwaway git worktree and never commit its changes |
 | Penpot | Not adopted — historically considered as primary canvas | MPL-2.0 | See "Alternatives considered". Kept only as a historical/optional reference |
@@ -24,7 +24,7 @@ Adopt a dev-only visual design workflow for this feature. Nothing in it is added
 
 ### Artifact form
 
-The reviewed design is committed as `specs/002-replace-desktop-frame/ia-design.md` (Stage-Adaptive Office Workbench IA) plus `specs/002-replace-desktop-frame/design-system.md` (token sheet) and the design folder `specs/002-replace-desktop-frame/design/`. The current visual deliverable is the synced dual-mode HTML reference `specs/002-replace-desktop-frame/design/new-frame-final.html`, which links the real `ui-theme` stylesheets and toggles Explore Mode / Document Stage Mode, Light/Dark, the active-only `frame.status`, the modal Settings page in `frame.overlay`, and an annotation layer marking all 16 slot keys and 25 P0 Core Office surfaces; optional exported PNG/SVG frames and annotations can accompany it. The Paper file is linked from `design/README.md`, not treated as the sole source. Every designed region maps to a slot key in `contracts/frame-slots.md`.
+The reviewed design is committed as `specs/002-replace-desktop-frame/ia-design.md` (Stage-Adaptive Office Workbench IA, structure/slot/service authority), `specs/002-replace-desktop-frame/design-system.md` (token sheet), `contracts/` + `parity-checklist.md`, and the design folder `specs/002-replace-desktop-frame/design/`. Paper is the **sole visual layer**: all layout, spacing, color, type and control styling are authored there, and T007 visual sign-off is against Paper. `design/new-frame-final.html` is a read-only offline preview snapshot generated from Paper `export_jsx` exports of the 4 D1–D5 main artboards (minimal board switcher + real `ui-theme` token stylesheets; no hand-authored visual CSS/DOM). Runtime CSS tokens are owned by `packages/client/ui-theme`. Every designed region maps to a slot key in `contracts/frame-slots.md`.
 
 The frame replacement removes six packages: `ui-layout`, `ui-sidebar`, `ui-sidebar-right`, `ui-dockkit`, `ui-plugin-market`, and `ui-entry-customization`. The design also excludes `ui-settings-account` and `ui-settings-session-log`.
 
@@ -36,7 +36,7 @@ No design-token pipeline is introduced. `packages/client/ui-theme/src/styles/` r
 
 ## Alternatives considered
 
-- **Penpot file as the only source of truth.** Review would depend on an external tool and the artifact would be hard to archive offline; committed exports keep the review self-contained.
+- **Penpot file as the only source of truth.** Rejected: review would depend on an external tool and the artifact would be hard to archive offline. The current v1.2 model keeps Paper as the sole *visual* source and commits read-only `export_jsx` snapshots for offline preview; structure/slots/services and runtime tokens have separate document/code authorities.
 - **A design-token pipeline from Penpot into `ui-theme`.** It would create a second token authority and add build/gate machinery; the frame only needs the 10 `†` tokens, which follow the ordinary `ui-theme` change process instead.
 - **Embedding a visual editor (Puck, MIT) in the product.** That is a new user-facing capability with permission, state, and persistence questions, not design tooling, and would need its own specification.
 - **tldraw as the design canvas.** Production use requires a paid license, which conflicts with license hygiene for a shipped dependency.
@@ -45,7 +45,7 @@ No design-token pipeline is introduced. `packages/client/ui-theme/src/styles/` r
 
 ## Acceptance criteria
 
-- `ia-design.md`, `design-system.md`, and the `design/` exports (the synced dual-mode `new-frame-final.html`) cover all 25 P0 Core Office surfaces and 16 slot keys, exclude the 4 out-of-scope surfaces (`ui-plugin-market`, `ui-entry-customization`, `ui-settings-account`, `ui-settings-session-log`), and carry a reviewed sign-off.
+- `ia-design.md`, `contracts/`, and `parity-checklist.md` carry the structural/slot/service authority (15 slot keys, 25 P0 Core surfaces, 4 excluded surfaces); Paper is the sole visual source and T007 visual sign-off target, and `design/new-frame-final.html` is its read-only export preview snapshot — not a second visual source.
 - Every designed region maps to a slot key in `contracts/frame-slots.md`.
 - No `package.json`, `pnpm-lock.yaml`, shipped bundle, or source change results from adopting the tools.
 - No design-token pipeline exists; `ui-theme` remains the sole token authority (the 10 `†` tokens enter through a normal `ui-theme` change).
